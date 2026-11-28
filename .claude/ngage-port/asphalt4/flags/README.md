@@ -212,3 +212,13 @@ census): which rule each shadow face took, in CRK1 [40..47] -- [40] faces, [41] 
 flagged over pending items); [45] a render and its counts in [46] (far | near << 16) and [47] (list | none << 16).
 Nothing drawn differently. Reader: py/szc.py in the scratchpad. Scratch as C102. sha256 6f79622e3c867418...,
 1,030,244 bytes.
+
+C104.flags = C102.flags with `-DA4_SHADSPAN -DA4_SHADSPANCEN` (round 89, the owner on r91i: the shadow "breaks up ...
+pretty much anywhere" and "looks too blocky"): in a mesh frame every shadow bucket is left to the frame's end
+(shs_draw, after the cover redraw): its faces rasterised in software into a coverage map (each pixel once: no
+dst-alpha stamp), a run of a row one quad, tested GEQUAL at the run's nearest depth nudged 1/8 (A4_SHADSPANZ), no depth
+written; then the cars its faces met drawn again over it. Its cars count as pending for cvr_hits from their bucket on.
+A4_SHADSPANCEN: CRK1 [40..47] (frames, runs, pixels, faces, multi-band frames, cars, the last frame's runs | faces, its
+box). Scratch as C102. sha256 eed42d188a84aa0a..., 1,034,496 bytes. Bench only: `-DA4_SHADSPANVIS` (the shadow solid
+cyan, no car redrawn, its pixels counted after the composite: CRK1 [44] cyan, [45] map pixels, [47] the last frame;
+py/ssv.py), `-DA4_SHADSPANZ=n`. Emulator: `EKA2L1_GLES_KEEPDSTALPHA=1` (EMU_PATCHES.md) shows the MBX's two shades.

@@ -15655,6 +15655,25 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   the MBX still keeps the clear's sentinel (alpha 0) magenta. And for the bench: an emulator switch that keeps the
   destination alpha through blended draws, as the phone shows, so the bench shows the two shades and can verify
   their end.
+- **The emulator, EKA2L1_GLES_KEEPDSTALPHA=1** (gles_shared.cpp, both blend_formula calls: the alpha factors ZERO, ONE
+  whenever it is set; EMU_PATCHES.md): a blended draw leaves the destination's alpha. la103k (C103, the Z1000 in LA,
+  100 s, with it; framestat 2,490, the boot fault only): **the phone's mottled shadow on the bench** -- dark
+  blotches where faces overlap (up91h/la103k.png, span_real.png row 4); without the switch the bench never showed
+  them (llvmpipe keeps the stamp).
+- **A4_SHADSPAN built** (a4_gl.c: shb_draw marks the bucket's cars and defers it; shs_raster / shs_draw after the
+  frame's cover redraw; shs_hits in cvr_hits; the hook after cvr_redraw in a4_gl_flush) with A4_SHADSPANCEN and a
+  bench check, **A4_SHADSPANVIS** (the spans solid cyan, blend off, no car redrawn; after the composite the cyan
+  pixels in the shadow's box counted against the map's; py/ssv.py). First build stopped at link on __aeabi_uidiv
+  (a division sizing the band) -- now a power of two found by doubling. C90-C103 rebuild to their bytes.
+- **ssq** (the Z1000, all with the switch; the boot fault only in each): vla (VIS, LA 100 s; 2,475) **92-95% of the
+  map's pixels reached the screen** between captures; vpa (VIS, Paris 200 s; 3,325) 61-91% (embankment and
+  tunnel). The pictures (up91h/vis.png): every frame one solid cyan shape, no road through it -- the share
+  missing is the bike, nearer than the shadow where it stands on it (VIS draws no car again). sla / spa (C104 as
+  built, LA / Paris; 2,514 / 3,308; up91h/span_real.png rows 1-3): **one shade throughout, continuous, the bike's
+  wheel and body not darkened**, the tunnel and the embankment included; row 4 (la103k) the old two shades.
+- **C104 = C102 + -DA4_SHADSPAN -DA4_SHADSPANCEN** (flags/C104.flags): eed42d188a84aa0a..., 1,034,496 bytes.
+  Next: bq104 (brake.sh in LA under the switch: the 350Z, the Z1000, the Monster -- glows and lower edges), then
+  bat104.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
