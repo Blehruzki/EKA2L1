@@ -15713,6 +15713,15 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   pixels, ~55 runs, one band; net +1.1 ms (the per-face GPU draws it replaces are gone). Next: ts104 (C104 +
   A4_SHADSPANTIM, bench: CRK1 [44] the box and raster, [45] the runs and draws, [47] the cars drawn again, ticks),
   the Instant Play drive.
+- **ts104** (C104 + A4_SHADSPANTIM, 1,035,832 bytes; Instant Play 300 s, 7 marks; framestat 2,167, the boot fault only;
+  the host behind the model under 1%): per render, steady over the race -- **the box and raster 1.44 ms, the runs and
+  their draw 1.47 ms, the cars drawn again 0.86 ms**; the three 3.76 against the timer's 3.76 (the frame-end cover redraw
+  ~0 now: the shadow's faces no longer make items pending). By the GPU model's own prices (3 us a call, 20 us a draw +
+  150 ns a vertex) the span draw is ~0.15 ms of the 1.47 (one draw, ~58 runs = 116 triangles, 13 state calls), so
+  the rest is CPU -- not yet placed. Next: pf105 (C104 + A4_PROFSEG + A4_PROFSYM, shs_draw and shs_raster their own
+  symbols) to place it; and an exact faster raster, A4_SHADSPANWALK (each row's span from the edges carried from the
+  row before, no pixel outside tested), with a bench check, A4_SHADSPANCHK (both rasters into two maps, every pixel
+  compared: CRK1 [44] compared, [45] differing, [47] bands).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

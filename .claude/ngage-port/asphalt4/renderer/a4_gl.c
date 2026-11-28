@@ -10479,6 +10479,11 @@ static int shb_draw(volatile struct glr *s, uint32_t *gctx, const uint32_t *desc
 #endif
 #define SHS_MAP ((uint16_t *)GOBJ_STAGE)               /* the coverage map, a band of rows at a time: the objects' staging */
 #define SHS_MAXPX ((0x10000u - 0x4000u) / 2u)          /* below the sort's arrays (GOBJ_STAGE's assert): 24,576 pixels */
+#ifdef A4_SHADSPANCHK
+#define SHS_BANDPX (SHS_MAXPX / 2u)                    /* bench: two maps, shs_raster's and the walk's, half each */
+#else
+#define SHS_BANDPX SHS_MAXPX
+#endif
 /* round 89: the cars the deferred shadow meets, for cvr_hits */
 static int shs_hits(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
@@ -10511,7 +10516,7 @@ static void shs_exclude(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 }
 /* one face into the band's map [by0, by1] x [bx0, bx1]: each pixel whose centre the triangle holds (its edges included)
  * keeps the least w of the faces over it (the nearest; w the face's nearest corner) */
-static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1, uint32_t mw)
+PROF_NI static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1, uint32_t mw)
 {
     int32_t ax = 2 * (int16_t)(f->xy[0] & 0xFFFFu), ay = 2 * (int16_t)(f->xy[0] >> 16);
     int32_t bx = 2 * (int16_t)(f->xy[1] & 0xFFFFu), by = 2 * (int16_t)(f->xy[1] >> 16);
@@ -10551,6 +10556,69 @@ static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t b
         r0 -= 2 * e0y; r1 -= 2 * e1y; r2 -= 2 * e2y;
     }
 }
+#if defined(A4_SHADSPANWALK) || defined(A4_SHADSPANCHK)
+/* round 89 (ts104: the raster's price): the same pixels as shs_raster -- a centre is in when every edge's e(P) >= 0 --
+ * found a row at a time without testing the pixels outside. Along a row e(P) moves by a constant step, so each edge
+ * bounds the row from one side: a rising edge (step > 0) from the left, its least x with e >= 0; a falling one from the
+ * right, its greatest; a level one (step 0) keeps the row or empties it. Each bound is carried from the row before and
+ * walked a pixel at a time to where it holds, inside [px0 - 1, px1 + 1]; the row's pixels are then the bounds' overlap,
+ * filled without a test. */
+PROF_NI static void shs_raster_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1, uint32_t mw,
+                            uint16_t *map)
+{
+    int32_t ax = 2 * (int16_t)(f->xy[0] & 0xFFFFu), ay = 2 * (int16_t)(f->xy[0] >> 16);
+    int32_t bx = 2 * (int16_t)(f->xy[1] & 0xFFFFu), by = 2 * (int16_t)(f->xy[1] >> 16);
+    int32_t cx = 2 * (int16_t)(f->xy[2] & 0xFFFFu), cy = 2 * (int16_t)(f->xy[2] >> 16);
+    int32_t area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    if (area == 0) return;
+    if (area < 0) { int32_t t = bx; bx = cx; cx = t; t = by; by = cy; cy = t; }
+    int32_t x0 = ax < bx ? ax : bx, x1 = ax > bx ? ax : bx, y0 = ay < by ? ay : by, y1 = ay > by ? ay : by;
+    if (cx < x0) x0 = cx;
+    if (cx > x1) x1 = cx;
+    if (cy < y0) y0 = cy;
+    if (cy > y1) y1 = cy;
+    int32_t px0 = x0 >> 1, px1 = (x1 - 1) >> 1, py0 = y0 >> 1, py1 = (y1 - 1) >> 1;
+    if (px0 < bx0) px0 = bx0;
+    if (px1 > bx1) px1 = bx1;
+    if (py0 < by0) py0 = by0;
+    if (py1 > by1) py1 = by1;
+    if (px0 > px1 || py0 > py1) return;
+    uint32_t w = (uint32_t)f->w[0];
+    if ((uint32_t)f->w[1] < w) w = (uint32_t)f->w[1];
+    if ((uint32_t)f->w[2] < w) w = (uint32_t)f->w[2];
+    if (w > 0xFFFEu) w = 0xFFFEu;
+    if (w < 1u) w = 1u;
+    const int32_t sx = 2 * px0 + 1, sy = 2 * py0 + 1;
+    /* per edge: e at (px0, the row), its step along x (dq) and down a row (dr) -- shs_raster's r, -2 e_x, -2 e_y */
+    int32_t R[3], dq[3], dr[3], xb[3];
+    R[0] = (bx - ax) * (sy - ay) - (by - ay) * (sx - ax); dq[0] = -2 * (by - ay); dr[0] = 2 * (bx - ax);
+    R[1] = (cx - bx) * (sy - by) - (cy - by) * (sx - bx); dq[1] = -2 * (cy - by); dr[1] = 2 * (cx - bx);
+    R[2] = (ax - cx) * (sy - cy) - (ay - cy) * (sx - cx); dq[2] = -2 * (ay - cy); dr[2] = 2 * (ax - cx);
+    for (int i = 0; i < 3; i++) xb[i] = dq[i] > 0 ? px0 : px1;
+    uint16_t *row = map + (uint32_t)(py0 - by0) * mw;
+    for (int32_t y = py0; y <= py1; y++, row += mw) {
+        int32_t L = px0, U = px1;
+        for (int i = 0; i < 3; i++) {
+            const int32_t d = dq[i];
+            int32_t x = xb[i];
+            if (d > 0) {                    /* the least x in [px0, px1 + 1] with e >= 0 (px1 + 1: none) */
+                int32_t v = R[i] + d * (x - px0);
+                while (x <= px1 && v < 0) { x++; v += d; }
+                while (x > px0 && v - d >= 0) { x--; v -= d; }
+                if (x > L) L = x;
+            } else if (d < 0) {             /* the greatest x in [px0 - 1, px1] with e >= 0 (px0 - 1: none) */
+                int32_t v = R[i] + d * (x - px0);
+                while (x >= px0 && v < 0) { x--; v -= d; }
+                while (x < px1 && v + d >= 0) { x++; v += d; }
+                if (x < U) U = x;
+            } else if (R[i] < 0) U = px0 - 1;   /* level and outside: the row is empty */
+            xb[i] = x;
+            R[i] += dr[i];
+        }
+        for (int32_t x = L; x <= U; x++) if (row[x - bx0] > w) row[x - bx0] = (uint16_t)w;
+    }
+}
+#endif
 /* Round 89 (the owner's r91i captures: the shadow in pieces "pretty much anywhere", and two shades -- road 232, one layer
  * 176, two 128: the dst-alpha stamp does not hold on the MBX). The frame's deferred shadow drawn once, after the cover
  * redraw: its faces rasterised into a map of their box (a band of rows at a time), each pixel once whatever overlaps,
@@ -10560,7 +10628,7 @@ static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t b
  * still in the buffer, so they land wherever they are and no car is darkened, however low. The blend is the mesh
  * frame's (DST_COLOR / ONE_MINUS_DST_ALPHA, src 3/4): over a drawn pixel (alpha 1) dst x 3/4, over the clear's sentinel
  * (alpha 0) the sentinel kept -- which the MBX does, its blended alpha aside. */
-static void shs_draw(volatile struct glr *s)
+PROF_NI static void shs_draw(volatile struct glr *s)
 {
     struct shb *h = SHB;
     if (h->magic != SHB_MAGIC || h->frame != s->frames || !(h->sdef[0] | h->sdef[1]) || !MESH_ON()) return;
@@ -10594,7 +10662,7 @@ static void shs_draw(volatile struct glr *s)
     if (bx0 > bx1 || by0 > by1) { h->sdef[0] = h->sdef[1] = 0; return; }
     const uint32_t mw = (uint32_t)(bx1 - bx0 + 1);
     uint32_t rows = 1u;                             /* a band: the most rows, a power of two, the map holds (no divide) */
-    while ((mw * rows * 2u) <= SHS_MAXPX && rows < 256u) rows <<= 1;
+    while ((mw * rows * 2u) <= SHS_BANDPX && rows < 256u) rows <<= 1;
     int32_t *const pos = (int32_t *)A4_GL_POS;
     const int32_t zk = ZK + (ZK >> A4_SHADSPANZ);
     uint32_t nt = 0, spans = 0, px = 0, bands = 0;
@@ -10617,11 +10685,30 @@ static void shs_draw(volatile struct glr *s)
         SHS_TLAP(td);
         for (uint32_t i = 0; i < n; i++) SHS_MAP[i] = 0xFFFFu;
         bands++;
+#ifdef A4_SHADSPANCHK
+        for (uint32_t i = 0; i < n; i++) SHS_MAP[SHS_BANDPX + i] = 0xFFFFu;
+#endif
         for (uint32_t gi = 0; gi < ng; gi++) {
             if (!(h->sdef[gi >> 5] & (1u << (gi & 31u)))) continue;
-            for (uint32_t k = h->g[gi].head; k != SHB_END && k < SHB_NF; k = h->f[k].next)
+            for (uint32_t k = h->g[gi].head; k != SHB_END && k < SHB_NF; k = h->f[k].next) {
+#if defined(A4_SHADSPANCHK)
                 shs_raster(&h->f[k], bx0, bx1, r0, r1, mw);
+                shs_raster_walk(&h->f[k], bx0, bx1, r0, r1, mw, SHS_MAP + SHS_BANDPX);
+#elif defined(A4_SHADSPANWALK)
+                shs_raster_walk(&h->f[k], bx0, bx1, r0, r1, mw, SHS_MAP);
+#else
+                shs_raster(&h->f[k], bx0, bx1, r0, r1, mw);
+#endif
+            }
         }
+#ifdef A4_SHADSPANCHK
+        {   /* bench: CRK1 [44] the pixels compared, [45] those whose value differs between the two rasters, [47] bands */
+            uint32_t dif = 0;
+            for (uint32_t i = 0; i < n; i++) dif += SHS_MAP[i] != SHS_MAP[SHS_BANDPX + i];
+            volatile uint32_t *C = crk_get();
+            C[44] += n; C[45] += dif; C[47]++;
+        }
+#endif
         for (uint32_t e = 0; e < h->nex && e < 32u; e++) {    /* the sprites' quads over its cars: out (shs_exclude) */
             const int16_t *q = h->ex[e];
             int32_t qx0 = q[0] < bx0 ? bx0 : q[0], qx1 = q[2] > bx1 ? bx1 : q[2];
@@ -10672,7 +10759,7 @@ static void shs_draw(volatile struct glr *s)
         C[40]++; C[41] += spans; C[42] += px; C[43] += nf;
 #if defined(A4_SHADSPANTIM)
         C[44] += tr; C[45] += td;
-#elif !defined(A4_SHADSPANVIS)
+#elif !defined(A4_SHADSPANVIS) && !defined(A4_SHADSPANCHK)
         if (bands > 1u) C[44]++;
         C[45] |= h->scars; C[47] = mw | (uint32_t)(by1 - by0 + 1) << 16;
 #endif
@@ -10699,8 +10786,13 @@ static void shs_draw(volatile struct glr *s)
 #undef SHS_TLAP
 }
 #ifdef A4_SHADSPANTIM
+#if !defined(A4_SHADSPANCEN) || defined(A4_SHADSPANVIS) || defined(A4_SHADSPANCHK)
+#error "A4_SHADSPANTIM (bench) times into A4_SHADSPANCEN's [44] [45] [47], which A4_SHADSPANVIS and CHK take too"
+#endif
+#endif
+#ifdef A4_SHADSPANCHK
 #if !defined(A4_SHADSPANCEN) || defined(A4_SHADSPANVIS)
-#error "A4_SHADSPANTIM (bench) times into A4_SHADSPANCEN's [44] [45] [47], which A4_SHADSPANVIS takes too"
+#error "A4_SHADSPANCHK (bench) counts into A4_SHADSPANCEN's [44] [45] [47], which A4_SHADSPANVIS takes too"
 #endif
 #endif
 #ifdef A4_SHADSPANVIS
