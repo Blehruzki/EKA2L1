@@ -15694,6 +15694,9 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   **C104 = this build** (flags unchanged): 868fca708e639ac5..., 1,035,428 bytes; C90-C103 rebuild to their bytes.
   Next: spb (the Z1000 in Paris at night under the switch: the tail glow is lit there, its quad kept out of the
   shadow beside the rear wheel), then bat104.
+- **spb** (C104, the Z1000 in Paris at night, 200 s, under the switch; framestat 3,322, the boot fault only;
+  up91h/spb.png): the shadow beside the bike one shade and whole in every shot, the embankment and the tunnel; the
+  tail lamp unlit while accelerating (no quad kept out). bat104 running.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
