@@ -10564,6 +10564,12 @@ static void shs_draw(volatile struct glr *s)
 {
     struct shb *h = SHB;
     if (h->magic != SHB_MAGIC || h->frame != s->frames || !(h->sdef[0] | h->sdef[1]) || !MESH_ON()) return;
+#ifdef A4_SHADSPANTIM
+    uint32_t tt = a4_ntick(), tr = 0, td = 0;      /* bench: [44] the box and the raster, [45] the runs and draws, [47] cars */
+#define SHS_TLAP(acc) do { const uint32_t tn = a4_ntick(); (acc) += tn - tt; tt = tn; } while (0)
+#else
+#define SHS_TLAP(acc) ((void)0)
+#endif
     const uint32_t ng = h->ng < SHB_NG ? h->ng : SHB_NG;
     int32_t bx0 = VP_W, by0 = VP_H, bx1 = -1, by1 = -1;
     uint32_t nf = 0;
@@ -10592,6 +10598,7 @@ static void shs_draw(volatile struct glr *s)
     int32_t *const pos = (int32_t *)A4_GL_POS;
     const int32_t zk = ZK + (ZK >> A4_SHADSPANZ);
     uint32_t nt = 0, spans = 0, px = 0, bands = 0;
+    SHS_TLAP(tr);
     gl_disable(GL_TEXTURE_2D); gl_enable(GL_BLEND); gl_blendfunc(GL_DST_COLOR, GL_ONE_MINUS_DST_ALPHA);
 #ifdef A4_SHADTINT
     gl_color4x(0, 0, FX, (FX * 12) / 16);          /* bench: where the shadow lands, blue only */
@@ -10607,6 +10614,7 @@ static void shs_draw(volatile struct glr *s)
     for (int32_t r0 = by0; r0 <= by1; r0 += (int32_t)rows) {
         const int32_t r1 = r0 + (int32_t)rows - 1 > by1 ? by1 : r0 + (int32_t)rows - 1;
         const uint32_t n = (uint32_t)(r1 - r0 + 1) * mw;
+        SHS_TLAP(td);
         for (uint32_t i = 0; i < n; i++) SHS_MAP[i] = 0xFFFFu;
         bands++;
         for (uint32_t gi = 0; gi < ng; gi++) {
@@ -10621,6 +10629,7 @@ static void shs_draw(volatile struct glr *s)
             for (int32_t y = qy0; y <= qy1; y++)
                 for (int32_t x = qx0; x <= qx1; x++) SHS_MAP[(uint32_t)(y - r0) * mw + (uint32_t)(x - bx0)] = 0xFFFFu;
         }
+        SHS_TLAP(tr);
         for (int32_t y = r0; y <= r1; y++) {
             const uint16_t *m = SHS_MAP + (uint32_t)(y - r0) * mw;
             uint32_t x = 0;
@@ -10653,6 +10662,7 @@ static void shs_draw(volatile struct glr *s)
     gl_depthmask(1); gl_disable(GL_DEPTH_TEST); gl_disable(GL_BLEND); gl_enable(GL_TEXTURE_2D); gl_color4x(FX, FX, FX, FX);
     if ((uint32_t)by0 < s->miny) s->miny = (uint32_t)by0;   /* the composite reads these rows */
     if ((uint32_t)by1 > s->maxy) s->maxy = (uint32_t)by1;
+    SHS_TLAP(td);
 #ifdef A4_SHADSPANCEN
     {   /* round 89 (phone ride-along): CRK1 [40] frames drawn, [41] runs, [42] pixels, [43] faces, [44] frames of more
          * than one band, [45] the cars drawn again (a frame's bits ORed), [46] the last frame's runs | faces << 16 |
@@ -10660,7 +10670,9 @@ static void shs_draw(volatile struct glr *s)
          * its box's width | height << 16 */
         volatile uint32_t *C = crk_get();
         C[40]++; C[41] += spans; C[42] += px; C[43] += nf;
-#ifndef A4_SHADSPANVIS
+#if defined(A4_SHADSPANTIM)
+        C[44] += tr; C[45] += td;
+#elif !defined(A4_SHADSPANVIS)
         if (bands > 1u) C[44]++;
         C[45] |= h->scars; C[47] = mw | (uint32_t)(by1 - by0 + 1) << 16;
 #endif
@@ -10681,7 +10693,16 @@ static void shs_draw(volatile struct glr *s)
         v->r[0] = h->sbox[0]; v->r[1] = h->sbox[1]; v->r[2] = h->sbox[2]; v->r[3] = h->sbox[3]; v->pend = 1;
         cvr_redraw(s);
     }
+#ifdef A4_SHADSPANTIM
+    {   uint32_t tc = 0; SHS_TLAP(tc); crk_get()[47] += tc; }
+#endif
+#undef SHS_TLAP
 }
+#ifdef A4_SHADSPANTIM
+#if !defined(A4_SHADSPANCEN) || defined(A4_SHADSPANVIS)
+#error "A4_SHADSPANTIM (bench) times into A4_SHADSPANCEN's [44] [45] [47], which A4_SHADSPANVIS takes too"
+#endif
+#endif
 #ifdef A4_SHADSPANVIS
 #ifndef A4_SHADSPANCEN
 #error "A4_SHADSPANVIS counts into A4_SHADSPANCEN's words"

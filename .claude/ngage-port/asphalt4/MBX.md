@@ -15702,6 +15702,17 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   2,056 / 2,065. Instant Play (night Paris, the longest shadow) lower two builds running; the telemetry's mean render
   (nticks over every capture): m104 61.1 against m101 60.0, pa104 45.8 against 45.0, at104 79.7 against 81.4. Next:
   pf104 (C104 + A4_PROFSEG, pf96's drive and gate) to name what the span shadow costs.
+- **pf104** (C104 + A4_PROFSEG, pf101's drive and gate; 1,608 posts, the boot fault only): a4_gl_flush 16.1% (pf101
+  5.4%), bb_row2 7.3% (0.1%), a4_cvt565_run 11.3% (18.6%). **The two windows are not the same stretch of the race**: the
+  convert runs once a present, and pf104's 3e9 instructions hold ~53% as many of them as pf101's (its absolute cycles
+  75e9 against 141e9) -- the scripted drive parts from pf101's within the skip, and the window's scene differs (the
+  end shots: pf101 in the tunnel, pf104 before a lit arrow sign; bb_row2 is the game's mode-2 billboard row). So shares
+  across these two runs do not price the change. **The direct price, the cover redraw's own timer** (CVR1 k[6]:
+  cvr_redraw at the frame's end + shs_draw; py/spc2.py in the scratchpad reads it with the span census): m101 0.75
+  ticks a render, m104 3.6 -- **the span shadow ~2.85 ms a render on the bench**, a render's shadow 306 faces, ~5,000
+  pixels, ~55 runs, one band; net +1.1 ms (the per-face GPU draws it replaces are gone). Next: ts104 (C104 +
+  A4_SHADSPANTIM, bench: CRK1 [44] the box and raster, [45] the runs and draws, [47] the cars drawn again, ticks),
+  the Instant Play drive.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
