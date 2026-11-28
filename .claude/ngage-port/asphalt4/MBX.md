@@ -15674,6 +15674,20 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
 - **C104 = C102 + -DA4_SHADSPAN -DA4_SHADSPANCEN** (flags/C104.flags): eed42d188a84aa0a..., 1,034,496 bytes.
   Next: bq104 (brake.sh in LA under the switch: the 350Z, the Z1000, the Monster -- glows and lower edges), then
   bat104.
+- **bq104** (brake.sh in LA, under the switch; the boot fault only in each): bk_104_2 (the 350Z) -- **dark blocks
+  across the car's rear while braking** (up91h/brake104.png row 1), bk_101_2 (C101, earlier) clean; bk_104_12 (the
+  Z1000), bk_104_6 (the Monster) as before. bat104 stopped in its first run. Controls (bqc.sh): bk_104n_2 (C104
+  **without** the switch) -- the same blocks: C104's, not the model's; bk_103m_2 never left the garage (its menu
+  keys missed the car) -- void. Cause, from the code: a sprite over an item pending the redraw writes its own depth
+  over its quad (round 78), and the shadow's cars count as pending (shs_hits) -- the brake glows; the shadow, now
+  drawn after them, passes its 1/8-nudged test against those quads (the ground under the car's rear within the
+  nudge of the glows' depth) and the cars drawn again do not land inside them: round 89's brake-light rectangles
+  back by another road. The game paints the glows after the shadow. **Fix (in A4_SHADSPAN): shs_exclude** -- a
+  billboard over the shadow's cars (a4_gl_bb, at its cover check) notes its quad (32 a frame, the last growing past
+  them); shs_draw clears the map inside the noted quads before making runs, so the shadow stays out of them. Census
+  [46] carries the quads kept out (<< 26). Table triangles over the cars are left alone: under the car they are the
+  road, which the shadow should darken and the cars cover again. ss104b.exe (C104's flags): 868fca708e639ac5...,
+  1,035,428 bytes. Next: bqd.sh -- the 350Z braking without and with the switch, the Z1000 braking with it.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

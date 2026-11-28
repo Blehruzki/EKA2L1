@@ -9771,6 +9771,7 @@ _Static_assert(GOBJ_NI <= 192u && GCAR_NI <= 32u, "the pending sets' bits");
 /* round 78: does a box meet the pending items' box */
 #ifdef A4_SHADSPAN
 static int shs_hits(int32_t x0, int32_t y0, int32_t x1, int32_t y1);
+static void shs_exclude(int32_t x0, int32_t y0, int32_t x1, int32_t y1);
 #endif
 static PROF_NI int cvr_hits(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
@@ -9834,6 +9835,7 @@ struct shb {
 #ifdef A4_SHADSPAN
     uint32_t sdef[2];               /* round 89: the buckets left to shs_draw (bit = group index) */
     uint32_t scars; int16_t sbox[4];   /* the cars the shadow's faces meet, and their boxes' union */
+    uint32_t nex; int16_t ex[32][4];   /* the sprites drawn over those cars: their quads, kept out of the shadow */
 #endif
 #ifdef A4_SHADSPANVIS
     uint32_t vframe, vpx; int16_t vbox[4];   /* bench: the frame drawn solid, its map's pixels and box */
@@ -10103,7 +10105,7 @@ static PROF_NI int shb_take(uint32_t *cam, uint32_t *face)
         h->magic = SHB_MAGIC; h->frame = frames; h->n = 0; h->ng = 0; h->last = 0; h->cand = 0;
         h->fset = 0; h->bmax = -1;
 #ifdef A4_SHADSPAN
-        h->sdef[0] = 0; h->sdef[1] = 0; h->scars = 0;
+        h->sdef[0] = 0; h->sdef[1] = 0; h->scars = 0; h->nex = 0;
         h->sbox[0] = 0x7FFF; h->sbox[1] = 0x7FFF; h->sbox[2] = -0x7FFF; h->sbox[3] = -0x7FFF;
 #endif
         for (uint32_t k = 0; k < 16u; k++) ((uint32_t *)(void *)h->gmap)[k] = 0;
@@ -10484,6 +10486,29 @@ static int shs_hits(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
     return h->magic == SHB_MAGIC && h->frame == ((const volatile struct glr *)A4_GL_SCRATCH)->frames && h->scars
         && !(x1 < h->sbox[0] || x0 > h->sbox[2] || y1 < h->sbox[1] || y0 > h->sbox[3]);
 }
+/* round 89 (bq104: blocks on the 350Z's rear when braking): a sprite over the shadow's cars keeps its own depth over its
+ * quad (round 78) and the cars drawn again do not land there -- the game paints it after the shadow, so here the shadow
+ * stays out of its quad (shs_draw clears the map inside it); past 32 quads a frame the last one grows to hold the rest */
+static void shs_exclude(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+    struct shb *h = SHB;
+    if (h->magic != SHB_MAGIC || h->frame != ((const volatile struct glr *)A4_GL_SCRATCH)->frames) return;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > VP_W - 1) x1 = VP_W - 1;
+    if (y1 > VP_H - 1) y1 = VP_H - 1;
+    if (x0 > x1 || y0 > y1) return;
+    if (h->nex < 32u) {
+        int16_t *e = h->ex[h->nex++];
+        e[0] = (int16_t)x0; e[1] = (int16_t)y0; e[2] = (int16_t)x1; e[3] = (int16_t)y1;
+        return;
+    }
+    int16_t *e = h->ex[31];
+    if (x0 < e[0]) e[0] = (int16_t)x0;
+    if (y0 < e[1]) e[1] = (int16_t)y0;
+    if (x1 > e[2]) e[2] = (int16_t)x1;
+    if (y1 > e[3]) e[3] = (int16_t)y1;
+}
 /* one face into the band's map [by0, by1] x [bx0, bx1]: each pixel whose centre the triangle holds (its edges included)
  * keeps the least w of the faces over it (the nearest; w the face's nearest corner) */
 static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1, uint32_t mw)
@@ -10589,6 +10614,13 @@ static void shs_draw(volatile struct glr *s)
             for (uint32_t k = h->g[gi].head; k != SHB_END && k < SHB_NF; k = h->f[k].next)
                 shs_raster(&h->f[k], bx0, bx1, r0, r1, mw);
         }
+        for (uint32_t e = 0; e < h->nex && e < 32u; e++) {    /* the sprites' quads over its cars: out (shs_exclude) */
+            const int16_t *q = h->ex[e];
+            int32_t qx0 = q[0] < bx0 ? bx0 : q[0], qx1 = q[2] > bx1 ? bx1 : q[2];
+            int32_t qy0 = q[1] < r0 ? r0 : q[1], qy1 = q[3] > r1 ? r1 : q[3];
+            for (int32_t y = qy0; y <= qy1; y++)
+                for (int32_t x = qx0; x <= qx1; x++) SHS_MAP[(uint32_t)(y - r0) * mw + (uint32_t)(x - bx0)] = 0xFFFFu;
+        }
         for (int32_t y = r0; y <= r1; y++) {
             const uint16_t *m = SHS_MAP + (uint32_t)(y - r0) * mw;
             uint32_t x = 0;
@@ -10623,7 +10655,8 @@ static void shs_draw(volatile struct glr *s)
     if ((uint32_t)by1 > s->maxy) s->maxy = (uint32_t)by1;
 #ifdef A4_SHADSPANCEN
     {   /* round 89 (phone ride-along): CRK1 [40] frames drawn, [41] runs, [42] pixels, [43] faces, [44] frames of more
-         * than one band, [45] the cars drawn again (a frame's bits ORed), [46] the last frame's runs | faces << 16, [47]
+         * than one band, [45] the cars drawn again (a frame's bits ORed), [46] the last frame's runs | faces << 16 |
+         * sprite quads kept out << 26, [47]
          * its box's width | height << 16 */
         volatile uint32_t *C = crk_get();
         C[40]++; C[41] += spans; C[42] += px; C[43] += nf;
@@ -10631,7 +10664,7 @@ static void shs_draw(volatile struct glr *s)
         if (bands > 1u) C[44]++;
         C[45] |= h->scars; C[47] = mw | (uint32_t)(by1 - by0 + 1) << 16;
 #endif
-        C[46] = spans | nf << 16;
+        C[46] = (spans & 0xFFFFu) | (nf & 0x3FFu) << 16 | (h->nex > 63u ? 63u : h->nex) << 26;
     }
 #endif
     h->sdef[0] = h->sdef[1] = 0;
@@ -13251,6 +13284,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
      * or a fade does (quad_push): the items are whole again under it, and it still writes its depth over them. A
      * fade (KIND_ADDF) is quad_push's own case. */
     if (kind != KIND_ADDF && MESH_ON() && cvr_hits(x0, y0, x1 - 1, y1 - 1)) { cvr_flush(s); CVR->k[2]++; }
+#endif
+#ifdef A4_SHADSPAN
+    if (MESH_ON() && shs_hits(x0, y0, x1 - 1, y1 - 1)) shs_exclude(x0, y0, x1 - 1, y1 - 1);
 #endif
 #if defined(A4_MESH) && defined(A4_BBCELL)
     if (bbcell) {
