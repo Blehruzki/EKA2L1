@@ -15722,6 +15722,19 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   symbols) to place it; and an exact faster raster, A4_SHADSPANWALK (each row's span from the edges carried from the
   row before, no pixel outside tested), with a bench check, A4_SHADSPANCHK (both rasters into two maps, every pixel
   compared: CRK1 [44] compared, [45] differing, [47] bands).
+- **pf105** (C104 + A4_PROFSEG + A4_PROFSYM: shs_draw and shs_raster out of line; pf104's drive; 1,874 posts, the
+  boot fault only): **shs_raster 9.05% of the window's cycles, shs_draw's own 2.50%, cvr_redraw 0.66%** (a4_cvt565_run,
+  once a present, 14.14%: the shadow's CPU 0.82 of a present's convert). Inside shs_raster, 78% is the per-pixel loop
+  over each face's box (the edge tests and steps, 10 instructions a pixel tried, ~55% of them inside; ~13 pixels a box
+  row) and 12% the row loop. Inside shs_draw: the map's fill (a halfword a store) 29%, the run scan ~40%, the faces'
+  box pass 15%. **ts104's split was skewed**: the tick is wall time under the CPU cap, which charges a slice's modelled
+  cycles at its end, so code with no call in it (the raster) lands in a later lap; the profile counts each block's
+  own modelled cycles. With the GPU model's prices the span draw is ~0.15 ms and the cars again ~0.75 ms of GL, so of
+  the ~3.76 ms a render the raster is ~2 ms. **The cars drawn again are not new**: C101's frame-end cover redraw drew
+  the same cars (made pending by the shadow's faces), ~11 draws a render in m101 and m104 alike, 0.75 ms (k[6] in
+  m101). Next: the walk raster (each inside pixel once, ~6 instructions; the edge bounds carried down the rows with
+  no multiply) and the fill a word at a time, under A4_SHADSPANWALK; chk105 (A4_SHADSPANCHK, six maps and Instant
+  Play) running.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

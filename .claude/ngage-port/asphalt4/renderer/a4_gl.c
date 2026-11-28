@@ -10589,31 +10589,32 @@ PROF_NI static void shs_raster_walk(const struct shbf *f, int32_t bx0, int32_t b
     if (w > 0xFFFEu) w = 0xFFFEu;
     if (w < 1u) w = 1u;
     const int32_t sx = 2 * px0 + 1, sy = 2 * py0 + 1;
-    /* per edge: e at (px0, the row), its step along x (dq) and down a row (dr) -- shs_raster's r, -2 e_x, -2 e_y */
-    int32_t R[3], dq[3], dr[3], xb[3];
-    R[0] = (bx - ax) * (sy - ay) - (by - ay) * (sx - ax); dq[0] = -2 * (by - ay); dr[0] = 2 * (bx - ax);
-    R[1] = (cx - bx) * (sy - by) - (cy - by) * (sx - bx); dq[1] = -2 * (cy - by); dr[1] = 2 * (cx - bx);
-    R[2] = (ax - cx) * (sy - cy) - (ay - cy) * (sx - cx); dq[2] = -2 * (ay - cy); dr[2] = 2 * (ax - cx);
-    for (int i = 0; i < 3; i++) xb[i] = dq[i] > 0 ? px0 : px1;
+    /* per edge: e at (px0, the first row), its step along x (dq) and down a row (dr) -- shs_raster's r, -2 e_x, -2 e_y;
+     * then xb the edge's bound and v its e there, carried down the rows (v += dr: the same x a row lower) */
+    int32_t dq[3], dr[3], xb[3], v[3];
+    v[0] = (bx - ax) * (sy - ay) - (by - ay) * (sx - ax); dq[0] = -2 * (by - ay); dr[0] = 2 * (bx - ax);
+    v[1] = (cx - bx) * (sy - by) - (cy - by) * (sx - bx); dq[1] = -2 * (cy - by); dr[1] = 2 * (cx - bx);
+    v[2] = (ax - cx) * (sy - cy) - (ay - cy) * (sx - cx); dq[2] = -2 * (ay - cy); dr[2] = 2 * (ax - cx);
+    for (int i = 0; i < 3; i++) {
+        xb[i] = dq[i] < 0 ? px1 : px0;
+        if (dq[i] < 0) v[i] += dq[i] * (px1 - px0);
+    }
     uint16_t *row = map + (uint32_t)(py0 - by0) * mw;
     for (int32_t y = py0; y <= py1; y++, row += mw) {
         int32_t L = px0, U = px1;
         for (int i = 0; i < 3; i++) {
             const int32_t d = dq[i];
-            int32_t x = xb[i];
+            int32_t x = xb[i], e = v[i];
             if (d > 0) {                    /* the least x in [px0, px1 + 1] with e >= 0 (px1 + 1: none) */
-                int32_t v = R[i] + d * (x - px0);
-                while (x <= px1 && v < 0) { x++; v += d; }
-                while (x > px0 && v - d >= 0) { x--; v -= d; }
+                while (x <= px1 && e < 0) { x++; e += d; }
+                while (x > px0 && e - d >= 0) { x--; e -= d; }
                 if (x > L) L = x;
             } else if (d < 0) {             /* the greatest x in [px0 - 1, px1] with e >= 0 (px0 - 1: none) */
-                int32_t v = R[i] + d * (x - px0);
-                while (x >= px0 && v < 0) { x--; v -= d; }
-                while (x < px1 && v + d >= 0) { x++; v += d; }
+                while (x >= px0 && e < 0) { x--; e -= d; }
+                while (x < px1 && e + d >= 0) { x++; e += d; }
                 if (x < U) U = x;
-            } else if (R[i] < 0) U = px0 - 1;   /* level and outside: the row is empty */
-            xb[i] = x;
-            R[i] += dr[i];
+            } else if (e < 0) U = px0 - 1;  /* level and outside: the row is empty */
+            xb[i] = x; v[i] = e + dr[i];
         }
         for (int32_t x = L; x <= U; x++) if (row[x - bx0] > w) row[x - bx0] = (uint16_t)w;
     }
@@ -10683,7 +10684,16 @@ PROF_NI static void shs_draw(volatile struct glr *s)
         const int32_t r1 = r0 + (int32_t)rows - 1 > by1 ? by1 : r0 + (int32_t)rows - 1;
         const uint32_t n = (uint32_t)(r1 - r0 + 1) * mw;
         SHS_TLAP(td);
+#ifdef A4_SHADSPANWALK
+        {   /* pf105: the fill a word at a time (two pixels; the map starts word-aligned, GOBJ_STAGE) */
+            typedef uint32_t __attribute__((may_alias)) u32a;
+            u32a *m32 = (u32a *)SHS_MAP;
+            for (uint32_t i = 0; i < (n >> 1); i++) m32[i] = 0xFFFFFFFFu;
+            if (n & 1u) SHS_MAP[n - 1u] = 0xFFFFu;
+        }
+#else
         for (uint32_t i = 0; i < n; i++) SHS_MAP[i] = 0xFFFFu;
+#endif
         bands++;
 #ifdef A4_SHADSPANCHK
         for (uint32_t i = 0; i < n; i++) SHS_MAP[SHS_BANDPX + i] = 0xFFFFu;
