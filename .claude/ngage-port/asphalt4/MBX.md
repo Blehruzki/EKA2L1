@@ -15688,6 +15688,12 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   [46] carries the quads kept out (<< 26). Table triangles over the cars are left alone: under the car they are the
   road, which the shadow should darken and the cars cover again. ss104b.exe (C104's flags): 868fca708e639ac5...,
   1,035,428 bytes. Next: bqd.sh -- the 350Z braking without and with the switch, the Z1000 braking with it.
+- **bqd** (ss104b; the boot fault only in each; up91h/brake_b.png): bk_b_2n / bk_b_2m (the 350Z without / with the
+  switch; framestat 1,349 / 1,384) -- **the rear clean while braking, the glows on the lamps, as C101's bk_101_2**;
+  bk_b_12m (the Z1000, with it; 1,942) -- the tail glow red, the shadow beside the bike one shade, as bk_101_12.
+  **C104 = this build** (flags unchanged): 868fca708e639ac5..., 1,035,428 bytes; C90-C103 rebuild to their bytes.
+  Next: spb (the Z1000 in Paris at night under the switch: the tail glow is lit there, its quad kept out of the
+  shadow beside the rear wheel), then bat104.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
