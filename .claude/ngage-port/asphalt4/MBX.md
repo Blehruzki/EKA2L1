@@ -15625,6 +15625,36 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   6f79622e3c86741884eab976a528f9d62f79d25a10489b473f39b219d9ef5985, 1,030,244 bytes. To look at: the Z1000 in Paris at
   night -- the embankment (C102's fix), the tunnel (a C press when the shadow breaks: the census names its case);
   the other vehicles' shadows and lower edges as r91h.
+- **Phone round r91i (the owner):** "the shadow still breaks up and not only on the tunnel but pretty much anywhere.
+  Also, that shadow looks too blocky on the back. Why is that? fix both issues. If you need to adjust your patches on
+  the emu or create a bettr script for better testing, do so. Just don't go back to guessing." Fourteen captures
+  (a4tel0-7, a4mark0-5; copied to ph91i/, decoded there): LA by day and its tunnel, lap 1-2. The census
+  (py/szc.py): by render, e.g. mark0 far 106 near 59 none 259; mark3 far 106 near 311; mark5 near 54 list 368.
+- **Measured on the phone (a4mark3, the white crosswalk beside the bike): road 232, shadow 176 (232 x 0.75) and
+  128 (232 x 0.5625) -- one layer and two.** The two shades are the "blocky" look: where the shadow's faces overlap
+  they darken twice. The once-a-pixel stamp has been dst alpha since mesh bench 1 (DST_COLOR / ONE_MINUS_DST_ALPHA,
+  src 3/4: a darkened pixel left at alpha 3/4 is not darkened again); round 13's rule 4 listed GL_DST_COLOR /
+  DST_ALPHA on the MBX as never measured. Now measured: the second layer darkens, so on the MBX the first layer's
+  blended alpha is not what the second reads (no purple anywhere, so the clear's alpha 0 under the sentinel is
+  read). The bench's llvmpipe honours it, which is why the bench never shows two shades. (A web search found no IMG
+  statement on MBX destination alpha either way.)
+- **The break-up, from the code:** the shadow face writes its own depth (round 78) and every item pending at the
+  frame's cover redraw is drawn again over it with GEQUAL -- not only the cars that cover it: any GPU road object
+  made pending by anything (a sprite over it, a shadow face) comes back over the shadow wherever its surface is
+  nearer than the shadow's depth plus the nudge (1/64; 1/8 for C102's far faces), and faces tested against the
+  list lose the same way. Physically, nothing but the ground lies under the shadow on screen: the camera is above
+  the road, so a thing standing on it that overlaps the shadow on screen is nearer than the shadow there. The
+  depth contest between the shadow and the ground it lies on is the whole fault; the game has none (it paints).
+- **The plan (A4_SHADSPAN):** the shadow drawn once, after the frame's cover redraw, as spans: its faces (the
+  batch's list, every bucket drawn this frame) rasterised in software into a coverage map of the bounding box, each
+  pixel once, a run of each row one quad -- no overlap, so no stamp is needed; tested GEQUAL at its depth nudged
+  1/8 nearer, no depth written, so the ground (within the nudge) is darkened and anything clearly nearer is not;
+  then the cars that meet it drawn again over it (their own depth is still in the buffer: they land where they
+  are), so no car is darkened however low. The cars are marked at the shadow's buckets, as now, so a sprite drawn
+  over one later is flagged and keeps its own depth. The blend stays DST_COLOR / ONE_MINUS_DST_ALPHA, which on
+  the MBX still keeps the clear's sentinel (alpha 0) magenta. And for the bench: an emulator switch that keeps the
+  destination alpha through blended draws, as the phone shows, so the bench shows the two shades and can verify
+  their end.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
