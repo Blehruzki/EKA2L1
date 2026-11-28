@@ -15697,6 +15697,11 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
 - **spb** (C104, the Z1000 in Paris at night, 200 s, under the switch; framestat 3,322, the boot fault only;
   up91h/spb.png): the shadow beside the bike one shade and whole in every shot, the embankment and the tunnel; the
   tail lamp unlit while accelerating (no quad kept out). bat104 running.
+- **bat104 on a4_r91j_cand.exe (C104, 868fca708e639ac5..., 1,035,428 bytes): at104 5,496; m104 2,138; pa104 3,421;
+  rv104 2,013; the boot fault only in each.** Against bat103 / bat101: 5,531 / 5,544; 2,231 / 2,325; 3,367 / 3,400;
+  2,056 / 2,065. Instant Play (night Paris, the longest shadow) lower two builds running; the telemetry's mean render
+  (nticks over every capture): m104 61.1 against m101 60.0, pa104 45.8 against 45.0, at104 79.7 against 81.4. Next:
+  pf104 (C104 + A4_PROFSEG, pf96's drive and gate) to name what the span shadow costs.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
