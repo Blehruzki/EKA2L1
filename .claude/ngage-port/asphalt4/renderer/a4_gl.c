@@ -10514,6 +10514,7 @@ static void shs_exclude(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
     if (x1 > e[2]) e[2] = (int16_t)x1;
     if (y1 > e[3]) e[3] = (int16_t)y1;
 }
+#if !defined(A4_SHADSPANWALK) || defined(A4_SHADSPANCHK)
 /* one face into the band's map [by0, by1] x [bx0, bx1]: each pixel whose centre the triangle holds (its edges included)
  * keeps the least w of the faces over it (the nearest; w the face's nearest corner) */
 PROF_NI static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1, uint32_t mw)
@@ -10556,6 +10557,7 @@ PROF_NI static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, i
         r0 -= 2 * e0y; r1 -= 2 * e1y; r2 -= 2 * e2y;
     }
 }
+#endif
 #if defined(A4_SHADSPANWALK) || defined(A4_SHADSPANCHK)
 /* round 89 (ts104: the raster's price): the same pixels as shs_raster -- a centre is in when every edge's e(P) >= 0 --
  * found a row at a time without testing the pixels outside. Along a row e(P) moves by a constant step, so each edge
@@ -15034,7 +15036,12 @@ void a4_gl_flush(void)
 #ifdef A4_COVREDRAW
     { uint32_t t0 = a4_ntick(); cvr_redraw(s); CVR->k[6] += a4_ntick() - t0; }   /* round 78: the covers, again */
 #ifdef A4_SHADSPAN
-    { uint32_t t0 = a4_ntick(); shs_draw(s); CVR->k[6] += a4_ntick() - t0; }     /* round 89: the shadow, once a pixel */
+    {   uint32_t t0 = a4_ntick(); shs_draw(s);                                     /* round 89: the shadow, once a pixel */
+        const uint32_t dt = a4_ntick() - t0; CVR->k[6] += dt;
+#if defined(A4_PHTIMERS) && defined(A4_SHADSPANWALK)
+        crk_get()[63] += dt;                        /* the phone's FRC4: the shadow's draws (round 86), now this */
+#endif
+    }
 #endif
 #ifdef A4_CARLATE
     gcar_flush(s, (uint32_t *)(uintptr_t)MESH->gctx);  /* bench (round 84, Dubai): the cars again, just before the read */

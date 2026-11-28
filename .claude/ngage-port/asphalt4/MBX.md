@@ -15735,6 +15735,17 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   m101). Next: the walk raster (each inside pixel once, ~6 instructions; the edge bounds carried down the rows with
   no multiply) and the fill a word at a time, under A4_SHADSPANWALK; chk105 (A4_SHADSPANCHK, six maps and Instant
   Play) running.
+- **ck105a** (chk105.exe = C104 + A4_SHADSPANCHK, 1,037,092 bytes; the six maps 45 s): **LA, New York, Paris -- 823
+  shadow frames, 251,838 faces, 6,321,109 map pixels compared, 0 differing** (walk against shs_raster, every band).
+  Then a **fault new to this project**, as the Paris race ended (the title music opening): an access violation in the
+  game's own code, a worker thread at +494A4 reading 0xE9A224C3, then Main at +52C5C reading 0xE9A224CB -- both after
+  the game's context getter (+19212: the pointer the game keeps at 0x400030), its +4 word read as 0xE9A224C3 -- and
+  the emulator halted ("corrupted graphics command list"); Monte Carlo, Dubai and Shanghai not run. No earlier log in
+  the scratchpad has a fault at +494A4 or +52C5C (the boot fault at 0x8039F834 is in all). Every write the span
+  shadow makes stays in its own state (SHB: bucket < 64, quads < 32; the map inside its band and below the sort's
+  arrays; the quads under MAXT), so the writer is not known. Next: ck105b -- the same six maps with the emulator's
+  pointer watch on that word (EKA2L1_WATCHPTR=400030:4, EKA2L1_WATCHONCE=1: every guest store to it, by PC); and the
+  battery on the walk build.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
