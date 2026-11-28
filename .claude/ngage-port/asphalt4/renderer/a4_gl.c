@@ -9769,9 +9769,15 @@ static void gcar_flush(volatile struct glr *s, uint32_t *gctx)
 #endif
 _Static_assert(GOBJ_NI <= 192u && GCAR_NI <= 32u, "the pending sets' bits");
 /* round 78: does a box meet the pending items' box */
+#ifdef A4_SHADSPAN
+static int shs_hits(int32_t x0, int32_t y0, int32_t x1, int32_t y1);
+#endif
 static PROF_NI int cvr_hits(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     const volatile struct cvr *v = CVR;
+#ifdef A4_SHADSPAN
+    if (shs_hits(x0, y0, x1, y1)) return 1;          /* round 89: the deferred shadow's cars, pending too */
+#endif
     return v->pend && !(x1 < v->r[0] || x0 > v->r[2] || y1 < v->r[1] || y0 > v->r[3]);
 }
 static void cvr_box(const volatile int16_t *b)
@@ -9824,6 +9830,13 @@ struct shb {
     uint8_t gmap[64];               /* a bucket's group + 1 by b & 63 (0: none; a clash falls back to the scan) */
 #ifdef A4_SHADPROBE
     uint32_t pgctx;                 /* bench: the context the insert projected with */
+#endif
+#ifdef A4_SHADSPAN
+    uint32_t sdef[2];               /* round 89: the buckets left to shs_draw (bit = group index) */
+    uint32_t scars; int16_t sbox[4];   /* the cars the shadow's faces meet, and their boxes' union */
+#endif
+#ifdef A4_SHADSPANVIS
+    uint32_t vframe, vpx; int16_t vbox[4];   /* bench: the frame drawn solid, its map's pixels and box */
 #endif
     struct shbg g[SHB_NG];
     struct shbf f[SHB_NF];
@@ -10089,6 +10102,10 @@ static PROF_NI int shb_take(uint32_t *cam, uint32_t *face)
         }
         h->magic = SHB_MAGIC; h->frame = frames; h->n = 0; h->ng = 0; h->last = 0; h->cand = 0;
         h->fset = 0; h->bmax = -1;
+#ifdef A4_SHADSPAN
+        h->sdef[0] = 0; h->sdef[1] = 0; h->scars = 0;
+        h->sbox[0] = 0x7FFF; h->sbox[1] = 0x7FFF; h->sbox[2] = -0x7FFF; h->sbox[3] = -0x7FFF;
+#endif
         for (uint32_t k = 0; k < 16u; k++) ((uint32_t *)(void *)h->gmap)[k] = 0;
     }
     if (face[0] != (uint32_t)(uintptr_t)&a4_tfvt + (uint32_t)a4_tfvt || face[1] != 0x20u) return 0;
@@ -10355,6 +10372,34 @@ static int shb_draw(volatile struct glr *s, uint32_t *gctx, const uint32_t *desc
 #endif
     shb_cand(s, g->b, g->box);
     int r = 1;
+#ifdef A4_SHADSPAN
+    if (kind == KIND_SHAD && MESH_ON()) {
+        /* round 89: the bucket is drawn with the frame's other buckets at its end (shs_draw), once a pixel; here only
+         * the cars its faces meet are marked (shs_draw draws them again over it), and cvr_hits sees them from now on,
+         * so a sprite drawn over one later keeps its own depth there, as over any pending item */
+        h->sdef[gi >> 5] |= 1u << (gi & 31u);
+        for (uint32_t k = g->head; k != SHB_END && k < SHB_NF; k = h->f[k].next) {
+            const struct shbf *f = &h->f[k];
+            int32_t xlo, xhi, ylo, yhi;
+            ext3((int16_t)(f->xy[0] & 0xFFFFu), (int16_t)(f->xy[1] & 0xFFFFu), (int16_t)(f->xy[2] & 0xFFFFu), &xlo, &xhi);
+            ext3((int16_t)(f->xy[0] >> 16), (int16_t)(f->xy[1] >> 16), (int16_t)(f->xy[2] >> 16), &ylo, &yhi);
+            for (uint32_t c = 0; c < h->ncc; c++) {
+                const uint32_t i = h->cc[c];
+                const volatile struct gcitem *it = &GCAR->it[i];
+                if (it->box[2] < xlo || it->box[0] > xhi || it->box[3] < ylo || it->box[1] > yhi) continue;
+                if (!(h->scars & (1u << i))) {
+                    h->scars |= 1u << i;
+                    if (it->box[0] < h->sbox[0]) h->sbox[0] = it->box[0];
+                    if (it->box[1] < h->sbox[1]) h->sbox[1] = it->box[1];
+                    if (it->box[2] > h->sbox[2]) h->sbox[2] = it->box[2];
+                    if (it->box[3] > h->sbox[3]) h->sbox[3] = it->box[3];
+                }
+            }
+        }
+        h->cand = 0;
+        return 1;
+    }
+#endif
 #if defined(A4_SHADFAST) && !defined(A4_SHADFASTCHECK)
     if (kind == KIND_SHAD) {                        /* every face's record from the list (lean_tail_cv's for KIND_SHAD: 1) */
         for (uint32_t k = g->head; k != SHB_END && k < SHB_NF; k = h->f[k].next) {
@@ -10422,6 +10467,211 @@ static int shb_draw(volatile struct glr *s, uint32_t *gctx, const uint32_t *desc
     h->cand = 0;
     return r;
 }
+#ifdef A4_SHADSPAN
+#if !defined(A4_SHADFAST) || !defined(A4_COVREDRAW) || !defined(A4_MESH) || !defined(A4_HPERSP) || defined(A4_SHADFASTCHECK) \
+    || defined(A4_SHADZCEN) || defined(A4_SHADCHECK)
+#error "A4_SHADSPAN: A4_SHADFAST's batch in a mesh frame with the cover redraw (not its check, not A4_SHADZCEN's census)"
+#endif
+#ifndef A4_SHADSPANZ
+#define A4_SHADSPANZ 3          /* the shadow's nudge toward the eye, ZK >> this (3: 1/8) */
+#endif
+#define SHS_MAP ((uint16_t *)GOBJ_STAGE)               /* the coverage map, a band of rows at a time: the objects' staging */
+#define SHS_MAXPX ((0x10000u - 0x4000u) / 2u)          /* below the sort's arrays (GOBJ_STAGE's assert): 24,576 pixels */
+/* round 89: the cars the deferred shadow meets, for cvr_hits */
+static int shs_hits(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+    const struct shb *h = SHB;
+    return h->magic == SHB_MAGIC && h->frame == ((const volatile struct glr *)A4_GL_SCRATCH)->frames && h->scars
+        && !(x1 < h->sbox[0] || x0 > h->sbox[2] || y1 < h->sbox[1] || y0 > h->sbox[3]);
+}
+/* one face into the band's map [by0, by1] x [bx0, bx1]: each pixel whose centre the triangle holds (its edges included)
+ * keeps the least w of the faces over it (the nearest; w the face's nearest corner) */
+static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1, uint32_t mw)
+{
+    int32_t ax = 2 * (int16_t)(f->xy[0] & 0xFFFFu), ay = 2 * (int16_t)(f->xy[0] >> 16);
+    int32_t bx = 2 * (int16_t)(f->xy[1] & 0xFFFFu), by = 2 * (int16_t)(f->xy[1] >> 16);
+    int32_t cx = 2 * (int16_t)(f->xy[2] & 0xFFFFu), cy = 2 * (int16_t)(f->xy[2] >> 16);
+    int32_t area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    if (area == 0) return;
+    if (area < 0) { int32_t t = bx; bx = cx; cx = t; t = by; by = cy; cy = t; }
+    int32_t x0 = ax < bx ? ax : bx, x1 = ax > bx ? ax : bx, y0 = ay < by ? ay : by, y1 = ay > by ? ay : by;
+    if (cx < x0) x0 = cx;
+    if (cx > x1) x1 = cx;
+    if (cy < y0) y0 = cy;
+    if (cy > y1) y1 = cy;
+    int32_t px0 = x0 >> 1, px1 = (x1 - 1) >> 1, py0 = y0 >> 1, py1 = (y1 - 1) >> 1;   /* pixels whose centre can be in */
+    if (px0 < bx0) px0 = bx0;
+    if (px1 > bx1) px1 = bx1;
+    if (py0 < by0) py0 = by0;
+    if (py1 > by1) py1 = by1;
+    if (px0 > px1 || py0 > py1) return;
+    uint32_t w = (uint32_t)f->w[0];
+    if ((uint32_t)f->w[1] < w) w = (uint32_t)f->w[1];
+    if ((uint32_t)f->w[2] < w) w = (uint32_t)f->w[2];
+    if (w > 0xFFFEu) w = 0xFFFEu;
+    if (w < 1u) w = 1u;
+    /* edge e(P) = (B - A) x (P - A), >= 0 on the inside for each of AB, BC, CA; P = 2 px + 1 (the centre, doubled) */
+    const int32_t e0x = by - ay, e0y = -(bx - ax), e1x = cy - by, e1y = -(cx - bx), e2x = ay - cy, e2y = -(ax - cx);
+    const int32_t sx = 2 * px0 + 1, sy = 2 * py0 + 1;
+    int32_t r0 = (bx - ax) * (sy - ay) - (by - ay) * (sx - ax);
+    int32_t r1 = (cx - bx) * (sy - by) - (cy - by) * (sx - bx);
+    int32_t r2 = (ax - cx) * (sy - cy) - (ay - cy) * (sx - cx);
+    for (int32_t y = py0; y <= py1; y++) {
+        int32_t q0 = r0, q1 = r1, q2 = r2;
+        uint16_t *m = SHS_MAP + (uint32_t)(y - by0) * mw + (uint32_t)(px0 - bx0);
+        for (int32_t x = px0; x <= px1; x++, m++) {
+            if ((q0 | q1 | q2) >= 0 && *m > w) *m = (uint16_t)w;
+            q0 -= 2 * e0x; q1 -= 2 * e1x; q2 -= 2 * e2x;
+        }
+        r0 -= 2 * e0y; r1 -= 2 * e1y; r2 -= 2 * e2y;
+    }
+}
+/* Round 89 (the owner's r91i captures: the shadow in pieces "pretty much anywhere", and two shades -- road 232, one layer
+ * 176, two 128: the dst-alpha stamp does not hold on the MBX). The frame's deferred shadow drawn once, after the cover
+ * redraw: its faces rasterised into a map of their box (a band of rows at a time), each pixel once whatever overlaps,
+ * a run of a row one quad -- so no stamp; tested GEQUAL at the run's nearest depth nudged ZK >> A4_SHADSPANZ nearer, no
+ * depth written: the ground under it (within the nudge) darkened, anything clearly nearer not; nothing drawn after it can
+ * cover it again. Then the cars its faces met (shb_draw) drawn again over it with their usual test: their own depth is
+ * still in the buffer, so they land wherever they are and no car is darkened, however low. The blend is the mesh
+ * frame's (DST_COLOR / ONE_MINUS_DST_ALPHA, src 3/4): over a drawn pixel (alpha 1) dst x 3/4, over the clear's sentinel
+ * (alpha 0) the sentinel kept -- which the MBX does, its blended alpha aside. */
+static void shs_draw(volatile struct glr *s)
+{
+    struct shb *h = SHB;
+    if (h->magic != SHB_MAGIC || h->frame != s->frames || !(h->sdef[0] | h->sdef[1]) || !MESH_ON()) return;
+    const uint32_t ng = h->ng < SHB_NG ? h->ng : SHB_NG;
+    int32_t bx0 = VP_W, by0 = VP_H, bx1 = -1, by1 = -1;
+    uint32_t nf = 0;
+    for (uint32_t gi = 0; gi < ng; gi++) {
+        if (!(h->sdef[gi >> 5] & (1u << (gi & 31u)))) continue;
+        for (uint32_t k = h->g[gi].head; k != SHB_END && k < SHB_NF; k = h->f[k].next) {
+            const struct shbf *f = &h->f[k];
+            int32_t xlo, xhi, ylo, yhi;
+            ext3((int16_t)(f->xy[0] & 0xFFFFu), (int16_t)(f->xy[1] & 0xFFFFu), (int16_t)(f->xy[2] & 0xFFFFu), &xlo, &xhi);
+            ext3((int16_t)(f->xy[0] >> 16), (int16_t)(f->xy[1] >> 16), (int16_t)(f->xy[2] >> 16), &ylo, &yhi);
+            if (xlo < bx0) bx0 = xlo;
+            if (xhi > bx1) bx1 = xhi;
+            if (ylo < by0) by0 = ylo;
+            if (yhi > by1) by1 = yhi;
+            nf++;
+        }
+    }
+    if (bx0 < 0) bx0 = 0;
+    if (by0 < 0) by0 = 0;
+    if (bx1 > VP_W - 1) bx1 = VP_W - 1;
+    if (by1 > VP_H - 1) by1 = VP_H - 1;
+    if (bx0 > bx1 || by0 > by1) { h->sdef[0] = h->sdef[1] = 0; return; }
+    const uint32_t mw = (uint32_t)(bx1 - bx0 + 1);
+    uint32_t rows = 1u;                             /* a band: the most rows, a power of two, the map holds (no divide) */
+    while ((mw * rows * 2u) <= SHS_MAXPX && rows < 256u) rows <<= 1;
+    int32_t *const pos = (int32_t *)A4_GL_POS;
+    const int32_t zk = ZK + (ZK >> A4_SHADSPANZ);
+    uint32_t nt = 0, spans = 0, px = 0, bands = 0;
+    gl_disable(GL_TEXTURE_2D); gl_enable(GL_BLEND); gl_blendfunc(GL_DST_COLOR, GL_ONE_MINUS_DST_ALPHA);
+#ifdef A4_SHADTINT
+    gl_color4x(0, 0, FX, (FX * 12) / 16);          /* bench: where the shadow lands, blue only */
+#else
+    gl_color4x((FX * 12) / 16, (FX * 12) / 16, (FX * 12) / 16, (FX * 12) / 16);
+#endif
+#ifdef A4_SHADSPANVIS
+    gl_disable(GL_BLEND); gl_color4x(0, FX, FX, FX);  /* bench: solid cyan, counted after the composite (shs_vis) */
+#endif
+    gl_enable(GL_DEPTH_TEST); gl_depthfunc(GL_GEQUAL); gl_depthmask(0); gl_disable(GL_CULL_FACE);
+    gl_vertexptr(4, GL_FIXED, 0, (const void *)A4_GL_POS);
+    gl_texcoordptr((int)UVC, GL_FIXED, 0, (const void *)A4_GL_UV);
+    for (int32_t r0 = by0; r0 <= by1; r0 += (int32_t)rows) {
+        const int32_t r1 = r0 + (int32_t)rows - 1 > by1 ? by1 : r0 + (int32_t)rows - 1;
+        const uint32_t n = (uint32_t)(r1 - r0 + 1) * mw;
+        for (uint32_t i = 0; i < n; i++) SHS_MAP[i] = 0xFFFFu;
+        bands++;
+        for (uint32_t gi = 0; gi < ng; gi++) {
+            if (!(h->sdef[gi >> 5] & (1u << (gi & 31u)))) continue;
+            for (uint32_t k = h->g[gi].head; k != SHB_END && k < SHB_NF; k = h->f[k].next)
+                shs_raster(&h->f[k], bx0, bx1, r0, r1, mw);
+        }
+        for (int32_t y = r0; y <= r1; y++) {
+            const uint16_t *m = SHS_MAP + (uint32_t)(y - r0) * mw;
+            uint32_t x = 0;
+            while (x < mw) {
+                if (m[x] == 0xFFFFu) { x++; continue; }
+                uint32_t xa = x, w = m[x];
+                while (x < mw && m[x] != 0xFFFFu) { if (m[x] < w) w = m[x]; x++; }
+                /* the run's quad [xa, x) x [y, y + 1), its depth the run's nearest w, nudged: as tri_conv, one W */
+                const int32_t X0 = bx0 + (int32_t)xa, X1 = bx0 + (int32_t)x, Y0 = y, Y1 = y + 1;
+                int32_t mm = X1 > Y1 ? X1 : Y1;
+                if (mm < 1) mm = 1;
+                const int sh = (26 - bitlen((uint32_t)mm)) - bitlen(w);
+                int32_t W = (int32_t)(sh >= 0 ? (w << sh) : (w >> -sh)), zq = sh >= 0 ? (zk << sh) : (zk >> -sh);
+                if (W < 1) W = 1;
+                const int32_t z = -(zq < W ? zq : W);
+                if (nt + 2u > MAXT) {
+                    gl_drawarrays(GL_TRIANGLES, 0, (int)(3u * nt)); nt = 0;
+                }
+                int32_t *p = pos + nt * 12u;
+                p[0] = X0 * W; p[1] = Y0 * W; p[2] = z; p[3] = W;   p[4] = X1 * W; p[5] = Y0 * W; p[6] = z; p[7] = W;
+                p[8] = X0 * W; p[9] = Y1 * W; p[10] = z; p[11] = W;
+                p[12] = X1 * W; p[13] = Y0 * W; p[14] = z; p[15] = W; p[16] = X1 * W; p[17] = Y1 * W; p[18] = z; p[19] = W;
+                p[20] = X0 * W; p[21] = Y1 * W; p[22] = z; p[23] = W;
+                nt += 2u; spans++; px += x - xa;
+            }
+        }
+    }
+    if (nt) gl_drawarrays(GL_TRIANGLES, 0, (int)(3u * nt));
+    (void)bands; (void)spans; (void)nf; (void)px;   /* the census's, when built */
+    gl_depthmask(1); gl_disable(GL_DEPTH_TEST); gl_disable(GL_BLEND); gl_enable(GL_TEXTURE_2D); gl_color4x(FX, FX, FX, FX);
+    if ((uint32_t)by0 < s->miny) s->miny = (uint32_t)by0;   /* the composite reads these rows */
+    if ((uint32_t)by1 > s->maxy) s->maxy = (uint32_t)by1;
+#ifdef A4_SHADSPANCEN
+    {   /* round 89 (phone ride-along): CRK1 [40] frames drawn, [41] runs, [42] pixels, [43] faces, [44] frames of more
+         * than one band, [45] the cars drawn again (a frame's bits ORed), [46] the last frame's runs | faces << 16, [47]
+         * its box's width | height << 16 */
+        volatile uint32_t *C = crk_get();
+        C[40]++; C[41] += spans; C[42] += px; C[43] += nf;
+#ifndef A4_SHADSPANVIS
+        if (bands > 1u) C[44]++;
+        C[45] |= h->scars; C[47] = mw | (uint32_t)(by1 - by0 + 1) << 16;
+#endif
+        C[46] = spans | nf << 16;
+    }
+#endif
+    h->sdef[0] = h->sdef[1] = 0;
+#ifdef A4_SHADSPANVIS
+    h->vframe = s->frames; h->vpx = px; h->vbox[0] = (int16_t)bx0; h->vbox[1] = (int16_t)by0; h->vbox[2] = (int16_t)bx1;
+    h->vbox[3] = (int16_t)by1;
+    return;                                         /* bench: no car drawn over it -- what passed the test, counted */
+#endif
+    /* the cars the shadow met, again over it (their own depth still in the buffer: they land where they are) */
+    if (h->scars) {
+        volatile struct cvr *v = CVR;
+        for (uint32_t j = 0; j < 6u; j++) v->ob[j] = 0;
+        v->cb = h->scars;
+        v->r[0] = h->sbox[0]; v->r[1] = h->sbox[1]; v->r[2] = h->sbox[2]; v->r[3] = h->sbox[3]; v->pend = 1;
+        cvr_redraw(s);
+    }
+}
+#ifdef A4_SHADSPANVIS
+#ifndef A4_SHADSPANCEN
+#error "A4_SHADSPANVIS counts into A4_SHADSPANCEN's words"
+#endif
+/* bench (round 89): after the composite, the solid cyan pixels in the frame's shadow box against its map's pixels --
+ * CRK1 [44] cyan pixels found (summed; frames of more than one band not counted in this build), [45] map pixels of the
+ * same frames, [47] the last such frame's cyan | map pixels << 16 (each capped at 65535) */
+static void shs_vis(volatile struct glr *s)
+{
+    struct shb *h = SHB;
+    const uint32_t bb = *(volatile uint32_t *)A4_GL_BB;
+    if (h->magic != SHB_MAGIC || h->vframe != s->frames || !bb || h->vbox[0] > h->vbox[2]) return;
+    const volatile uint16_t *fb = (const volatile uint16_t *)bb;
+    uint32_t n = 0;
+    for (int32_t y = h->vbox[1]; y <= h->vbox[3]; y++)
+        for (int32_t x = h->vbox[0]; x <= h->vbox[2]; x++) if (fb[(uint32_t)y * VP_W + (uint32_t)x] == 0x07FFu) n++;
+    volatile uint32_t *C = crk_get();
+    C[44] += n; C[45] += h->vpx;
+    C[47] = (n > 0xFFFFu ? 0xFFFFu : n) | (h->vpx > 0xFFFFu ? 0xFFFFu : h->vpx) << 16;
+    h->vframe = 0;
+}
+#endif
+#endif
 #else
 /* Bench (A4_SHADCHECK): every shadow face also went to the table, which draws it a face at a time; here, at its draw, the
  * list's record of it against the game's: CRK1 [40] faces found in the list, [41] not found, [42] corners whose v[0..2]
@@ -14624,6 +14874,9 @@ void a4_gl_flush(void)
     s->bfill = 0;
 #ifdef A4_COVREDRAW
     { uint32_t t0 = a4_ntick(); cvr_redraw(s); CVR->k[6] += a4_ntick() - t0; }   /* round 78: the covers, again */
+#ifdef A4_SHADSPAN
+    { uint32_t t0 = a4_ntick(); shs_draw(s); CVR->k[6] += a4_ntick() - t0; }     /* round 89: the shadow, once a pixel */
+#endif
 #ifdef A4_CARLATE
     gcar_flush(s, (uint32_t *)(uintptr_t)MESH->gctx);  /* bench (round 84, Dubai): the cars again, just before the read */
 #endif
@@ -14651,6 +14904,9 @@ void a4_gl_flush(void)
       const uint32_t r0_ = A4_PERF[PF_READ], odd_ = s->frames & 1u;
 #endif
       composite_rows(s, s->miny, s->maxy); A4_PERF[PF_COMP] += a4_ntick() - t0;
+#ifdef A4_SHADSPANVIS
+      shs_vis(s);                                       /* bench: the solid shadow's pixels that passed, counted */
+#endif
 #ifdef A4_M1LIVE
       m1l_refresh(s);                                   /* round 88: the paint's reflection from the frame just composited */
 #endif

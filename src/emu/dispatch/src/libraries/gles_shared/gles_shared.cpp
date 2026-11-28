@@ -28,7 +28,18 @@
 #include <system/epoc.h>
 #include <kernel/kernel.h>
 
+#include <cstdlib>
+
 namespace eka2l1::dispatch {
+    // EKA2L1_GLES_KEEPDSTALPHA=1 (bench): a blended draw leaves the destination's alpha as it was (alpha factors
+    // ZERO, ONE), as the N95's MBX was measured to (the Asphalt 4 port, round 89: a second shadow layer through
+    // DST_COLOR / ONE_MINUS_DST_ALPHA darkened again -- road 232, one layer 176, two 128 -- while the clear's alpha 0
+    // still held). A model of what was observed, not of the hardware: draws with blending off and clears write alpha.
+    static bool keep_dst_alpha_on_blend() {
+        static const bool on = []() { const char *e = std::getenv("EKA2L1_GLES_KEEPDSTALPHA"); return e && *e == '1'; }();
+        return on;
+    }
+
     static bool decompress_palette_data(std::vector<std::uint8_t> &dest, std::vector<std::size_t> &out_size, std::uint8_t *source, std::int32_t width,
         std::int32_t height, std::uint32_t source_format, std::int32_t mip_count, drivers::texture_format &dest_format,
         drivers::texture_data_type &dest_data_type, std::uint32_t &dest_format_gl) {
@@ -655,7 +666,8 @@ namespace eka2l1::dispatch {
 
         if (state_change_tracker_ & STATE_CHANGED_BLEND_FACTOR) {
             cmd_builder_.blend_formula(blend_equation_rgb_, blend_equation_a_, source_blend_factor_rgb_, dest_blend_factor_rgb_,
-                source_blend_factor_a_, dest_blend_factor_a_);
+                keep_dst_alpha_on_blend() ? drivers::blend_factor::zero : source_blend_factor_a_,
+                keep_dst_alpha_on_blend() ? drivers::blend_factor::one : dest_blend_factor_a_);
         }
 
         if (state_change_tracker_ & STATE_CHANGED_LINE_WIDTH) {    
@@ -749,7 +761,8 @@ namespace eka2l1::dispatch {
         cmd_builder_.set_depth_pass_condition(depth_func_drv);
         cmd_builder_.set_depth_mask(depth_mask_);
         cmd_builder_.blend_formula(blend_equation_rgb_, blend_equation_a_, source_blend_factor_rgb_, dest_blend_factor_rgb_,
-            source_blend_factor_a_, dest_blend_factor_a_);
+            keep_dst_alpha_on_blend() ? drivers::blend_factor::zero : source_blend_factor_a_,
+                keep_dst_alpha_on_blend() ? drivers::blend_factor::one : dest_blend_factor_a_);
 
         cmd_builder_.set_line_width(line_width_);
         cmd_builder_.set_depth_bias(polygon_offset_units_, 1.0, polygon_offset_factor_);
