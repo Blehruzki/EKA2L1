@@ -15806,6 +15806,35 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
 - **Phone round r91j (the owner):** "shadow is still breaking up on tunnel sections. Also it now breaks up weirdly when
   using the turbo. And the shadow still looks blocky compared to the motorcycle." Thirteen captures, no photos
   (a4tel0-5, a4mark0-6; copied to ph91j/, decoded there).
+- **What the captures say** (tools/a4tel_decode.py; the frames at 320 and 4x, ph91j/marks.png, marks_zoom.png,
+  tun_zoom.png): marks 0-2 nitro (x1-x3 NITRO, the flame), 3 day, 4 the tunnel's mouth, 5-6 inside (LA).
+  1. **The tunnel: the span shadow not drawn there.** The span census (CRK1 [40]) stops at 1,155 from mark5 on, while
+     the header's shad_tris (triangles of the old per-face shadow path) climbs 848 -> 3,392 (tel3) -> 31,800 (tel4) ->
+     71,656 (mark5) -> 96,672 (mark6): 424 a render, the whole shadow, every render in the tunnel. The span path is
+     taken only in a mesh frame (MESH_ON: shb_draw's branch, shs_draw's test); a frame whose list is empty and with no
+     GPU object is not one (mesh_draw: active = n > lost || nobj), and there the old path draws the shadow -- its
+     once-a-pixel stamp a depth of exactly 0.5 tested NOTEQUAL (shad_zstamp). In tun_zoom.png marks 5 and 6 show two
+     shades again. **The bench has it too and I never looked**: sla (C104, LA) 20,776 old-path triangles (49 renders),
+     at105 128,214 (302) -- the frames there are open road (sla_mid.png), so a frame without the list is not the
+     tunnel's alone; the LA tunnel is where it holds for every render.
+  2. **The turbo: the sprites' quads cut out of the shadow.** Every nitro mark has 20 sprite quads kept out (CRK1 [46]
+     >> 26; 0 in every other capture), and mark2's last frame drew **0 runs** -- the whole shadow inside the flame
+     trail's quads. shs_exclude (bq104's fix for the brake glows' blocks) keeps the shadow out of each quad of a
+     sprite over the shadow's cars; the flame is a trail of ~20 quads, most of each transparent or a dim glow.
+  3. **"Blocky"**: in mark3 (day, the span path) the shadow is one shade but its far edge is ragged, notched;
+     not yet known whether that is the depth test failing on the road or the shape the game's own shadow has.
+- **The fix, A4_SHADLATE (C106 = C105 + it, scratch 0x1C8000)**: (1) the span shadow in every frame (shb_draw's branch
+  and shs_draw without MESH_ON): its test needs only the road's true depth, which a frame without the list has too
+  (its TEXZ triangles write it); (2) no exclusion: a sprite whose box meets the frame's shadow (ubox, every face
+  inserted) is held back -- quad_push keeps its quads' arguments while a4_gl_bb pushes them, at 0x5C4000 (512 quads)
+  -- and pushed again after the shadow and the cars drawn over it (shl_replay, then the batch drawn), as the game
+  paints the shadow before the sprites; its flush (BBREDRAWFIRST) skipped, the textures safe (cache_slot never evicts
+  an entry used this present). Census: CRK1 [44] frames the span shadow drew without the list, [46] the last frame's
+  runs | faces << 16 | held-back quads << 26, [47] held-back quads summed | quads drawn in place (the list full) << 24.
+  Bench builds: v106 (A4_SHADSPANVIS2: each run solid, cyan where its test passes, red where it fails, no car drawn
+  again -- red on the road is a hole), sw106 (A4_SWONLY: the game's own picture), c106a d0a90c9d...; C105 still a87d02cf.
+  Running r91jb.sh: v106 and sw106 (the Z1000 in LA, 100 s), then the nitro drive (alltracks_1sn.sh: 5 released and
+  pressed every 4 s) on r91j (c105b) and C106 under the MBX model.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
