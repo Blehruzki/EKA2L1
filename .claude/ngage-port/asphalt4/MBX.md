@@ -15960,6 +15960,24 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   it at speed with the rail whole in both, at ~97-104 s. Next: stop106.sh -- the same drive stopped there (GO 98 s,
   braked 5 s, standing to 140 s, a shot a second, marks at 110 / 120 / 130 s) on C106 under the MBX model and on stock.
   Rule 2: not a repeat of zp101 / zpst (at speed, C101) -- the standing view the owner had, on C106.
+- **The phone's cover-redraw counters (tools/cvr.py, ph91k) through the standing marks**: redraws ~0.85 a frame,
+  object redraws ~5 a frame, 'tri-covered' (a shadow face only GPU items cover making them pending) 0 -- so what
+  makes the items pending there is the sprites: **cvr_cells** (round 78b) marks every GPU object whose box meets a
+  sprite cell no list face covers, the object nearer than the sprite, and the WHOLE object is drawn again at the
+  frame's end (cvr_redraw: GEQUAL, depth writes on). **Reading, not yet measured:** the rail's boards come through
+  lean_conv with nothing nearer in their 16-px tiles (mesh_tri_covered 0): untested, window depth 1, no depth written
+  -- unless an item is already pending under them when they are drawn (cvr_hits: CVR_FLAG, their own depth written).
+  An item made pending by a sprite drawn LATER in the frame finds the buffer under the boards still holding its own
+  depth, and the redraw's GEQUAL repaints it over them: the wall over the rail, wherever the wall's pieces were made
+  pending that frame by whichever sprites met them (the city's lights, the moon, traffic's lamps) -- the moving
+  break. The same holds for any element drawn over a GPU item without writing depth before the item is made pending.
+  **Candidate fix, A4_CVRGREATER**: the cover redraw tests GREATER -- an item lands only where something farther than
+  it wrote its depth (a flagged sprite or shadow, what the redraw exists for), never on its own depth again; the span
+  shadow's cars (shs_draw) keep GEQUAL (the shadow over a car writes nothing; the car must land on its own depth --
+  the same exactness, gobj_flush's and cvr_redraw's projection, modelview and staged vertices being the same, is what
+  makes GREATER fail there). Bench builds: ct106 (C106 + A4_CVRTINTOBJ: the redrawn objects magenta) 81eac58f...,
+  c107a (C106 + A4_CVRGREATER) 3ac7d084..., ctg107 (both) 4c6e3414...; C106 still c057e075. Queued: stop107.sh, the
+  same standing drive on each, after stop106.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

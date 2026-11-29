@@ -10017,7 +10017,20 @@ static PROF_NI int cvr_add(int32_t b, int32_t x0, int32_t y0, int32_t x1, int32_
 /* the pending items drawn again, as gobj_flush / gcar_flush draw them, with the usual test (GEQUAL) and no depth
  * writes: each pixel of theirs nearer than the buffer lands -- over the elements drawn since, where they are in
  * front; where something nearer than the item was drawn and wrote depth (the road, a flagged element), it stays */
+#ifdef A4_CVRGREATER
+/* Round 89 (phone round r91k: Paris's chevron rail before THE BANKS cut at a moving point, the wall behind it showing).
+ * An item is pending from the moment something makes it so -- a sprite cell over it (cvr_cells), a shadow face only
+ * GPU items cover -- and an element the table drew over it before that moment wrote no depth (an untested one at
+ * window depth 1, a tested one that does not write), so the buffer there still held the item's own depth and the
+ * redraw's GEQUAL repainted the item over the element: the rail's boards erased wherever the wall behind them had
+ * been made pending, by whichever sprites met it that frame. The cover redraw tests GREATER: an item lands only where
+ * something farther than it wrote its depth (a flagged sprite or shadow -- what the redraw is for), never over its
+ * own depth again, so what lies on it unwritten stays. The span shadow's cars (shs_draw) keep GEQUAL: there the
+ * shadow over a car wrote nothing and the car must land on its own depth. */
+static void cvr_redraw_f(volatile struct glr *s, uint32_t zfunc)
+#else
 static void cvr_redraw(volatile struct glr *s)
+#endif
 {
     volatile struct cvr *v = CVR;
     if (!v->pend) return;
@@ -10043,7 +10056,11 @@ static void cvr_redraw(volatile struct glr *s)
     /* round 78b: with depth writes, as the first draw -- without them every fragment of an item nearer than a flagged
      * element's depth passed in group order, and a car's wheel wells painted over its body (the owner's black boxes
      * at the finish, where a shadow under the car had written the ground's depth inside its outline) */
+#ifdef A4_CVRGREATER
+    gl_enable(GL_DEPTH_TEST); gl_depthfunc(zfunc); gl_enable(GL_CULL_FACE); gl_depthmask(1);
+#else
     gl_enable(GL_DEPTH_TEST); gl_depthfunc(GL_GEQUAL); gl_enable(GL_CULL_FACE); gl_depthmask(1);
+#endif
     TM[10] = FX; TM[15] = FX;
     uint32_t draws = 0, odraws = 0, lastid = 0xFFFFFFFFu;
     int lw, lh;
@@ -10056,6 +10073,9 @@ static void cvr_redraw(volatile struct glr *s)
         gl_matrixmode(GL_TEXTURE); lw = -1; lh = -1;
         gl_vertexptr(3, GL_SHORT, 12, (const void *)GOBJ_STAGE);
         gl_texcoordptr(2, GL_SHORT, 12, (const void *)(GOBJ_STAGE + 6u));
+#ifdef A4_CVRTINTOBJ
+        gl_disable(GL_TEXTURE_2D); gl_color4x(FX, 0, FX, FX);   /* bench (round 89, r91k): the redrawn objects magenta */
+#endif
         for (uint32_t i = 0; i < g->n && i < GOBJ_NI; i++) {
             if (!(v->ob[i >> 5] & (1u << (i & 31u)))) continue;
             const volatile struct gitem *it = &g->it[i];
@@ -10082,6 +10102,9 @@ static void cvr_redraw(volatile struct glr *s)
                 }
             }
         }
+#ifdef A4_CVRTINTOBJ
+        gl_enable(GL_TEXTURE_2D); gl_color4x(FX, FX, FX, FX);
+#endif
     }
     if (c->magic == GCAR_MAGIC && c->frame == s->frames)            /* the cars: a modelview each */
         for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
@@ -10142,6 +10165,9 @@ static void cvr_redraw(volatile struct glr *s)
     gl_depthfunc(GL_GEQUAL); gl_depthmask(1);                /* as kind_leave leaves a mesh frame */
     gl_disable(GL_CULL_FACE); gl_disable(GL_DEPTH_TEST);
 }
+#ifdef A4_CVRGREATER
+#define cvr_redraw(s) cvr_redraw_f((s), GL_GREATER)
+#endif
 /* the batch so far, then the redraw: before an element the redraw must not cover */
 static void cvr_flush(volatile struct glr *s)
 {
@@ -11188,7 +11214,11 @@ PROF_NI static void shs_draw(volatile struct glr *s)
         for (uint32_t j = 0; j < 6u; j++) v->ob[j] = 0;
         v->cb = h->scars;
         v->r[0] = h->sbox[0]; v->r[1] = h->sbox[1]; v->r[2] = h->sbox[2]; v->r[3] = h->sbox[3]; v->pend = 1;
+#ifdef A4_CVRGREATER
+        cvr_redraw_f(s, GL_GEQUAL);                 /* the cars over the shadow, which wrote nothing: on their own depth */
+#else
         cvr_redraw(s);
+#endif
     }
 #ifdef A4_SHADSPANTIM
     {   uint32_t tc = 0; SHS_TLAP(tc); crk_get()[47] += tc; }
