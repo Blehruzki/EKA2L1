@@ -223,3 +223,12 @@ box). A sprite over its cars keeps the shadow out of its quad (shs_exclude). Scr
 868fca708e639ac5..., 1,035,428 bytes. Bench only: `-DA4_SHADSPANVIS` (the shadow solid
 cyan, no car redrawn, its pixels counted after the composite: CRK1 [44] cyan, [45] map pixels, [47] the last frame;
 py/ssv.py), `-DA4_SHADSPANZ=n`. Emulator: `EKA2L1_GLES_KEEPDSTALPHA=1` (EMU_PATCHES.md) shows the MBX's two shades.
+
+C105.flags = C104.flags with `-DA4_SHADSPANWALK` (round 89: C104's shadow at less cost): the span shadow's faces
+rasterised a row at a time with the triangle split at its middle corner -- each row's two bounding edges stepped down
+from the row before (shs_raster_walk; a face with a corner past +-4096 pixels goes to shs_raster) -- the same pixels
+as C104's raster (chk106: 0 of 19.7 M map pixels differing over six maps and Instant Play); the map filled a word at a
+time; CRK1 [63] (FRC4's shadow ticks) now counts shs_draw. Scratch as C104. sha256 a87d02cfc71ea7f9...,
+1,037,304 bytes. Bench only: `-DA4_SHADSPANCHK` (both rasters into two maps, compared: CRK1 [44] pixels, [45]
+differing, [47] bands), `-DA4_SHADSPANSTAT` (the faces' rows, inside and box pixels: [44] [45] [47]),
+`-DA4_SHADSPANTIM` (ticks by part -- skewed by the CPU cap's charging, see MBX.md ts104/pf105).
