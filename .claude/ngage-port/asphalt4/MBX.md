@@ -15943,6 +15943,9 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   meets a car's (2 in kk_la, 8 in kk_ip, of ~12,000 held) -- a box overlap only; the braking sheets show the lamp
   glows right. **C106's reorder is measured safe on LA and Instant Play; C106 stands.** Rebuilds: C106 c057e075 from
   the tree with all three check variants in it.
+- **r91k sent** (the owner: "yes"): a4_r91k_cand.exe = c106b, unbaked, c057e0754cccd1eb1cd06a215a99b477123d794dbddf101f44b3e29e7d4e8773,
+  1,036,768 bytes. Asked of the phone: the tunnel's shadow, the shadow under the turbo, braking. The softened outline (a
+  departure from stock) was offered and not taken. Awaiting the phone round.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
