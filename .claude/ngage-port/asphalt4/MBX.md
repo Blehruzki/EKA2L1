@@ -15878,6 +15878,35 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   compared to the motorcycle" is the game's own shadow shape on a cleaner road, not a fault of ours; softening it
   (e.g. its edge pixels darkened half as much) would depart from stock -- the owner's call, not done.
 - Running bq106.sh: braking (brake.sh) on c106b under the MBX model -- the 350Z, the Z1000 -- then bat106.
+- **bk_106_2m** (c106b, the 350Z braking in LA under the MBX model and the watch; framestat 1,411, the boot fault only
+  -- ROM pc 0x8039F834, every run's, stock's too): **the rear clean while braking, the glows on the lamps**, frame for
+  frame as C104's bk_b_2m with shs_exclude (up91h/bk106z.png: top C104, bottom C106; b1_03, b1_05, b2_04, b3_03). So
+  holding the sprites back and drawing them after the shadow covers round 104's brake-glow blocks as the exclusion
+  did, without cutting any quad out of the shadow.
+- **bk_106_12m** (c106b, the Z1000 braking, the same; framestat 1,955, the boot fault only; up91h/bk106m.png, top C104's
+  bk_b_12m): **the tail glow red on the lamp, the shadow beside the bike one shade**, as C104; the last column is a
+  later moment of a diverged drive (the nitro on), the flame whole over the shadow. bat106 running.
+- **Rule 4 on C106, read back** (git diff 4741391 ae6c014): no exit between a4_gl_bb's `rec = 1` and `rec = 0`, and
+  every branch there pushes through quad_push, so nothing of a held sprite escapes the list; a4_gl_flush runs once a
+  frame (s->flushed) and a sprite after it goes to software, so each held sprite is replayed exactly once; a replayed
+  quad reaches quad_push's cover branch with the redraw already done (CVR->pend 0). **Not settled by reading:** the
+  held sprites move to the frame's end, after everything the game draws after them. Where a sprite is depth-tested
+  (a list frame, its own distance) the depth buffer still orders it; where it is not -- **every sprite in a frame
+  without the list (the tunnel, the hills)**, and an untested one in a list frame -- a face or car the game painted
+  over it is now under it. The pictures (t106, n106, bk_106) show nothing wrong, but that is a picture, not a count.
+  Next, a bench census (A4_SHADLATECHK, after bat106): every face and in-place quad drawn after a held quad whose
+  box meets it, by whether the quad is tested and the face nearer than the sprite.
+- **A4_SHADLATECHK (bench; C106's bytes unchanged, c057e075...)**: each held quad keeps its sprite's distance (a4_gl_bb's
+  bbzd, 0x5C8100); every face reaching draw_prim_take's lean path while quads are held is tested against each held
+  rectangle exactly (its box, then its three edges as separating axes, 64-bit), and every quad drawn in place against
+  their boxes; at the replay the untested held quads are tested against the frame's car boxes. CRK1 [40] held, [41]
+  untested, [42] faces over a tested held quad (the depth buffer orders them), [43] / [44] faces over an untested one
+  in a list frame / a frame without one, [45] of those the face nearer than the sprite (or a distance unknown), [46]
+  untested over a car | in-place quads over a held one << 16, [47] the last frame of a [43] / [44] hit (py/shlk.py).
+  The faces counted include ones the lean path then leaves to software, and a texture's keyed-out texels count as
+  the quad's: an upper bound. Its mutant A4_SHADLATECHKALL holds every sprite back, so the census has later faces
+  to find -- a census that cannot fail is not one. k106.exe 346f35e7eb4540ae (1,038,260 bytes, reproduced),
+  kall.exe 44872be66c25b108. Queued after bat106 (k106run.sh): k106 on t106's drive, kall 120 s, k106 on Instant Play.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

@@ -761,6 +761,26 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C9000u, "the held-back spr
 #error "A4_SHADLATE: the span shadow's (A4_SHADSPAN) sprites, counted in its census (A4_SHADSPANCEN)"
 #endif
 #endif
+#ifdef A4_SHADLATECHK
+/* bench (round 89, rule 4 on C106): the held-back sprites are drawn at the frame's end, after everything the game drew
+ * after them. A depth-tested one is still ordered by the depth buffer; an untested one (a frame without the list, or a
+ * quad with no distance of its own) now covers what the game painted over it. CRK1, in place of the r91j census: [40]
+ * held quads replayed, [41] of them untested, [42] faces drawn after a tested held quad and meeting it (the triangle
+ * against the rectangle, exactly), [43] faces drawn after an untested one and meeting it in a list frame, [44] the
+ * same in a frame without the list, [45] of [43] + [44] the face nearer than the sprite (or a distance unknown), [46]
+ * untested held quads meeting a car of the frame (low 16 bits) | quads drawn in place after a held one and meeting it
+ * << 16, [47] the last frame of a [43] / [44] hit. State: [0] the distance of the sprite being pushed (a4_gl_bb), [1]
+ * set while the held quads are replayed, [2 + k] held quad k's sprite distance. */
+#define SHLK ((volatile int32_t *)0x005C8100u)
+_Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C8100u && 0x005C8100u + 4u * (SHL_N + 2u) <= 0x005C9000u,
+               "the check's state after the held-back list, within A4_SCRATCH_SIZE 0x1C8000");
+#ifndef A4_SHADLATE
+#error "A4_SHADLATECHK checks A4_SHADLATE"
+#endif
+#endif
+#if defined(A4_SHADLATECHKALL) && !defined(A4_SHADLATECHK)
+#error "A4_SHADLATECHKALL is A4_SHADLATECHK's mutant"
+#endif
 /* Per triangle, from the list's base: its corners (36 bytes), texture word, screen box (the
  * game's integer projection, padded as tbox_calc pads), table bucket; at the draw its place
  * in table order, the next of its run, its indices (the bucket counts while sorting), its
@@ -10558,6 +10578,13 @@ static void shs_exclude(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 static int shl_wants(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     const struct shb *h = SHB;
+#ifdef A4_SHADLATECHKALL
+    /* bench mutant of A4_SHADLATECHK: every sprite held back, so later faces over held quads exist for it to find */
+    (void)h; (void)x0; (void)y0; (void)x1; (void)y1;
+    {   volatile struct shl *L = SHL;
+        if (L->magic != SHL_MAGIC || L->frame != s->frames) { L->magic = SHL_MAGIC; L->frame = s->frames; L->n = 0; L->rec = 0; L->ovf = 0; }
+        return 1; }
+#endif
     if (h->magic != SHB_MAGIC || h->frame != s->frames) return 0;
     const int now = h->n && !(x1 < h->ubox[0] || x0 > h->ubox[2] || y1 < h->ubox[1] || y0 > h->ubox[3]);
     /* a frame whose faces the insert left to the table (no list begun: shs_take_face) learns its box only as they are
@@ -10626,9 +10653,106 @@ static int shs_take_face(volatile struct glr *s, const uint32_t *desc)
                 if (it->box[3] > h->sbox[3]) h->sbox[3] = it->box[3];
             }
         }
+#ifndef A4_SHADLATECHK
     crk_get()[44]++;                                /* r91j census: faces taken here (the table's), summed */
+#endif
     return 1;
 }
+#ifdef A4_SHADLATECHK
+static int shlk_tested(int32_t zw) { return MESH_ON() && zw > 0 && zw < 32768; }   /* quad_push's own test */
+static void shlk_rect(const volatile int32_t *q, int32_t *r)
+{
+    r[0] = (int16_t)(q[0] & 0xFFFF); r[1] = (int16_t)((uint32_t)q[0] >> 16);
+    r[2] = (int16_t)(q[1] & 0xFFFF) - 1; r[3] = (int16_t)((uint32_t)q[1] >> 16) - 1;   /* [x0, x1) x [y0, y1) */
+}
+/* does the triangle (x, y) meet the rectangle r (inclusive)? Its box meets it already: separated only by an edge with
+ * every corner of r strictly on the far side */
+static int shlk_tri_rect(const int32_t *x, const int32_t *y, const int32_t *r)
+{
+    const int64_t a = (int64_t)(x[1] - x[0]) * (y[2] - y[0]) - (int64_t)(y[1] - y[0]) * (x[2] - x[0]);
+    if (a == 0) return 1;                            /* degenerate: its box decides */
+    for (int e = 0; e < 3; e++) {
+        const int j = e == 2 ? 0 : e + 1;
+        const int64_t ex = x[j] - x[e], ey = y[j] - y[e];
+        int out = 1;
+        for (int c = 0; c < 4 && out; c++) {
+            const int64_t cr = ex * ((c & 2 ? r[3] : r[1]) - y[e]) - ey * ((c & 1 ? r[2] : r[0]) - x[e]);
+            if (a > 0 ? cr >= 0 : cr <= 0) out = 0;
+        }
+        if (out) return 0;
+    }
+    return 1;
+}
+/* a face the game draws now (draw_prim_take, before the lean path): over a quad held back this frame? */
+static void shlk_face(volatile struct glr *s, const uint32_t *desc)
+{
+    const volatile struct shl *L = SHL;
+    if (L->magic != SHL_MAGIC || L->frame != s->frames || !L->n || SHLK[1]) return;
+    int32_t x[3], y[3], fz = 0x7FFFFFFF, xl = 0x7FFF, xh = -0x8000, yl = 0x7FFF, yh = -0x8000;
+    for (int k = 0; k < 3; k++) {
+        const int32_t *v = (const int32_t *)desc[3 + 3 * k];
+        x[k] = (int16_t)v[0]; y[k] = (int16_t)v[1];
+        if (x[k] < xl) xl = x[k];
+        if (x[k] > xh) xh = x[k];
+        if (y[k] < yl) yl = y[k];
+        if (y[k] > yh) yh = y[k];
+        if (v[2] > 0 && v[5] == -v[2]) { if (fz > 0 && v[2] < fz) fz = v[2]; }
+        else fz = 0;                                 /* a corner not projected: its distance unknown */
+    }
+    const uint32_t n = L->n < SHL_N ? L->n : SHL_N;
+    int hit = 0;                                     /* 1 a tested quad, 2 an untested one, 3 untested, the face nearer */
+    for (uint32_t k = 0; k < n && hit < 3; k++) {
+        int32_t r[4];
+        shlk_rect(L->q[k], r);
+        if (xh < r[0] || xl > r[2] || yh < r[1] || yl > r[3] || !shlk_tri_rect(x, y, r)) continue;
+        if (shlk_tested(L->q[k][7])) { if (!hit) hit = 1; continue; }
+        const int32_t sd = SHLK[2 + k];
+        hit = (fz <= 0 || sd <= 0 || fz < sd) ? 3 : 2;
+    }
+    if (!hit) return;
+    volatile uint32_t *C = crk_get();
+    if (hit == 1) { C[42]++; return; }
+    C[MESH_ON() ? 43 : 44]++;
+    if (hit == 3) C[45]++;
+    C[47] = s->frames;
+}
+/* a quad drawn in place (quad_push, not held) over one held back this frame? */
+static void shlk_quad(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+    const volatile struct shl *L = SHL;
+    if (L->magic != SHL_MAGIC || L->frame != s->frames || !L->n || SHLK[1]) return;
+    const uint32_t n = L->n < SHL_N ? L->n : SHL_N;
+    for (uint32_t k = 0; k < n; k++) {
+        int32_t r[4];
+        shlk_rect(L->q[k], r);
+        if (x1 - 1 < r[0] || x0 > r[2] || y1 - 1 < r[1] || y0 > r[3]) continue;
+        crk_get()[46] += 0x10000u;
+        return;
+    }
+}
+/* at the replay: the held quads, untested ones, and untested ones over a car of the frame */
+static void shlk_replay(volatile struct glr *s, uint32_t n)
+{
+    const volatile struct shl *L = SHL;
+    volatile uint32_t *C = crk_get();
+    const volatile struct gcstate *c = GCAR;
+    const int cars = c->magic == GCAR_MAGIC && c->frame == s->frames;
+    for (uint32_t k = 0; k < n; k++) {
+        C[40]++;
+        if (shlk_tested(L->q[k][7])) continue;
+        C[41]++;
+        int32_t r[4];
+        shlk_rect(L->q[k], r);
+        if (cars)
+            for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
+                const volatile struct gcitem *it = &c->it[i];
+                if (it->box[2] < r[0] || it->box[0] > r[2] || it->box[3] < r[1] || it->box[1] > r[3]) continue;
+                if ((C[46] & 0xFFFFu) != 0xFFFFu) C[46]++;
+                break;
+            }
+    }
+}
+#endif
 /* the held-back sprites, after the shadow and the cars drawn over it: their quads pushed in their order, then drawn */
 static void shl_replay(volatile struct glr *s)
 {
@@ -10636,6 +10760,10 @@ static void shl_replay(volatile struct glr *s)
     if (L->magic != SHL_MAGIC || L->frame != s->frames) return;
     L->rec = 0;
     const uint32_t n = L->n < SHL_N ? L->n : SHL_N, ovf = L->ovf;
+#ifdef A4_SHADLATECHK
+    shlk_replay(s, n);
+    SHLK[1] = 1;
+#endif
     for (uint32_t k = 0; k < n; k++) {
         const volatile int32_t *q = L->q[k];
         quad_push(s, (int16_t)(q[0] & 0xFFFF), (int16_t)((uint32_t)q[0] >> 16), (int16_t)(q[1] & 0xFFFF),
@@ -10645,7 +10773,12 @@ static void shl_replay(volatile struct glr *s)
         uint32_t t0 = a4_ntick(); batch_draw(s->bfill); A4_PERF[PF_DRAW] += a4_ntick() - t0;
         s->bfill = 0;
     }
+#ifdef A4_SHADLATECHK
+    SHLK[1] = 0;
+    if (0) {
+#else
     if (n | ovf) {
+#endif
         volatile uint32_t *C = crk_get();
         uint32_t o = (C[47] >> 24) + ovf;
         C[47] = ((C[47] + n) & 0xFFFFFFu) | (o > 255u ? 255u : o) << 24;
@@ -10942,7 +11075,7 @@ PROF_NI static void shs_draw(volatile struct glr *s)
     if ((uint32_t)by0 < s->miny) s->miny = (uint32_t)by0;   /* the composite reads these rows */
     if ((uint32_t)by1 > s->maxy) s->maxy = (uint32_t)by1;
     SHS_TLAP(td);
-#ifdef A4_SHADSPANCEN
+#if defined(A4_SHADSPANCEN) && !defined(A4_SHADLATECHK)
     {   /* round 89 (phone ride-along): CRK1 [40] frames drawn, [41] runs, [42] pixels, [43] faces, [44] frames of more
          * than one band, [45] the cars drawn again (a frame's bits ORed), [46] the last frame's runs | faces << 16 |
          * sprite quads kept out << 26, [47]
@@ -12628,6 +12761,9 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
 #endif
     }
 #endif
+#ifdef A4_SHADLATECHK
+    shlk_face(s, desc);                             /* bench: a face after a held-back sprite, over it */
+#endif
 #if defined(A4_LEAN) && !defined(A4_M1VIS) && !defined(A4_SEQDUMP) && !defined(A4_VTXDUMP)
 #ifdef A4_DUALCAP
     if (s->fmode & AB_LEAN) { lean_tail(s, gctx, desc, kind, m1, tsaddr); return 0; }   /* software draws it all */
@@ -12938,6 +13074,9 @@ static void quad_push(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1
     {   volatile struct shl *L = SHL;          /* round 89: a sprite over the frame's shadow, held back (shl_replay) */
         if (L->rec && L->magic == SHL_MAGIC && L->frame == s->frames) {
             if (L->n < SHL_N) {
+#ifdef A4_SHADLATECHK
+                SHLK[2 + L->n] = SHLK[0];
+#endif
                 volatile int32_t *q = L->q[L->n++];
                 q[0] = (int32_t)(((uint32_t)x0 & 0xFFFFu) | ((uint32_t)y0 << 16));
                 q[1] = (int32_t)(((uint32_t)x1 & 0xFFFFu) | ((uint32_t)y1 << 16));
@@ -12946,6 +13085,9 @@ static void quad_push(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1
             }
             L->ovf++;                               /* full: drawn in place */
         }
+#ifdef A4_SHADLATECHK
+        shlk_quad(s, x0 < x1 ? x0 : x1, y0 < y1 ? y0 : y1, x0 < x1 ? x1 : x0, y0 < y1 ? y1 : y0);
+#endif
     }
 #endif
 #if defined(A4_COVREDRAW) && defined(A4_MESH)
@@ -13622,6 +13764,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
     for (uint32_t k = spr[8 / 4] + 1u; k > 1u; k >>= 1) hl++;
     int32_t S0 = wl <= 8 ? sl * (1 << (8 - wl)) : sl >> (wl - 8), S1 = wl <= 8 ? sr * (1 << (8 - wl)) : sr >> (wl - 8);
     int32_t T0 = hl <= 8 ? tt * (1 << (8 - hl)) : tt >> (hl - 8), T1 = hl <= 8 ? tb * (1 << (8 - hl)) : tb >> (hl - 8);
+#ifdef A4_SHADLATECHK
+    SHLK[0] = bbzd;                                 /* bench: the distance of the sprite whose quads may be held */
+#endif
 #ifdef A4_SHADLATE
     const int shl_late = shl_wants(s, x0, y0, x1 - 1, y1 - 1);   /* round 89: drawn after the shadow (shl_replay) */
 #endif
