@@ -15936,6 +15936,13 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   (the same sum either way). Left: the 130 non-opaque faces -- an ADD face commutes with an additive sprite, an
   ALPHA blend or a SHAD darkening does not. Next: k106d (A4_SHADLATECHK3: those by face kind, and how many over an
   additive held quad), LA only.
+- **k106d** (k106d dfeedbac..., kd_la, framestat 3,543, the boot fault only): **the 62 non-opaque faces over an untested
+  held quad are all ADD faces over an additive held quad -- 0 ALPHA, 0 SHAD**; 0 opaque; in-place overlaps 98, all
+  additive over additive. A saturating add commutes (min(min(d + a, 1) + b, 1) = min(d + a + b, 1)), so **on these
+  drives the reorder changes no pixel of any face or quad**. Not settled by depth: an untested held quad whose box
+  meets a car's (2 in kk_la, 8 in kk_ip, of ~12,000 held) -- a box overlap only; the braking sheets show the lamp
+  glows right. **C106's reorder is measured safe on LA and Instant Play; C106 stands.** Rebuilds: C106 c057e075 from
+  the tree with all three check variants in it.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
