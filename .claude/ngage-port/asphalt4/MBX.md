@@ -15907,6 +15907,15 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   the quad's: an upper bound. Its mutant A4_SHADLATECHKALL holds every sprite back, so the census has later faces
   to find -- a census that cannot fail is not one. k106.exe 346f35e7eb4540ae (1,038,260 bytes, reproduced),
   kall.exe 44872be66c25b108. Queued after bat106 (k106run.sh): k106 on t106's drive, kall 120 s, k106 on Instant Play.
+- **bat106 on c106b (C106, c057e075..., 1,036,768 bytes; every run under the pointer watch): at106 5,574 (bat105 5,513);
+  m106 2,183 (2,296; C101 2,325, C103 2,231, C104 2,138 -- within the spread); pa106 3,394 (3,400); rv106 1,977
+  (2,051).** The boot fault only in each; the watch followed the context to 0x2000454 in each and no store to the
+  watched word. **shad_tris 0 in every capture of at106, pa106 and rv106** (faces taken at their draw: 129,438 / 173 /
+  26,537); **m106 306 from its first capture on, never growing**: one render -- Instant Play brings GL up inside its
+  first race frame (draw_prim_take's bringup), after that frame's inserts, which shb_take refuses before its frame
+  init while s->up is not set, so that render's faces had no SHB frame and took the old path. One frame at the start:
+  logged, not fixed. No sprite quad drawn in place in any run (the list never full: [47] >> 24 = 0); held quads
+  3,298 / 8,808 / 1,072 / 9,921. The garage's car (menu10, bk_106_2m against bk_b_2m) the same.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
