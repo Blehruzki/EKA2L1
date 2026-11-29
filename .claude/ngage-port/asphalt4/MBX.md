@@ -15779,6 +15779,13 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   shs_draw's own 0.16 (0.18; the fill by words)**, cvr_redraw 0.047 as before -- the span shadow's CPU down by a
   quarter. Inside the raster now: the face's setup ~33%, the two bounds ~35%, the fill ~27%. Next: chk106 (six maps
   and Instant Play, under the pointer watch), then the battery on c105b.
+- **chk106** (C104 + A4_SHADSPANCHK with the split-triangle raster, 1,037,604 bytes; under the pointer watch): ck106a
+  (the six maps; framestat 5,374, the boot fault only, 8 marks) 1,090 shadow frames, 333,540 faces, 8,242,557 pixels
+  compared, **0 differing**; ck106m (Instant Play; 2,151, the boot fault only, 7 marks) 1,613 frames, 493,457 faces,
+  11,505,761 pixels, **0 differing**. The watched word: no store after the context's making in either. Read back (rule
+  4): every span-shadow write within its own state; the exclusion clears only the map the runs come from; the phone
+  timer adds the shadow's ticks to CRK1 [63], FRC4's existing word. Next: bat105 on c105b (a87d02cf...), under the
+  watch.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
