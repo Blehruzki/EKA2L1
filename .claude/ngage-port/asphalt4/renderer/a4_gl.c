@@ -9865,6 +9865,10 @@ struct shb {
 #ifdef A4_SHADSPANVIS
     uint32_t vframe, vpx; int16_t vbox[4];   /* bench: the frame drawn solid, its map's pixels and box */
 #endif
+#ifdef A4_SHADLATE
+    uint32_t lgi;                   /* r91j: the frame's group of faces the insert left to the table (shs_take_face) */
+    uint32_t pframe; int16_t pbox[4];  /* the last frame drawn and its box (kept across frames: shl_wants) */
+#endif
     struct shbg g[SHB_NG];
     struct shbf f[SHB_NF];
 };
@@ -10132,6 +10136,9 @@ static PROF_NI int shb_take(uint32_t *cam, uint32_t *face)
 #ifdef A4_SHADSPAN
         h->sdef[0] = 0; h->sdef[1] = 0; h->scars = 0; h->nex = 0;
         h->sbox[0] = 0x7FFF; h->sbox[1] = 0x7FFF; h->sbox[2] = -0x7FFF; h->sbox[3] = -0x7FFF;
+#endif
+#ifdef A4_SHADLATE
+        h->lgi = 0xFFFFFFFFu;
 #endif
         for (uint32_t k = 0; k < 16u; k++) ((uint32_t *)(void *)h->gmap)[k] = 0;
     }
@@ -10551,10 +10558,75 @@ static void shs_exclude(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 static int shl_wants(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     const struct shb *h = SHB;
-    if (h->magic != SHB_MAGIC || h->frame != s->frames || !h->n) return 0;
-    if (x1 < h->ubox[0] || x0 > h->ubox[2] || y1 < h->ubox[1] || y0 > h->ubox[3]) return 0;
+    if (h->magic != SHB_MAGIC || h->frame != s->frames) return 0;
+    const int now = h->n && !(x1 < h->ubox[0] || x0 > h->ubox[2] || y1 < h->ubox[1] || y0 > h->ubox[3]);
+    /* a frame whose faces the insert left to the table (no list begun: shs_take_face) learns its box only as they are
+     * drawn: the last frame's drawn box stands in until then */
+    const int last = h->pframe + 1u == s->frames
+                     && !(x1 < h->pbox[0] || x0 > h->pbox[2] || y1 < h->pbox[1] || y0 > h->pbox[3]);
+    if (!now && !last) return 0;
     volatile struct shl *L = SHL;
     if (L->magic != SHL_MAGIC || L->frame != s->frames) { L->magic = SHL_MAGIC; L->frame = s->frames; L->n = 0; L->rec = 0; L->ovf = 0; }
+    return 1;
+}
+/* round 89 (r91j, the LA tunnel: every render's shadow drawn the old way, a face at a time -- shad_tris +424 a render).
+ * The insert batches a shadow face only in a frame whose list began under its camera (round 84: the projection it does
+ * for the game needs the context mesh_take read); a frame with no list leaves every face to the table, and each came
+ * here to be drawn alone. Now such a face -- projected by the game by its draw: each corner's vertex (desc[3 + 3k])
+ * holds its screen x, y at [0], [1] and -z at [2] once projected (+51E44; shb_take writes them so for the game), its
+ * camera z at [5] -- joins the frame's span shadow in a group of its own (only read here: the game's data untouched),
+ * and the cars its box meets are drawn again over it. */
+static int shs_take_face(volatile struct glr *s, const uint32_t *desc)
+{
+    struct shb *h = SHB;
+    if (h->magic != SHB_MAGIC || h->frame != s->frames || h->n >= SHB_NF) return 0;
+    int32_t sx[3], sy[3], w[3];
+    for (int k = 0; k < 3; k++) {
+        const int32_t *v = (const int32_t *)desc[3 + k * 3];
+        w[k] = -v[5];
+        if (w[k] < 1 || w[k] > 0xFFFF || v[2] != w[k]) return 0;   /* not projected this frame: the table's, as before */
+        sx[k] = v[0]; sy[k] = v[1];
+        if (sx[k] < -CLIPG || sx[k] > VP_W + CLIPG || sy[k] < -CLIPG || sy[k] > VP_H + CLIPG) return 0;
+    }
+    if (h->lgi >= SHB_NG) {                         /* the group, made at the frame's first such face */
+        if (h->ng >= SHB_NG) return 0;
+        const uint32_t gi = h->ng++;
+        struct shbg *g = &h->g[gi];
+        g->trig = 0; g->b = 0; g->head = SHB_END; g->n = 0;
+        g->box[0] = 0x7FFF; g->box[1] = 0x7FFF; g->box[2] = -0x7FFF; g->box[3] = -0x7FFF;
+        h->lgi = gi;
+        h->sdef[gi >> 5] |= 1u << (gi & 31u);
+    }
+    int32_t xlo, xhi, ylo, yhi;
+    ext3(sx[0], sx[1], sx[2], &xlo, &xhi); ext3(sy[0], sy[1], sy[2], &ylo, &yhi);
+    struct shbg *g = &h->g[h->lgi];
+    const uint32_t n = h->n;
+    struct shbf *f = &h->f[n];
+    f->face = (uint32_t)(uintptr_t)desc;
+    for (int k = 0; k < 3; k++) { f->xy[k] = (uint32_t)(uint16_t)sx[k] | ((uint32_t)(uint16_t)sy[k] << 16); f->w[k] = w[k]; }
+    f->next = g->head; g->head = (uint16_t)n; g->n++;
+    h->n = n + 1u;
+    if (n == 0u) { h->ubox[0] = (int16_t)xlo; h->ubox[1] = (int16_t)ylo; h->ubox[2] = (int16_t)xhi; h->ubox[3] = (int16_t)yhi; }
+    else {
+        if (xlo < h->ubox[0]) h->ubox[0] = (int16_t)xlo;
+        if (ylo < h->ubox[1]) h->ubox[1] = (int16_t)ylo;
+        if (xhi > h->ubox[2]) h->ubox[2] = (int16_t)xhi;
+        if (yhi > h->ubox[3]) h->ubox[3] = (int16_t)yhi;
+    }
+    const volatile struct gcstate *c = GCAR;       /* the cars its box meets: drawn again over the shadow */
+    if (c->magic == GCAR_MAGIC && c->frame == s->frames)
+        for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
+            const volatile struct gcitem *it = &c->it[i];
+            if (it->box[2] < xlo || it->box[0] > xhi || it->box[3] < ylo || it->box[1] > yhi) continue;
+            if (!(h->scars & (1u << i))) {
+                h->scars |= 1u << i;
+                if (it->box[0] < h->sbox[0]) h->sbox[0] = it->box[0];
+                if (it->box[1] < h->sbox[1]) h->sbox[1] = it->box[1];
+                if (it->box[2] > h->sbox[2]) h->sbox[2] = it->box[2];
+                if (it->box[3] > h->sbox[3]) h->sbox[3] = it->box[3];
+            }
+        }
+    crk_get()[44]++;                                /* r91j census: faces taken here (the table's), summed */
     return 1;
 }
 /* the held-back sprites, after the shadow and the cars drawn over it: their quads pushed in their order, then drawn */
@@ -10880,10 +10952,9 @@ PROF_NI static void shs_draw(volatile struct glr *s)
 #if defined(A4_SHADSPANTIM)
         C[44] += tr; C[45] += td;
 #elif defined(A4_SHADLATE) && !defined(A4_SHADSPANVIS) && !defined(A4_SHADSPANCHK) && !defined(A4_SHADSPANSTAT)
-        /* r91j: [44] frames drawn here without the list (the old path's before), [45] the cars ORed, [46] the last
-         * frame's runs | faces << 16 | sprite quads held back << 26 (shl_replay), [47] held-back quads summed (low
-         * 24 bits) | quads drawn in place, the list full, << 24 */
-        if (!MESH_ON()) C[44]++;
+        /* r91j: [44] faces the insert left to the table, drawn here (shs_take_face, summed), [45] the cars ORed, [46]
+         * the last frame's runs | faces << 16 | sprite quads held back << 26 (shl_replay), [47] held-back quads summed
+         * (low 24 bits) | quads drawn in place, the list full, << 24 */
         C[45] |= h->scars;
 #elif !defined(A4_SHADSPANVIS) && !defined(A4_SHADSPANCHK) && !defined(A4_SHADSPANSTAT)
         if (bands > 1u) C[44]++;
@@ -10900,6 +10971,9 @@ PROF_NI static void shs_draw(volatile struct glr *s)
     }
 #endif
     h->sdef[0] = h->sdef[1] = 0;
+#ifdef A4_SHADLATE
+    h->pframe = s->frames; h->pbox[0] = (int16_t)bx0; h->pbox[1] = (int16_t)by0; h->pbox[2] = (int16_t)bx1; h->pbox[3] = (int16_t)by1;
+#endif
 #ifdef A4_SHADSPANVIS
     h->vframe = s->frames; h->vpx = px; h->vbox[0] = (int16_t)bx0; h->vbox[1] = (int16_t)by0; h->vbox[2] = (int16_t)bx1;
     h->vbox[3] = (int16_t)by1;
@@ -12548,6 +12622,9 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
         if (r >= 0) crk_get()[63] += a4_ntick() - ts0;  /* round 86: CRK1 [63] the shadow's draws, ticks */
 #endif
         if (r >= 0) return r;
+#ifdef A4_SHADLATE
+        if (shs_take_face(s, desc)) return 1;     /* r91j: a face the insert left to the table, into the span shadow */
+#endif
 #endif
     }
 #endif
@@ -13545,6 +13622,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
     for (uint32_t k = spr[8 / 4] + 1u; k > 1u; k >>= 1) hl++;
     int32_t S0 = wl <= 8 ? sl * (1 << (8 - wl)) : sl >> (wl - 8), S1 = wl <= 8 ? sr * (1 << (8 - wl)) : sr >> (wl - 8);
     int32_t T0 = hl <= 8 ? tt * (1 << (8 - hl)) : tt >> (hl - 8), T1 = hl <= 8 ? tb * (1 << (8 - hl)) : tb >> (hl - 8);
+#ifdef A4_SHADLATE
+    const int shl_late = shl_wants(s, x0, y0, x1 - 1, y1 - 1);   /* round 89: drawn after the shadow (shl_replay) */
+#endif
 #if defined(A4_BBREDRAWFIRST) && defined(A4_COVREDRAW) && defined(A4_MESH)
     /* Round 89 (the owner: "Shadows in the brake lights when braking with the nissan"). A sprite over items the redraw
      * will draw again kept its own depth, written over its whole quad (round 78), so the redraw leaves it -- and leaves
@@ -13554,8 +13634,7 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
      * or a fade does (quad_push): the items are whole again under it, and it still writes its depth over them. A
      * fade (KIND_ADDF) is quad_push's own case. */
 #ifdef A4_SHADLATE
-    const int shl_late = shl_wants(s, x0, y0, x1 - 1, y1 - 1);   /* round 89: drawn after the shadow (shl_replay) */
-    if (!shl_late)
+    if (!shl_late)                                  /* held back: drawn after everything, no flush needed */
 #endif
     if (kind != KIND_ADDF && MESH_ON() && cvr_hits(x0, y0, x1 - 1, y1 - 1)) { cvr_flush(s); CVR->k[2]++; }
 #endif

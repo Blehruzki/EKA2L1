@@ -15835,6 +15835,31 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   again -- red on the road is a hole), sw106 (A4_SWONLY: the game's own picture), c106a d0a90c9d...; C105 still a87d02cf.
   Running r91jb.sh: v106 and sw106 (the Z1000 in LA, 100 s), then the nitro drive (alltracks_1sn.sh: 5 released and
   pressed every 4 s) on r91j (c105b) and C106 under the MBX model.
+- **r91jb** (the Z1000 in LA; the boot fault only in v106r / sw106r): **v106r (the test's pass and fail, 100 s;
+  up91h/v106r.png): no red on the road in 12 shots** -- red only under the bike's tail, where the bike is nearer (drawn
+  again in a real build). The ragged far edge is in the cyan itself: **the shadow's own outline from its faces, not
+  holes from the depth test.** The nitro flame (C106: held back) drawn over a whole shadow. sw106r (A4_SWONLY, 100 s,
+  up91h/sw106r.png, sw_zoom.png): a faint shadow only -- not the stock picture for the shadow: this build still hooks
+  the insert (A4_SHADBATCH takes the faces from the game's table), so the game draws few of them itself. The true
+  stock picture needs the untouched exe (round 88's stockpa ran it). n105 / n106 (r91j / C106, 120 s, nitro every 4 s,
+  the MBX model): r91j kept 17-19 sprite quads out of the shadow in nitro frames (CRK1 [46] >> 26); **C106 held 2,165
+  quads back over the run (~20 a nitro frame), none past the list.** Both runs' second fault: the Z1000's pause menu
+  has no CAMERA 3 item, so the script's eight Downs chose EXIT GAME and its YES quit the game; the fault is
+  cdlserver.exe's (a ROM UI server, pc 0x83488F5C = its code + 0x3D14), after the game zeroed its context (+191BE, the
+  watch) -- the emulator's teardown, the same in both builds. ck105a's fault (a MAIN MENU return, the game's own code)
+  stays unexplained.
+- **shad_tris still grew on C106** (n106: 11,024 = 26 renders whole, in the first ~40 s): not shb_draw's old branch (C106
+  sends every bucket to the span shadow) but the per-face path the table's shadow faces take when the insert refused
+  them -- **shb_take batches a face only in a frame whose list began under its camera** (round 84, the crash at the
+  next race: it projects the face for the game, with the context mesh_take read), and a frame whose scenery gives the
+  list nothing leaves every shadow face to the table. That is the tunnel's case (the phone's census: no span frames
+  there, 424 old-path faces a render). The insert's rule is kept (it writes the game's vertices). **Instead, at the
+  draw** (draw_prim_take, a shadow face shb_draw did not take): shs_take_face reads the game's own projection from
+  the face's vertices ([0] x, [1] y, [2] -z once projected; [5] z), puts the face in a group of its own in the frame's
+  batch, marks the cars its box meets, and the span shadow draws it; nothing of the game's written. shl_wants also
+  holds back a sprite over the last frame's drawn shadow box (such a frame learns its box only as its faces are
+  drawn). CRK1 [44] now counts these faces. c106b c057e075...; C105 still a87d02cf. Running r91jc: c106b and its view
+  (v106b) on LA for 240 s with nitro (to the tunnel), then the untouched game (st0, 120 s).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
