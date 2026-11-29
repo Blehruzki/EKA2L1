@@ -15946,6 +15946,20 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
 - **r91k sent** (the owner: "yes"): a4_r91k_cand.exe = c106b, unbaked, c057e0754cccd1eb1cd06a215a99b477123d794dbddf101f44b3e29e7d4e8773,
   1,036,768 bytes. Asked of the phone: the tunnel's shadow, the shadow under the turbo, braking. The softened outline (a
   departure from stock) was offered and not taken. Awaiting the phone round.
+- **Phone round r91k (C106) -- the owner: "all good now" (the shadow: tunnels, turbo, braking). New: "when using the
+  kawasaki: in paris, there are moments where the yellow and red guardrail of a specific part of the track loses some
+  parts of it. It used to happen with cars too but that was fixed before ... Fix it for every vehicle and every map, or
+  find the root cause".** 14 captures (ph91k, decoded): marks 0-5 in career Paris at night, lap 2/3, the Z1000. Mark 0
+  at 206 km/h approaching; marks 1-3 standing (0 km/h) at segment 136, car (32900, -33351), the GPU taking 9 objects a
+  render throughout; marks 4-5 creeping into segment 137 (THE BANKS banner). **The chevron rail (yellow / orange, left,
+  mid-distance) stops part-way in marks 1-5 and the wall behind it shows past that point -- the break at a different
+  place in each mark (~25-55% along) with the car standing still** (ph91k/rail_zoom.png); in marks 2 and 4 a far
+  piece of it drawn again beyond the gap. Counters flat through the standing marks: no face or object handed back to
+  the game, no triangle cut (CRK1 [29..33] unchanged from mark 1 to mark 5). The record has no earlier fix for this
+  rail (no entry for chevron / rail / barrier losing parts); the bench drive z1kpa (zp101 = C101, zpst = stock) passed
+  it at speed with the rail whole in both, at ~97-104 s. Next: stop106.sh -- the same drive stopped there (GO 98 s,
+  braked 5 s, standing to 140 s, a shot a second, marks at 110 / 120 / 130 s) on C106 under the MBX model and on stock.
+  Rule 2: not a repeat of zp101 / zpst (at speed, C101) -- the standing view the owner had, on C106.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
