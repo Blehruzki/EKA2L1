@@ -15746,6 +15746,15 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   arrays; the quads under MAXT), so the writer is not known. Next: ck105b -- the same six maps with the emulator's
   pointer watch on that word (EKA2L1_WATCHPTR=400030:4, EKA2L1_WATCHONCE=1: every guest store to it, by PC); and the
   battery on the walk build.
+- **ck105m** (chk105, Instant Play 300 s, 7 marks; framestat 2,061, the boot fault only): 1,478 shadow frames, 452,268
+  faces, 10,148,225 pixels compared, **0 differing**.
+- **ck105b** (chk105, the six maps again under the pointer watch; framestat 5,380, **the boot fault only**, all six
+  maps and 8 marks): 1,098 shadow frames, 8,198,648 pixels compared, **0 differing**. The watch armed at the context's
+  making (the pointer 0x2000450 stored at +191F8; its +4 word 0x2000454) and logged **no guest store to that word for
+  the rest of the run** -- nothing in the game or the blob writes it after it is made. ck105a's fault did not recur on
+  the same build and drive; its writer is unnamed (a guest store would have been logged had it recurred; a store from
+  the emulator's own side would not). From here every battery runs under the same watch, so a recurrence names its
+  writer or rules the guest out.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
