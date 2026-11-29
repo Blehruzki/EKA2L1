@@ -15774,6 +15774,11 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   keeps in registers, stepped from the row before. A face with a corner past +-4096 pixels goes to shs_raster (32-bit
   products). Builds: c105b a87d02cf... (1,037,304 bytes), chk106 (the check of this one), pf107 (its profile copy);
   C104 still 868fca70. Next: pf107, then chk106.
+- **pf107** (c105b's profile copy, pf105's drive; 1,882 posts, the boot fault only): against each window's convert
+  (pf107's window like pf105's: the convert 14.17% / 14.14%) **the raster 0.46 (pf105 0.64, pf106's walk 0.65),
+  shs_draw's own 0.16 (0.18; the fill by words)**, cvr_redraw 0.047 as before -- the span shadow's CPU down by a
+  quarter. Inside the raster now: the face's setup ~33%, the two bounds ~35%, the fill ~27%. Next: chk106 (six maps
+  and Instant Play, under the pointer watch), then the battery on c105b.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
