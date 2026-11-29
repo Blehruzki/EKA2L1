@@ -15803,6 +15803,9 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   rebuilt). To look at: the Z1000 in Paris at night (the embankment, the tunnel) and in LA -- the shadow one shade,
   no holes; cars' rear ends while braking. The phone's FRC4 shadow ticks (CRK1 [63]) now time the span shadow;
   CRK1 [40..47] its census (frames, runs, pixels, faces).
+- **Phone round r91j (the owner):** "shadow is still breaking up on tunnel sections. Also it now breaks up weirdly when
+  using the turbo. And the shadow still looks blocky compared to the motorcycle." Thirteen captures, no photos
+  (a4tel0-5, a4mark0-6; copied to ph91j/, decoded there).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
