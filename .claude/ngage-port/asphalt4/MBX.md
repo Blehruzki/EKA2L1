@@ -15786,6 +15786,14 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   4): every span-shadow write within its own state; the exclusion clears only the map the runs come from; the phone
   timer adds the shadow's ticks to CRK1 [63], FRC4's existing word. Next: bat105 on c105b (a87d02cf...), under the
   watch.
+- **bat105 on c105b (C105 = C104 + A4_SHADSPANWALK: flags/C105.flags, a87d02cfc71ea7f9..., 1,037,304 bytes), every run
+  under the pointer watch: at105 5,513; m105 2,296; pa105 3,400; rv105 2,051; the boot fault only in each, no other
+  fault, no store to the watched word.** Against C104 / C103 / C101: 5,496 / 5,531 / 5,544; 2,138 / 2,231 / 2,325;
+  3,421 / 3,367 / 3,400; 2,013 / 2,056 / 2,065 -- **level with C101 and C103 within the runs' spread; Instant Play's 7%
+  drop on C104 gone.** The cover-redraw timer (k[6]: the span shadow and the cars again) m105 ~1.0 an engine step
+  against m104's ~1.2. (The telemetry's "mean render" over the ring is led by its first capture, the race's start at
+  ~130 a render, and by which windows the ring keeps -- m105 839 renders against m104's 1,187 -- so framestat is the
+  measure here.) C90-C104 rebuild to their bytes (rb/C*_now15). **r91j candidate = C105**, unbaked a87d02cf...
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
