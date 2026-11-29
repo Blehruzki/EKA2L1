@@ -10514,10 +10514,10 @@ static void shs_exclude(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
     if (x1 > e[2]) e[2] = (int16_t)x1;
     if (y1 > e[3]) e[3] = (int16_t)y1;
 }
-#if !defined(A4_SHADSPANWALK) || defined(A4_SHADSPANCHK)
 /* one face into the band's map [by0, by1] x [bx0, bx1]: each pixel whose centre the triangle holds (its edges included)
  * keeps the least w of the faces over it (the nearest; w the face's nearest corner) */
-PROF_NI static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1, uint32_t mw)
+PROF_NI static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1, uint32_t mw,
+                               uint16_t *map)
 {
     int32_t ax = 2 * (int16_t)(f->xy[0] & 0xFFFFu), ay = 2 * (int16_t)(f->xy[0] >> 16);
     int32_t bx = 2 * (int16_t)(f->xy[1] & 0xFFFFu), by = 2 * (int16_t)(f->xy[1] >> 16);
@@ -10549,7 +10549,7 @@ PROF_NI static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, i
     int32_t r2 = (ax - cx) * (sy - cy) - (ay - cy) * (sx - cx);
     for (int32_t y = py0; y <= py1; y++) {
         int32_t q0 = r0, q1 = r1, q2 = r2;
-        uint16_t *m = SHS_MAP + (uint32_t)(y - by0) * mw + (uint32_t)(px0 - bx0);
+        uint16_t *m = map + (uint32_t)(y - by0) * mw + (uint32_t)(px0 - bx0);
         for (int32_t x = px0; x <= px1; x++, m++) {
             if ((q0 | q1 | q2) >= 0 && *m > w) *m = (uint16_t)w;
             q0 -= 2 * e0x; q1 -= 2 * e1x; q2 -= 2 * e2x;
@@ -10557,29 +10557,57 @@ PROF_NI static void shs_raster(const struct shbf *f, int32_t bx0, int32_t bx1, i
         r0 -= 2 * e0y; r1 -= 2 * e1y; r2 -= 2 * e2y;
     }
 }
-#endif
 #if defined(A4_SHADSPANWALK) || defined(A4_SHADSPANCHK)
-/* round 89 (ts104: the raster's price): the same pixels as shs_raster -- a centre is in when every edge's e(P) >= 0 --
- * found a row at a time without testing the pixels outside. Along a row e(P) moves by a constant step, so each edge
- * bounds the row from one side: a rising edge (step > 0) from the left, its least x with e >= 0; a falling one from the
- * right, its greatest; a level one (step 0) keeps the row or empties it. Each bound is carried from the row before and
- * walked a pixel at a time to where it holds, inside [px0 - 1, px1 + 1]; the row's pixels are then the bounds' overlap,
- * filled without a test. */
+/* round 89 (st105: a face ~7 rows of ~6 pixels inside a box of ~16; pf106: a walk over all three edges each row cost as
+ * much as the box's tests): the same pixels as shs_raster -- a centre is in when it is on or inside every edge -- a
+ * row at a time, the triangle split at its middle corner, so that each row is bounded by exactly two edges: above the
+ * middle corner's y the two from the top corner, below it the two to the bottom one. (Corners are whole pixels, even
+ * in doubled coordinates, and a row's centre odd, so no row passes through a corner; on such a row the third edge
+ * holds over the whole stretch between the two.) Each bound is carried down from the row before and stepped a pixel
+ * at a time to where it holds, inside [px0 - 1, px1 + 1]. A face with a coordinate past +-4096 pixels goes to
+ * shs_raster (the products below stay within 32 bits for any face inside). */
+struct shw { int32_t x, f, sx, sr; };                 /* a bound: x, its edge's test there, the test's step a pixel / row */
+static inline void shw_set(struct shw *k, int32_t Px, int32_t Py, int32_t Qx, int32_t Qy, int32_t y, int32_t x, int32_t s)
+{   /* the edge P -> Q (Py < Qy, doubled); s +1: a left bound, the test (2x + 1 - P.x) dy - (2y + 1 - P.y) dx >= 0; -1 right */
+    const int32_t dx = Qx - Px, dy = Qy - Py;
+    k->x = x; k->f = s * ((2 * x + 1 - Px) * dy - (2 * y + 1 - Py) * dx); k->sx = s * 2 * dy; k->sr = -s * 2 * dx;
+}
+static inline int32_t shw_left(struct shw *k, int32_t px0, int32_t px1)
+{   /* the least x in [px0, px1 + 1] whose test holds (px1 + 1: none); the test rises with x */
+    int32_t x = k->x, e = k->f;
+    const int32_t d = k->sx;
+    while (x <= px1 && e < 0) { x++; e += d; }
+    while (x > px0 && e - d >= 0) { x--; e -= d; }
+    k->x = x; k->f = e + k->sr;                       /* and down a row */
+    return x;
+}
+static inline int32_t shw_right(struct shw *k, int32_t px0, int32_t px1)
+{   /* the greatest x in [px0 - 1, px1] whose test holds (px0 - 1: none); the test falls with x (sx < 0) */
+    int32_t x = k->x, e = k->f;
+    const int32_t d = k->sx;
+    while (x >= px0 && e < 0) { x--; e -= d; }
+    while (x < px1 && e + d >= 0) { x++; e += d; }
+    k->x = x; k->f = e + k->sr;
+    return x;
+}
 PROF_NI static void shs_raster_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1, uint32_t mw,
-                            uint16_t *map)
+                                    uint16_t *map)
 {
-    int32_t ax = 2 * (int16_t)(f->xy[0] & 0xFFFFu), ay = 2 * (int16_t)(f->xy[0] >> 16);
-    int32_t bx = 2 * (int16_t)(f->xy[1] & 0xFFFFu), by = 2 * (int16_t)(f->xy[1] >> 16);
-    int32_t cx = 2 * (int16_t)(f->xy[2] & 0xFFFFu), cy = 2 * (int16_t)(f->xy[2] >> 16);
-    int32_t area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-    if (area == 0) return;
-    if (area < 0) { int32_t t = bx; bx = cx; cx = t; t = by; by = cy; cy = t; }
-    int32_t x0 = ax < bx ? ax : bx, x1 = ax > bx ? ax : bx, y0 = ay < by ? ay : by, y1 = ay > by ? ay : by;
-    if (cx < x0) x0 = cx;
-    if (cx > x1) x1 = cx;
-    if (cy < y0) y0 = cy;
-    if (cy > y1) y1 = cy;
-    int32_t px0 = x0 >> 1, px1 = (x1 - 1) >> 1, py0 = y0 >> 1, py1 = (y1 - 1) >> 1;
+    int32_t X[3], Y[3];
+    for (int i = 0; i < 3; i++) { X[i] = 2 * (int16_t)(f->xy[i] & 0xFFFFu); Y[i] = 2 * (int16_t)(f->xy[i] >> 16); }
+    for (int i = 0; i < 3; i++)
+        if (X[i] < -8192 || X[i] > 8192 || Y[i] < -8192 || Y[i] > 8192) { shs_raster(f, bx0, bx1, by0, by1, mw, map); return; }
+    if ((X[1] - X[0]) * (Y[2] - Y[0]) - (Y[1] - Y[0]) * (X[2] - X[0]) == 0) return;   /* no area, as shs_raster */
+    /* the corners by y: 0 top, 1 middle, 2 bottom */
+    int t = 0, m = 1, b = 2;
+    if (Y[m] < Y[t]) { int q = t; t = m; m = q; }
+    if (Y[b] < Y[m]) { int q = m; m = b; b = q; }
+    if (Y[m] < Y[t]) { int q = t; t = m; m = q; }
+    const int32_t x0 = X[t], y0 = Y[t], x1 = X[m], y1 = Y[m], x2 = X[b], y2 = Y[b];
+    int32_t xlo = x0 < x1 ? x0 : x1, xhi = x0 > x1 ? x0 : x1;
+    if (x2 < xlo) xlo = x2;
+    if (x2 > xhi) xhi = x2;
+    int32_t px0 = xlo >> 1, px1 = (xhi - 1) >> 1, py0 = y0 >> 1, py1 = (y2 - 1) >> 1;   /* as shs_raster */
     if (px0 < bx0) px0 = bx0;
     if (px1 > bx1) px1 = bx1;
     if (py0 < by0) py0 = by0;
@@ -10590,54 +10618,37 @@ PROF_NI static void shs_raster_walk(const struct shbf *f, int32_t bx0, int32_t b
     if ((uint32_t)f->w[2] < w) w = (uint32_t)f->w[2];
     if (w > 0xFFFEu) w = 0xFFFEu;
     if (w < 1u) w = 1u;
-    const int32_t sx = 2 * px0 + 1, sy = 2 * py0 + 1;
-    /* per edge: e at (px0, the first row), its step along x (dq) and down a row (dr) -- shs_raster's r, -2 e_x, -2 e_y;
-     * then xb the edge's bound and v its e there, carried down the rows (v += dr: the same x a row lower) */
-    int32_t dq[3], dr[3], xb[3], v[3];
-    v[0] = (bx - ax) * (sy - ay) - (by - ay) * (sx - ax); dq[0] = -2 * (by - ay); dr[0] = 2 * (bx - ax);
-    v[1] = (cx - bx) * (sy - by) - (cy - by) * (sx - bx); dq[1] = -2 * (cy - by); dr[1] = 2 * (cx - bx);
-    v[2] = (ax - cx) * (sy - cy) - (ay - cy) * (sx - cx); dq[2] = -2 * (ay - cy); dr[2] = 2 * (ax - cx);
-    for (int i = 0; i < 3; i++) {
-        xb[i] = dq[i] < 0 ? px1 : px0;
-        if (dq[i] < 0) v[i] += dq[i] * (px1 - px0);
-    }
+    /* the long edge (top to bottom) on the left when the middle corner is right of it */
+    const int lleft = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) > 0;
+    const int32_t ymid = y1 >> 1;                      /* the first row below the middle corner */
+    struct shw lg, sh;                                 /* the long edge's bound, the short edge's */
+    shw_set(&lg, x0, y0, x2, y2, py0, lleft ? px0 : px1, lleft ? 1 : -1);
+    int32_t y = py0;
     uint16_t *row = map + (uint32_t)(py0 - by0) * mw;
 #ifdef A4_SHADSPANSTAT
-    uint32_t st_rows = 0, st_in = 0, st_steps = 0;
-#define SHS_STEP() (st_steps++)
-#else
-#define SHS_STEP() ((void)0)
+    uint32_t st_rows = 0, st_in = 0;
 #endif
-    for (int32_t y = py0; y <= py1; y++, row += mw) {
-        int32_t L = px0, U = px1;
-        for (int i = 0; i < 3; i++) {
-            const int32_t d = dq[i];
-            int32_t x = xb[i], e = v[i];
-            if (d > 0) {                    /* the least x in [px0, px1 + 1] with e >= 0 (px1 + 1: none) */
-                while (x <= px1 && e < 0) { x++; e += d; SHS_STEP(); }
-                while (x > px0 && e - d >= 0) { x--; e -= d; SHS_STEP(); }
-                if (x > L) L = x;
-            } else if (d < 0) {             /* the greatest x in [px0 - 1, px1] with e >= 0 (px0 - 1: none) */
-                while (x >= px0 && e < 0) { x--; e -= d; SHS_STEP(); }
-                while (x < px1 && e + d >= 0) { x++; e += d; SHS_STEP(); }
-                if (x < U) U = x;
-            } else if (e < 0) U = px0 - 1;  /* level and outside: the row is empty */
-            xb[i] = x; v[i] = e + dr[i];
-        }
-        for (int32_t x = L; x <= U; x++) if (row[x - bx0] > w) row[x - bx0] = (uint16_t)w;
+    for (int part = 0; part < 2; part++) {
+        const int32_t yend = part == 0 ? (ymid - 1 < py1 ? ymid - 1 : py1) : py1;
+        if (y > yend) continue;
+        if (part == 0) shw_set(&sh, x0, y0, x1, y1, y, lleft ? px1 : px0, lleft ? -1 : 1);
+        else shw_set(&sh, x1, y1, x2, y2, y, lleft ? px1 : px0, lleft ? -1 : 1);
+        for (; y <= yend; y++, row += mw) {
+            int32_t L, U;
+            if (lleft) { L = shw_left(&lg, px0, px1); U = shw_right(&sh, px0, px1); }
+            else { L = shw_left(&sh, px0, px1); U = shw_right(&lg, px0, px1); }
+            for (int32_t x = L; x <= U; x++) if (row[x - bx0] > w) row[x - bx0] = (uint16_t)w;
 #ifdef A4_SHADSPANSTAT
-        st_rows++; if (U >= L) st_in += (uint32_t)(U - L + 1);
+            st_rows++; if (U >= L) st_in += (uint32_t)(U - L + 1);
 #endif
+        }
     }
 #ifdef A4_SHADSPANSTAT
-    {   /* bench (round 89, pf106: the walk no faster): CRK1 [44] face rows, [45] pixels inside, [47] box pixels, CVR k[0]
-         * the bounds' steps -- each summed over the faces rastered */
+    {   /* bench (round 89, pf106): CRK1 [44] face rows, [45] pixels inside, [47] box pixels -- summed over the faces */
         volatile uint32_t *C = crk_get();
         C[44] += st_rows; C[45] += st_in; C[47] += (uint32_t)((px1 - px0 + 1) * (py1 - py0 + 1));
-        CVR->k[0] += st_steps;
     }
 #endif
-#undef SHS_STEP
 }
 #endif
 /* Round 89 (the owner's r91i captures: the shadow in pieces "pretty much anywhere", and two shades -- road 232, one layer
@@ -10722,12 +10733,12 @@ PROF_NI static void shs_draw(volatile struct glr *s)
             if (!(h->sdef[gi >> 5] & (1u << (gi & 31u)))) continue;
             for (uint32_t k = h->g[gi].head; k != SHB_END && k < SHB_NF; k = h->f[k].next) {
 #if defined(A4_SHADSPANCHK)
-                shs_raster(&h->f[k], bx0, bx1, r0, r1, mw);
+                shs_raster(&h->f[k], bx0, bx1, r0, r1, mw, SHS_MAP);
                 shs_raster_walk(&h->f[k], bx0, bx1, r0, r1, mw, SHS_MAP + SHS_BANDPX);
 #elif defined(A4_SHADSPANWALK)
                 shs_raster_walk(&h->f[k], bx0, bx1, r0, r1, mw, SHS_MAP);
 #else
-                shs_raster(&h->f[k], bx0, bx1, r0, r1, mw);
+                shs_raster(&h->f[k], bx0, bx1, r0, r1, mw, SHS_MAP);
 #endif
             }
         }

@@ -15763,6 +15763,17 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   indexed each row, and many steps). The faces are smaller or thinner than the walk pays off for. Not guessed
   further: **st105** (C104 + A4_SHADSPANWALK + A4_SHADSPANSTAT, bench: CRK1 [44] face rows, [45] pixels inside, [47]
   box pixels, CVR k[0] the bounds' steps, summed over the faces rastered), Instant Play.
+- **st105** (C104 + A4_SHADSPANWALK + A4_SHADSPANSTAT, 1,036,656 bytes; Instant Play 300 s, 7 marks; framestat 2,221, the
+  boot fault only): steady over the race, **a face ~6.9 rows, ~41 pixels inside (6 a row) in a box of ~110 (16 a
+  row), 26 bound steps**; a frame 306 faces, ~12,800 pixels inside over a union of ~5,000 (each pixel ~2.5 faces deep),
+  ~33,800 box pixels. So the work is per face row (~2,100 a frame): the old raster tests 16 pixels a row at ~10
+  instructions; the walk's three edges, kept in stack arrays, cost as much a row. **Rewritten** (A4_SHADSPANWALK, same
+  name): the triangle split at its middle corner -- a row's two bounding edges are the two from the top corner above
+  it and the two to the bottom one below it (corners at even doubled coordinates, row centres odd: no row meets a
+  corner, and the third edge holds over the whole stretch between the two) -- each bound a small struct the compiler
+  keeps in registers, stepped from the row before. A face with a corner past +-4096 pixels goes to shs_raster (32-bit
+  products). Builds: c105b a87d02cf... (1,037,304 bytes), chk106 (the check of this one), pf107 (its profile copy);
+  C104 still 868fca70. Next: pf107, then chk106.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
