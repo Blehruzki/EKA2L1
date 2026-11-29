@@ -778,7 +778,8 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C8100u && 0x005C8100u + 4u
 #error "A4_SHADLATECHK checks A4_SHADLATE"
 #endif
 #endif
-#if (defined(A4_SHADLATECHKALL) || defined(A4_SHADLATECHK2)) && !defined(A4_SHADLATECHK)
+#if (defined(A4_SHADLATECHKALL) || defined(A4_SHADLATECHK2)) && !defined(A4_SHADLATECHK) \
+    || (defined(A4_SHADLATECHK3) && !defined(A4_SHADLATECHK2))
 #error "A4_SHADLATECHKALL (its mutant) and A4_SHADLATECHK2 (its hits by kind) build on A4_SHADLATECHK"
 #endif
 #ifdef A4_SHADLATECHK2
@@ -791,6 +792,10 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C8100u && 0x005C8100u + 4u
  * x0 | y0 << 9 | width << 17 | height << 25 (clamped) */
 #define SHLK2_OPAQUE(k) ((k) == KIND_TEX || (k) == KIND_TEXZ || (k) == KIND_FLAT)
 #define SHLK2_ADD(k) ((k) == KIND_ADD || (k) == KIND_ADDF)
+#ifdef A4_SHADLATECHK3
+/* bench: CHK2's "other faces" by kind, in place of the opaque hit's detail ([43..47]): [43] ADD faces, [44] ALPHA, [45]
+ * SHAD, over an untested held quad; [46] of those, the held quad additive (ADD / ADDF); [47] the last one's frame */
+#endif
 static inline void shlk2_half(volatile uint32_t *w, int hi)
 {
     const uint32_t v = hi ? *w >> 16 : *w & 0xFFFFu;
@@ -10725,7 +10730,19 @@ static void shlk_face(volatile struct glr *s, const uint32_t *desc, uint32_t fki
         if (shlk_tested(L->q[k][7])) continue;
         volatile uint32_t *C = crk_get();
         const uint32_t qk = (uint32_t)L->q[k][6] >> 28;
-        if (!SHLK2_OPAQUE(fkind)) { shlk2_half(&C[41], 0); return; }
+        if (!SHLK2_OPAQUE(fkind)) {
+            shlk2_half(&C[41], 0);
+#ifdef A4_SHADLATECHK3
+            C[fkind == KIND_ADD ? 43 : fkind == KIND_ALPHA ? 44 : 45]++;
+            if (SHLK2_ADD(qk)) C[46]++;
+            C[47] = s->frames;
+#endif
+            return;
+        }
+#ifdef A4_SHADLATECHK3
+        shlk2_half(&C[40], !SHLK2_ADD(qk));
+        return;
+#endif
         shlk2_half(&C[40], !SHLK2_ADD(qk));
         C[42] = (C[42] & 0xFFFFu) | (s->frames << 16);
         C[43] = (flags & 0x0FFFFFFFu) | fkind << 28;

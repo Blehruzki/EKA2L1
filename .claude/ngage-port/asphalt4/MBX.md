@@ -15929,6 +15929,13 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   other additive draws, not against an opaque face that should cover them. Next: k106c (A4_SHADLATECHK2) -- the
   same hits by kind (opaque face over an additive / an opaque held quad; other faces; in-place quads both additive /
   either opaque) and the last opaque hit in detail, on the same drive and Instant Play.
+- **k106c** (k106c e19522f8..., the boot fault only in each): **kc_la (framestat 3,465): 0 opaque faces (TEX, TEXZ,
+  FLAT) over an untested held quad; 130 other faces (ADD, ALPHA, SHAD) over one; in-place quads over a held one 160,
+  every one both additive, 0 with either side opaque. kc_ip: 0 / 0 / 67 both additive / 0.** So the reorder never
+  puts a sprite over a solid face the game painted over it, and the in-place overlaps are additive over additive
+  (the same sum either way). Left: the 130 non-opaque faces -- an ADD face commutes with an additive sprite, an
+  ALPHA blend or a SHAD darkening does not. Next: k106d (A4_SHADLATECHK3: those by face kind, and how many over an
+  additive held quad), LA only.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
