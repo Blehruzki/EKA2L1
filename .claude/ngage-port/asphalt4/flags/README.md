@@ -232,3 +232,15 @@ time; CRK1 [63] (FRC4's shadow ticks) now counts shs_draw. Scratch as C104. sha2
 1,037,304 bytes. Bench only: `-DA4_SHADSPANCHK` (both rasters into two maps, compared: CRK1 [44] pixels, [45]
 differing, [47] bands), `-DA4_SHADSPANSTAT` (the faces' rows, inside and box pixels: [44] [45] [47]),
 `-DA4_SHADSPANTIM` (ticks by part -- skewed by the CPU cap's charging, see MBX.md ts104/pf105).
+
+C106.flags = C105.flags with `-DA4_SHADLATE` (round 89, the owner on r91j: the shadow "still breaking up on tunnel
+sections", "breaks up weirdly when using the turbo"). **Scratch `A4_SCRATCH_SIZE=0x1C8000`** (the held-back sprites'
+list at 0x5C4000; injector.py refuses less). (1) The span shadow in every frame, not only a mesh frame; and the
+shadow faces the insert leaves to the table (a frame whose list never began: round 84's rule, kept) taken at their
+draw from the game's own projection (shs_take_face) into the span shadow -- shad_tris (the old per-face path's
+count) stays 0. (2) No sprite quad kept out of the shadow: a sprite whose box meets the frame's shadow (or the last
+frame's) is held back -- its quads' arguments kept at 0x5C4000, 512 a frame -- and pushed after the shadow and the
+cars drawn over it (shl_replay). Census (with A4_SHADSPANCEN): CRK1 [44] faces taken at their draw, [46] the last
+frame's runs | faces << 16 | held-back quads << 26, [47] held-back quads summed | drawn in place (the list full) << 24.
+sha256 c057e0754cccd1eb..., 1,036,768 bytes. Bench only: `-DA4_SHADSPANVIS2` (each run solid, cyan where its depth
+test passes, red where it fails, no car drawn again).
