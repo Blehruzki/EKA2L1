@@ -15866,6 +15866,18 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   220 s: the hills and the tunnel), 8,144 sprite quads held back and none past the list. The bench reaches the LA
   tunnel at ~232 s (up91h/t106_late.png); **in the tunnel the shadow beside the bike is one shade and whole in every
   shot 226-240 s** (up91h/t106_tun.png), where the phone's r91j marks 5-6 showed two.
+- **tv106** (v106b, the same drive, the test's pass cyan / fail red; framestat 3,512, the boot fault only;
+  up91h/tv106.png, 196-240 s): the hills and the tunnel solid cyan, **red only on the bike** (its tail and lower body,
+  nearer than the shadow); no hole in the road anywhere -- the tunnel's faces (the table's, taken at their draw) and
+  the batch's alike.
+- **st0** (the untouched game, handoff/baseline, the same drive 120 s; framestat 1,625, the boot fault only;
+  up91h/st0.png, st_vs_106.png at 3x): **the stock shadow has the same stair-stepped, notched outline** -- the game
+  rasterises the same whole-pixel faces -- under a road its software renderer draws grainy (the 565 dithering of its
+  texture path), which breaks the edge up; our GPU road is smooth, so the same edge reads sharper. Round 37 saw it
+  the same way ("ours sharper-edged in places; the stock road's dithering hides a shadow's edge"). So "blocky
+  compared to the motorcycle" is the game's own shadow shape on a cleaner road, not a fault of ours; softening it
+  (e.g. its edge pixels darkened half as much) would depart from stock -- the owner's call, not done.
+- Running bq106.sh: braking (brake.sh) on c106b under the MBX model -- the 350Z, the Z1000 -- then bat106.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
