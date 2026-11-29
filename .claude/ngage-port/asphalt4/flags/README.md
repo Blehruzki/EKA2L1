@@ -244,3 +244,14 @@ cars drawn over it (shl_replay). Census (with A4_SHADSPANCEN): CRK1 [44] faces t
 frame's runs | faces << 16 | held-back quads << 26, [47] held-back quads summed | drawn in place (the list full) << 24.
 sha256 c057e0754cccd1eb..., 1,036,768 bytes. Bench only: `-DA4_SHADSPANVIS2` (each run solid, cyan where its depth
 test passes, red where it fails, no car drawn again).
+
+C107.flags = C106.flags with `-DA4_CVRGREATER` (round 89, the owner on r91k: in Paris "the yellow and red guardrail
+of a specific part of the track loses some parts of it" -- the chevron rail before THE BANKS). Scratch
+`A4_SCRATCH_SIZE=0x1C8000` as C106. The cover redraw (round 78: the GPU items an element was drawn over, drawn
+again before the composite) tests GL_GREATER instead of GL_GEQUAL: an item lands only where something farther than
+it wrote its depth, never on its own depth again. Before, an item made pending by a sprite (cvr_cells) after an
+element had been drawn over it without writing depth -- the rail's boards, a tree -- was repainted over that
+element: the rail cut at a point that moved with whichever sprites met the wall behind it. The span shadow's car
+redraw (shs_draw) keeps GL_GEQUAL (the shadow over a car writes nothing; the car must land on its own depth).
+sha256 3ac7d084ba4281e1..., 1,036,804 bytes. Bench only: `-DA4_CVRTINTOBJ` (the redrawn objects magenta),
+`-DA4_CVRAB` (GREATER and GEQUAL in turn, 64 frames each, a mark on the left edge: green GREATER, red GEQUAL).

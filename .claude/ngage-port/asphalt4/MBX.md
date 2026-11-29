@@ -15990,6 +15990,31 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   in every standing shot. A standstill's place differs run to run, so the A/B goes inside one run: A4_CVRAB (bench)
   -- the cover redraw GREATER and GEQUAL in turn, 64 frames each, a mark on the left edge (green GREATER, red
   GEQUAL); abt (tinted) 902c1d32..., abu (untinted) 2bd234a7.... Running stop108.sh.
+- **stop108, first try**: abt's marks caught a different standstill (trees, no rail) and the mode mark, pushed at the
+  frame's first triangle, was painted over by the road -- void. The mark now goes last in the frame (a4_gl_flush,
+  after the replay: quad and draw), each shot carrying its mode; GO 100. abt 18331582..., abu b21ceddb....
+- **stop108 (the boot fault only in each; up91h/sab_t_ab.png, sab_u_ab.png, sab_u_rail.png): the owner's symptom
+  reproduced and removed inside one standstill.** sab_u (untinted), standing in sight of the rail, the mode read
+  from each shot's mark (14 GEQUAL, 19 GREATER of 108-140 s): **GEQUAL frames -- the rail breaks at a different place
+  in each (a quarter along in 112/113, half in 119/120, further in 126/127), the wall showing past it, faint pieces
+  of the rail beyond the gap (the owner's marks 2 and 4); GREATER frames -- the rail whole to the same far end in
+  every one (110/111, 117/118, 122/123).** sab_t (tinted): GEQUAL frames magenta along the rail's lower part and
+  over the tree in front of the building; GREATER frames neither -- magenta only where the building covers the far
+  lights behind it (sprites that wrote a farther depth: the redraw's own job). **Root cause settled: the cover
+  redraw's GEQUAL repaints a pending item over every element drawn on it without depth before it was made pending.
+  Fix: A4_CVRGREATER.** Not vehicle- or map-specific: any GPU object a sprite makes pending, under any element.
+  Next: C107 = C106 + A4_CVRGREATER; its battery, braking (the redraw before a sprite, BBREDRAWFIRST, and the span
+  shadow's cars, kept GEQUAL), and a car at the same standstill.
+- **C107 = C106 + -DA4_CVRGREATER** (flags/C107.flags, scratch 0x1C8000): c107b 3ac7d084ba4281e1913d1921a2755ddf...,
+  1,036,804 bytes (= c107a). C90-C105 rebuild to their bytes against the kept references (rb/*_now16; C97, C98 at
+  0x1C8000, the rest 0x1C3000), C106 c057e075. Rule 4, the redraw's callers read: a4_gl_flush's (the frame end) and
+  cvr_flush's (before a fill, a fade or a sprite over pending items: BBREDRAWFIRST) now GREATER -- in both an element
+  drawn on the item without depth is one the game paints over it, kept; the item still lands over a farther written
+  depth (a flagged sprite or shadow), which is the redraw's purpose; shs_draw's cars GEQUAL (they must land on their
+  own depth over the shadow, which wrote none). BBREDRAWFIRST's round-89 job (the old-path shadow on the 350Z's
+  rear, cleared by the redraw at equal depth) no longer arises: since C104 the shadow is the span shadow, drawn
+  after the redraw, its cars drawn again over it (shad_tris 0 but one bring-up render). Running bq107.sh: braking
+  (350Z, Z1000), the 350Z standing at the rail on abu, then bat107.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
