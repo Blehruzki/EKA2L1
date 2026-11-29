@@ -10167,7 +10167,7 @@ static void cvr_redraw(volatile struct glr *s)
 }
 #ifdef A4_CVRGREATER
 #ifdef A4_CVRAB
-/* bench (round 89, r91k): GREATER and GEQUAL in turn, 64 frames each (a4_gl's first triangle marks which: green, red) */
+/* bench (round 89, r91k): GREATER and GEQUAL in turn, 64 frames each (a4_gl_flush marks which: green, red) */
 #define cvr_redraw(s) cvr_redraw_f((s), (((s)->frames >> 6) & 1u) ? GL_GREATER : GL_GEQUAL)
 #else
 #define cvr_redraw(s) cvr_redraw_f((s), GL_GREATER)
@@ -12773,9 +12773,7 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
 #ifdef A4_ABFRAME
         if (MESH_ON()) quad_push(s, 0, 0, 8, 8, 0, 0, 0, 0, (KIND_FLAT << 28) | 0x07E0u, 0);   /* bench: a list frame's mark */
 #endif
-#ifdef A4_CVRAB
-        quad_push(s, 0, 150, 6, 170, 0, 0, 0, 0, (KIND_FLAT << 28) | (((s->frames >> 6) & 1u) ? 0x07E0u : 0xF800u), 0);
-#endif
+
         /* A4_ABMARK's square is no longer pushed here: see mark_draw (a4_gl_frame) */
 #endif
 #ifdef A4_GPUSKY
@@ -15535,6 +15533,11 @@ void a4_gl_flush(void)
 #ifdef A4_CARLATE
     gcar_flush(s, (uint32_t *)(uintptr_t)MESH->gctx);  /* bench (round 84, Dubai): the cars again, just before the read */
 #endif
+#endif
+#ifdef A4_CVRAB
+    {   /* bench: which test this frame's cover redraw took, over everything -- left edge, green GREATER, red GEQUAL */
+        quad_push(s, 0, 150, 6, 170, 0, 0, 0, 0, (KIND_FLAT << 28) | (((s->frames >> 6) & 1u) ? 0x07E0u : 0xF800u), 0);
+        batch_draw(s->bfill); s->bfill = 0; }
 #endif
     if (s->fmode & AB_FLUSH) {
         /* A tile renderer (the MBX) renders nothing until something makes it: without
