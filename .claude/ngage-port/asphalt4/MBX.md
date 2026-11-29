@@ -15860,6 +15860,12 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   holds back a sprite over the last frame's drawn shadow box (such a frame learns its box only as its faces are
   drawn). CRK1 [44] now counts these faces. c106b c057e075...; C105 still a87d02cf. Running r91jc: c106b and its view
   (v106b) on LA for 240 s with nitro (to the tunnel), then the untouched game (st0, 120 s).
+- **t106** (c106b, the Z1000 in LA 240 s, nitro every 4 s, the MBX model, the watch; framestat 3,505, the boot fault
+  only, no store to the watched word): **shad_tris 0 in every capture** -- no shadow face drawn the old way all race;
+  68,688 faces the insert had left to the table drawn by the span shadow (CRK1 [44], 162 renders' worth, most past
+  220 s: the hills and the tunnel), 8,144 sprite quads held back and none past the list. The bench reaches the LA
+  tunnel at ~232 s (up91h/t106_late.png); **in the tunnel the shadow beside the bike is one shade and whole in every
+  shot 226-240 s** (up91h/t106_tun.png), where the phone's r91j marks 5-6 showed two.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
