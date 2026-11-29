@@ -10602,24 +10602,42 @@ PROF_NI static void shs_raster_walk(const struct shbf *f, int32_t bx0, int32_t b
         if (dq[i] < 0) v[i] += dq[i] * (px1 - px0);
     }
     uint16_t *row = map + (uint32_t)(py0 - by0) * mw;
+#ifdef A4_SHADSPANSTAT
+    uint32_t st_rows = 0, st_in = 0, st_steps = 0;
+#define SHS_STEP() (st_steps++)
+#else
+#define SHS_STEP() ((void)0)
+#endif
     for (int32_t y = py0; y <= py1; y++, row += mw) {
         int32_t L = px0, U = px1;
         for (int i = 0; i < 3; i++) {
             const int32_t d = dq[i];
             int32_t x = xb[i], e = v[i];
             if (d > 0) {                    /* the least x in [px0, px1 + 1] with e >= 0 (px1 + 1: none) */
-                while (x <= px1 && e < 0) { x++; e += d; }
-                while (x > px0 && e - d >= 0) { x--; e -= d; }
+                while (x <= px1 && e < 0) { x++; e += d; SHS_STEP(); }
+                while (x > px0 && e - d >= 0) { x--; e -= d; SHS_STEP(); }
                 if (x > L) L = x;
             } else if (d < 0) {             /* the greatest x in [px0 - 1, px1] with e >= 0 (px0 - 1: none) */
-                while (x >= px0 && e < 0) { x--; e -= d; }
-                while (x < px1 && e + d >= 0) { x++; e += d; }
+                while (x >= px0 && e < 0) { x--; e -= d; SHS_STEP(); }
+                while (x < px1 && e + d >= 0) { x++; e += d; SHS_STEP(); }
                 if (x < U) U = x;
             } else if (e < 0) U = px0 - 1;  /* level and outside: the row is empty */
             xb[i] = x; v[i] = e + dr[i];
         }
         for (int32_t x = L; x <= U; x++) if (row[x - bx0] > w) row[x - bx0] = (uint16_t)w;
+#ifdef A4_SHADSPANSTAT
+        st_rows++; if (U >= L) st_in += (uint32_t)(U - L + 1);
+#endif
     }
+#ifdef A4_SHADSPANSTAT
+    {   /* bench (round 89, pf106: the walk no faster): CRK1 [44] face rows, [45] pixels inside, [47] box pixels, CVR k[0]
+         * the bounds' steps -- each summed over the faces rastered */
+        volatile uint32_t *C = crk_get();
+        C[44] += st_rows; C[45] += st_in; C[47] += (uint32_t)((px1 - px0 + 1) * (py1 - py0 + 1));
+        CVR->k[0] += st_steps;
+    }
+#endif
+#undef SHS_STEP
 }
 #endif
 /* Round 89 (the owner's r91i captures: the shadow in pieces "pretty much anywhere", and two shades -- road 232, one layer
@@ -10771,7 +10789,7 @@ PROF_NI static void shs_draw(volatile struct glr *s)
         C[40]++; C[41] += spans; C[42] += px; C[43] += nf;
 #if defined(A4_SHADSPANTIM)
         C[44] += tr; C[45] += td;
-#elif !defined(A4_SHADSPANVIS) && !defined(A4_SHADSPANCHK)
+#elif !defined(A4_SHADSPANVIS) && !defined(A4_SHADSPANCHK) && !defined(A4_SHADSPANSTAT)
         if (bands > 1u) C[44]++;
         C[45] |= h->scars; C[47] = mw | (uint32_t)(by1 - by0 + 1) << 16;
 #endif
@@ -10805,6 +10823,12 @@ PROF_NI static void shs_draw(volatile struct glr *s)
 #ifdef A4_SHADSPANCHK
 #if !defined(A4_SHADSPANCEN) || defined(A4_SHADSPANVIS)
 #error "A4_SHADSPANCHK (bench) counts into A4_SHADSPANCEN's [44] [45] [47], which A4_SHADSPANVIS takes too"
+#endif
+#endif
+#ifdef A4_SHADSPANSTAT
+#if !defined(A4_SHADSPANCEN) || !defined(A4_SHADSPANWALK) || defined(A4_SHADSPANVIS) || defined(A4_SHADSPANCHK) \
+    || defined(A4_SHADSPANTIM)
+#error "A4_SHADSPANSTAT (bench) counts the walk into A4_SHADSPANCEN's [44] [45] [47], which VIS, CHK and TIM take too"
 #endif
 #endif
 #ifdef A4_SHADSPANVIS

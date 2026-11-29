@@ -15755,6 +15755,14 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   the same build and drive; its writer is unnamed (a guest store would have been logged had it recurred; a store from
   the emulator's own side would not). From here every battery runs under the same watch, so a recurrence names its
   writer or rules the guest out.
+- **pf106** (C104 + A4_SHADSPANWALK + A4_PROFSEG + A4_PROFSYM; pf105's drive; 1,570 posts, the boot fault only):
+  shs_raster_walk 7.56%, shs_draw's own 3.17%, a4_cvt565_run 11.65%. Against each window's convert (once a present):
+  **the walk 0.65 of a convert, the old raster 0.64 -- no gain**; shs_draw's own 0.27 against 0.18 (the windows'
+  scenes differ, so these move with the shadow's size). Inside the walk: the pixel fill 16%, the face's setup ~12%,
+  the row loop ~16%, **the three edges' bookkeeping and their bounds' steps ~55%** (an array per edge on the stack,
+  indexed each row, and many steps). The faces are smaller or thinner than the walk pays off for. Not guessed
+  further: **st105** (C104 + A4_SHADSPANWALK + A4_SHADSPANSTAT, bench: CRK1 [44] face rows, [45] pixels inside, [47]
+  box pixels, CVR k[0] the bounds' steps, summed over the faces rastered), Instant Play.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
