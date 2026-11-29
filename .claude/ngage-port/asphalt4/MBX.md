@@ -15978,6 +15978,18 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   makes GREATER fail there). Bench builds: ct106 (C106 + A4_CVRTINTOBJ: the redrawn objects magenta) 81eac58f...,
   c107a (C106 + A4_CVRGREATER) 3ac7d084..., ctg107 (both) 4c6e3414...; C106 still c057e075. Queued: stop107.sh, the
   same standing drive on each, after stop106.
+- **stop106** (sp106 C106 / spst stock; the boot fault only): **void as a standing test** -- '5' is the nitro here and
+  the bike accelerates by itself, so 5 s of brake slowed it and it drove on (63 -> 120 km/h); alltracks_stop.sh now
+  holds '6' from GO to the end. In sp106's moving frames 95-103 the rail ends early with a dark block after it, as in
+  the owner's marks (up91h/sp106_rail.png), but the stock run was elsewhere at those seconds.
+- **stop107** (the brake held; the boot fault only in each): **st106t (ct106: C106, the cover redraw's objects
+  magenta) standing at 0 km/h in sight of the rail: magenta over the lower part of the chevron boards, x ~100-500
+  of 720, in the standing shots** (up91h/rail_tint_vs_107.png, left) -- the redrawn wall landing on the boards, as
+  read; a building on the right magenta too (its own pixels: harmless). st107 (c107a, GREATER) stopped elsewhere,
+  at the boards themselves -- not comparable. spst2 (stock, GO 90) standing at the crossing before: the rail whole
+  in every standing shot. A standstill's place differs run to run, so the A/B goes inside one run: A4_CVRAB (bench)
+  -- the cover redraw GREATER and GEQUAL in turn, 64 frames each, a mark on the left edge (green GREATER, red
+  GEQUAL); abt (tinted) 902c1d32..., abu (untinted) 2bd234a7.... Running stop108.sh.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

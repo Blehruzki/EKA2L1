@@ -10166,7 +10166,15 @@ static void cvr_redraw(volatile struct glr *s)
     gl_disable(GL_CULL_FACE); gl_disable(GL_DEPTH_TEST);
 }
 #ifdef A4_CVRGREATER
+#ifdef A4_CVRAB
+/* bench (round 89, r91k): GREATER and GEQUAL in turn, 64 frames each (a4_gl's first triangle marks which: green, red) */
+#define cvr_redraw(s) cvr_redraw_f((s), (((s)->frames >> 6) & 1u) ? GL_GREATER : GL_GEQUAL)
+#else
 #define cvr_redraw(s) cvr_redraw_f((s), GL_GREATER)
+#endif
+#endif
+#if defined(A4_CVRAB) && !defined(A4_CVRGREATER)
+#error "A4_CVRAB alternates A4_CVRGREATER's test"
 #endif
 /* the batch so far, then the redraw: before an element the redraw must not cover */
 static void cvr_flush(volatile struct glr *s)
@@ -12764,6 +12772,9 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
         {   TIM2_SNAP(v18); mesh_draw(s, gctx); TIM2_ADD(v18, 18u); }   /* before any of the table's triangles */
 #ifdef A4_ABFRAME
         if (MESH_ON()) quad_push(s, 0, 0, 8, 8, 0, 0, 0, 0, (KIND_FLAT << 28) | 0x07E0u, 0);   /* bench: a list frame's mark */
+#endif
+#ifdef A4_CVRAB
+        quad_push(s, 0, 150, 6, 170, 0, 0, 0, 0, (KIND_FLAT << 28) | (((s->frames >> 6) & 1u) ? 0x07E0u : 0xF800u), 0);
 #endif
         /* A4_ABMARK's square is no longer pushed here: see mark_draw (a4_gl_frame) */
 #endif
