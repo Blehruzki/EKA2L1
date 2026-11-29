@@ -15794,6 +15794,10 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   against m104's ~1.2. (The telemetry's "mean render" over the ring is led by its first capture, the race's start at
   ~130 a render, and by which windows the ring keeps -- m105 839 renders against m104's 1,187 -- so framestat is the
   measure here.) C90-C104 rebuild to their bytes (rb/C*_now15). **r91j candidate = C105**, unbaked a87d02cf...
+- **vz105** (the candidate itself, the Z1000 in Paris at night, 200 s, under the MBX model and the pointer watch;
+  framestat 3,347, the boot fault only, no store to the watched word; up91h/vz105.png, 12 shots 40-195 s): the shadow
+  beside and behind the bike one shade and whole in every shot, the embankment included. Next: the report; r91j
+  (C105, unbaked) waits for the owner's go-ahead.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
