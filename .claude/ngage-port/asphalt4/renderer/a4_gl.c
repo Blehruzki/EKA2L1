@@ -778,8 +778,24 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C8100u && 0x005C8100u + 4u
 #error "A4_SHADLATECHK checks A4_SHADLATE"
 #endif
 #endif
-#if defined(A4_SHADLATECHKALL) && !defined(A4_SHADLATECHK)
-#error "A4_SHADLATECHKALL is A4_SHADLATECHK's mutant"
+#if (defined(A4_SHADLATECHKALL) || defined(A4_SHADLATECHK2)) && !defined(A4_SHADLATECHK)
+#error "A4_SHADLATECHKALL (its mutant) and A4_SHADLATECHK2 (its hits by kind) build on A4_SHADLATECHK"
+#endif
+#ifdef A4_SHADLATECHK2
+/* bench: A4_SHADLATECHK's hits on UNTESTED held quads by kind, in CRK1 [40..47] in place of its counts -- the order
+ * matters only where one side is opaque (TEX, TEXZ, FLAT: additive ADD / ADDF sum the same either way). [40] opaque
+ * faces over an additive held quad (low 16) | over an opaque one << 16, [41] other faces (ADD, ALPHA, SHAD) over any
+ * (low 16) | in-place quads over a held one, both additive << 16, [42] in-place quads over a held one, either opaque
+ * (low 16) | the last opaque-face hit's frame << 16, then that hit: [43] the face's flags (low 28 bits) | kind << 28,
+ * [44] its box x0 | y0 << 16, [45] x1 | y1 << 16, [46] the held quad's TEXID word, [47] its rectangle on the panel,
+ * x0 | y0 << 9 | width << 17 | height << 25 (clamped) */
+#define SHLK2_OPAQUE(k) ((k) == KIND_TEX || (k) == KIND_TEXZ || (k) == KIND_FLAT)
+#define SHLK2_ADD(k) ((k) == KIND_ADD || (k) == KIND_ADDF)
+static inline void shlk2_half(volatile uint32_t *w, int hi)
+{
+    const uint32_t v = hi ? *w >> 16 : *w & 0xFFFFu;
+    if (v != 0xFFFFu) *w += hi ? 0x10000u : 1u;
+}
 #endif
 /* Per triangle, from the list's base: its corners (36 bytes), texture word, screen box (the
  * game's integer projection, padded as tbox_calc pads), table bucket; at the draw its place
@@ -10684,7 +10700,7 @@ static int shlk_tri_rect(const int32_t *x, const int32_t *y, const int32_t *r)
     return 1;
 }
 /* a face the game draws now (draw_prim_take, before the lean path): over a quad held back this frame? */
-static void shlk_face(volatile struct glr *s, const uint32_t *desc)
+static void shlk_face(volatile struct glr *s, const uint32_t *desc, uint32_t fkind, uint32_t flags)
 {
     const volatile struct shl *L = SHL;
     if (L->magic != SHL_MAGIC || L->frame != s->frames || !L->n || SHLK[1]) return;
@@ -10700,6 +10716,30 @@ static void shlk_face(volatile struct glr *s, const uint32_t *desc)
         else fz = 0;                                 /* a corner not projected: its distance unknown */
     }
     const uint32_t n = L->n < SHL_N ? L->n : SHL_N;
+#ifdef A4_SHADLATECHK2
+    (void)fz;
+    for (uint32_t k = 0; k < n; k++) {
+        int32_t r[4];
+        shlk_rect(L->q[k], r);
+        if (xh < r[0] || xl > r[2] || yh < r[1] || yl > r[3] || !shlk_tri_rect(x, y, r)) continue;
+        if (shlk_tested(L->q[k][7])) continue;
+        volatile uint32_t *C = crk_get();
+        const uint32_t qk = (uint32_t)L->q[k][6] >> 28;
+        if (!SHLK2_OPAQUE(fkind)) { shlk2_half(&C[41], 0); return; }
+        shlk2_half(&C[40], !SHLK2_ADD(qk));
+        C[42] = (C[42] & 0xFFFFu) | (s->frames << 16);
+        C[43] = (flags & 0x0FFFFFFFu) | fkind << 28;
+        C[44] = ((uint32_t)xl & 0xFFFFu) | (uint32_t)yl << 16; C[45] = ((uint32_t)xh & 0xFFFFu) | (uint32_t)yh << 16;
+        C[46] = (uint32_t)L->q[k][6];
+        {   const int32_t cx0 = r[0] < 0 ? 0 : r[0] > 511 ? 511 : r[0], cy0 = r[1] < 0 ? 0 : r[1] > 255 ? 255 : r[1];
+            const int32_t w = r[2] - r[0] + 1, h = r[3] - r[1] + 1;
+            C[47] = (uint32_t)cx0 | (uint32_t)cy0 << 9 | (uint32_t)(w < 0 ? 0 : w > 255 ? 255 : w) << 17
+                  | (uint32_t)(h < 0 ? 0 : h > 127 ? 127 : h) << 25; }
+        return;
+    }
+    return;
+#endif
+    (void)fkind; (void)flags;
     int hit = 0;                                     /* 1 a tested quad, 2 an untested one, 3 untested, the face nearer */
     for (uint32_t k = 0; k < n && hit < 3; k++) {
         int32_t r[4];
@@ -10717,7 +10757,7 @@ static void shlk_face(volatile struct glr *s, const uint32_t *desc)
     C[47] = s->frames;
 }
 /* a quad drawn in place (quad_push, not held) over one held back this frame? */
-static void shlk_quad(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+static void shlk_quad(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint32_t id)
 {
     const volatile struct shl *L = SHL;
     if (L->magic != SHL_MAGIC || L->frame != s->frames || !L->n || SHLK[1]) return;
@@ -10726,13 +10766,23 @@ static void shlk_quad(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1
         int32_t r[4];
         shlk_rect(L->q[k], r);
         if (x1 - 1 < r[0] || x0 > r[2] || y1 - 1 < r[1] || y0 > r[3]) continue;
+#ifdef A4_SHADLATECHK2
+        {   const uint32_t qk = (uint32_t)L->q[k][6] >> 28, ik = id >> 28;
+            if (SHLK2_ADD(qk) && SHLK2_ADD(ik)) shlk2_half(&crk_get()[41], 1);
+            else shlk2_half(&crk_get()[42], 0); }
+#else
+        (void)id;
         crk_get()[46] += 0x10000u;
+#endif
         return;
     }
 }
 /* at the replay: the held quads, untested ones, and untested ones over a car of the frame */
 static void shlk_replay(volatile struct glr *s, uint32_t n)
 {
+#ifdef A4_SHADLATECHK2
+    (void)s; (void)n; return;                       /* its words hold the hits by kind */
+#endif
     const volatile struct shl *L = SHL;
     volatile uint32_t *C = crk_get();
     const volatile struct gcstate *c = GCAR;
@@ -12762,7 +12812,7 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
     }
 #endif
 #ifdef A4_SHADLATECHK
-    shlk_face(s, desc);                             /* bench: a face after a held-back sprite, over it */
+    shlk_face(s, desc, kind, flags);                /* bench: a face after a held-back sprite, over it */
 #endif
 #if defined(A4_LEAN) && !defined(A4_M1VIS) && !defined(A4_SEQDUMP) && !defined(A4_VTXDUMP)
 #ifdef A4_DUALCAP
@@ -13086,7 +13136,7 @@ static void quad_push(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1
             L->ovf++;                               /* full: drawn in place */
         }
 #ifdef A4_SHADLATECHK
-        shlk_quad(s, x0 < x1 ? x0 : x1, y0 < y1 ? y0 : y1, x0 < x1 ? x1 : x0, y0 < y1 ? y1 : y0);
+        shlk_quad(s, x0 < x1 ? x0 : x1, y0 < y1 ? y0 : y1, x0 < x1 ? x1 : x0, y0 < y1 ? y1 : y0, id);
 #endif
     }
 #endif

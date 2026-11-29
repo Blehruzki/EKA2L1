@@ -15916,6 +15916,19 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   init while s->up is not set, so that render's faces had no SHB frame and took the old path. One frame at the start:
   logged, not fixed. No sprite quad drawn in place in any run (the list never full: [47] >> 24 = 0); held quads
   3,298 / 8,808 / 1,072 / 9,921. The garage's car (menu10, bk_106_2m against bk_b_2m) the same.
+- **k106run** (k106 / kall, the MBX model and the watch; the boot fault only, but kall's second: cdlserver.exe at
+  0x83488F5C after the script's EXIT GAME, the known teardown). **The mutant fires** (kall, every sprite held, 120 s:
+  246 faces over an untested held quad, 210 untested held quads over a car) -- the census can find what it counts.
+  **kk_la (k106, t106's drive, framestat 3,517): 9,204 quads held, 104 untested (1%); 3,193 faces over a tested one
+  (the depth buffer orders those); 48 faces over an untested one, all in list frames, all nearer than the sprite,
+  between frames 6,486 and 8,553 (~90-120 s; the last 8,375), none after; 0 in frames without the list; 2 untested
+  quads over a car; 413 quads drawn in place over a held one.** kk_ip (Instant Play, 1,627): 2,765 held, 16
+  untested, 0 faces over an untested one, 8 over a car, 5 in-place quads over a held one. So the reorder reaches a
+  face the game painted over a sprite in ~0.5% of LA's frames at most, and never in the tunnel's frames. Whether it
+  shows depends on the kinds: additive sprites (modes 2, 3: KIND_ADD / ADDF) sum the same in any order against
+  other additive draws, not against an opaque face that should cover them. Next: k106c (A4_SHADLATECHK2) -- the
+  same hits by kind (opaque face over an additive / an opaque held quad; other faces; in-place quads both additive /
+  either opaque) and the last opaque hit in detail, on the same drive and Instant Play.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
