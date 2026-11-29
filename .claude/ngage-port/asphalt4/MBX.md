@@ -15798,6 +15798,11 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   framestat 3,347, the boot fault only, no store to the watched word; up91h/vz105.png, 12 shots 40-195 s): the shadow
   beside and behind the bike one shade and whole in every shot, the embankment included. Next: the report; r91j
   (C105, unbaked) waits for the owner's go-ahead.
+- **Sent: r91j** (the owner: "yes") = a4_r91j_cand.exe (C105 = C104 + A4_SHADSPANWALK), unbaked, sha256
+  a87d02cfc71ea7f97dffbb4304330a29d17e4942768e01fe22f350c5fa26f3e6, 1,037,304 bytes (the same bytes as flags/C105.flags
+  rebuilt). To look at: the Z1000 in Paris at night (the embankment, the tunnel) and in LA -- the shadow one shade,
+  no holes; cars' rear ends while braking. The phone's FRC4 shadow ticks (CRK1 [63]) now time the span shadow;
+  CRK1 [40..47] its census (frames, runs, pixels, faces).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
