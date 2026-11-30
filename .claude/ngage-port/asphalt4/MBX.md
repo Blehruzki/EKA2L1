@@ -16108,6 +16108,18 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   place. Bench A4_CVRCARAB: the cars' test GEQUAL (red mark) / GREATER (green) in turn, the span shadow's cars always
   GEQUAL. c109a (C108 + A4_CVRCARGEQ) 7fbe8340..., 1,038,104 bytes (reproduced); c109abt (A/B, BBFLAT) 3e4f36d7...,
   c109ab b69f9a25...; C108 fb697775 unchanged. Running hl113.sh.
+- **hl113 (c109abt / c109ab, the boot fault only; up91h/hl_cgt_full.png, hl_cg_full.png)**: boxed, the fix frames show
+  the silver car's nose and the cars' rears in front of the boxes (23, 24, 31 s), the C108 frames the boxes over them
+  (22, 27, 30 s). **But rule 4 before going on: the fcb set (every car pending at any time in the frame) almost
+  always holds the player's car, and redrawing it after the held sprites at GEQUAL would put its body over its own
+  brake glows and nitro flame.** Read again what hid the opponents' far-lamp cells from C104 to C106: **the span
+  shadow's own car redraw (shs_draw: every car the shadow met, GEQUAL, at the frame's end) -- after all sprites while
+  they were drawn in place; C106 drew the held ones after it.** The exact restore is to make that redraw come after
+  the held sprites again. **A4_CVRCARGEQ reworked**: cars GEQUAL in the cover redraws, objects GREATER; the fcb part
+  removed; shs_draw no longer redraws its cars, shs_cars does it after shl_replay (a4_gl_flush) -- the C104 / C105
+  order. A4_CVRCARAB: green-marked frames as C108 (cars GREATER, the shadow's cars before the replay), red the fix.
+  c109b (C108 + A4_CVRCARGEQ) 9c267a4c..., 1,037,980 bytes; c109bt 0e7d57d9..., c109bu 4327c342...; C108 unchanged.
+  Running hl114.sh: the A/B tinted and untinted, then braking on c109b (the 350Z, the Z1000).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
