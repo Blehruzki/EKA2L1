@@ -16176,6 +16176,11 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   33 s), as the stock game does. **Braking on c109s (bk_109s_2m 1,386, bk_109s_12m 1,946 frames; up91h/bk109s_350z.png,
   bk109s_z1000.png): the 350Z's rear and the Z1000's tail as C108's -- no darker blocks, glows bright.** C109.flags =
   C108.flags + `-DA4_SHLREDRAWS`, building c109s exactly (flags/README.md). Next: the battery (bat109.sh).
+- **bat109 (c109s, every run under the pointer watch): at109 5,509 (bat108 5,532); m109 2,235 (2,176); pa109 3,414
+  (3,502); rv109 2,038 (2,043)** -- level; the boot fault only in each. rules.py: every self-test as before (titles.py
+  the known environmental FAIL; fittest's 16 known). **Candidate r91n: a4_r91n_cand.exe = c109s, unbaked,
+  8a11629cb1920c3951a35ad135b3d1c42aafe990308e893dfe7b3dad84c18840, 1,037,952 bytes.** Rule 2: not a repeat of r91m (C108: the
+  held sprites' cells' and pending items redrawn after them, the span shadow's cars not). Not sent; asking the owner.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
