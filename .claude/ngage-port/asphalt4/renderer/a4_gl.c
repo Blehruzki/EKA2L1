@@ -784,9 +784,8 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C9000u, "the held-back spr
 #endif
 #if (defined(A4_SHLREDRAW) && (!defined(A4_SHADLATE) || !defined(A4_COVREDRAW) || !defined(A4_BBCELL))) \
     || (defined(A4_SHLREDRAWAB) && !defined(A4_SHLREDRAW)) \
-    || (defined(A4_CVRCARGEQ) && (!defined(A4_CVRGREATER) || !defined(A4_SHLREDRAW) || defined(A4_CVRAB) || !defined(A4_SHADSPAN) \
-        || defined(A4_SHADSPANVIS) || defined(A4_SHADSPANVIS2))) \
-    || (defined(A4_CVRCARAB) && !defined(A4_CVRCARGEQ))
+    || (defined(A4_SHLREDRAWS) && (!defined(A4_SHLREDRAW) || !defined(A4_SHADSPAN))) \
+    || (defined(A4_SHLREDRAWSAB) && (!defined(A4_SHLREDRAWS) || defined(A4_SHLREDRAWAB)))
 #error "A4_SHLREDRAW: the held-back sprites' (A4_SHADLATE) covering items drawn again after them (A4_COVREDRAW, A4_BBCELL)"
 #endif
 #ifdef A4_SHADLATECHK
@@ -10134,19 +10133,6 @@ static void cvr_redraw(volatile struct glr *s)
         gl_enable(GL_TEXTURE_2D); gl_color4x(FX, FX, FX, FX);
 #endif
     }
-#if defined(A4_CVRGREATER) && defined(A4_CVRCARGEQ)
-    /* Round 89 (phone round r91m: the opponents' headlights "still show"). A far lamp's glow cell the sprite rule leaves
-     * untested -- the car's nearest bucket not strictly nearer than the sprite's, which the game pulls 16 nearer -- is
-     * drawn over the car without writing depth; the car's redraw (pending through any sprite's cell) put the body back
-     * over it at its own depth, as through r91k. C107's GREATER (for the objects: the rail) stopped that for the cars
-     * too. The cars keep GEQUAL; the objects keep GREATER. */
-#ifdef A4_CVRCARAB
-    gl_depthfunc(zfunc != GL_GEQUAL && ((s->frames >> 6) & 1u) ? GL_GREATER : GL_GEQUAL);   /* bench: red GEQUAL, green GREATER
-                                                                               * (the span shadow's cars always GEQUAL) */
-#else
-    gl_depthfunc(GL_GEQUAL);
-#endif
-#endif
     if (c->magic == GCAR_MAGIC && c->frame == s->frames)            /* the cars: a modelview each */
         for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
             if (!(v->cb & (1u << i))) continue;
@@ -10901,32 +10887,12 @@ static void shlk_replay(volatile struct glr *s, uint32_t n)
     }
 }
 #endif
-#ifdef A4_CVRCARGEQ
-/* Round 89 (phone round r91m: the opponents' headlights "still show"). The span shadow's cars, drawn again over it
- * at their own depth (GEQUAL), were what put an opponent's body back over its own far lamps' glow from C104 on: the
- * sprites were drawn in place, before the shadow, so this redraw came after them. C106 drew the held sprites after
- * it. Now it comes after them again (a4_gl_flush, after shl_replay), as in C104 / C105. */
-static void shs_cars(volatile struct glr *s)
-{
-    struct shb *h = SHB;
-    if (h->magic != SHB_MAGIC || h->frame != s->frames || !h->scars) return;
-#ifdef A4_CVRCARAB
-    if ((s->frames >> 6) & 1u) return;              /* bench: green-marked frames drew them before the sprites (C108) */
-#endif
-    volatile struct cvr *v = CVR;
-    for (uint32_t j = 0; j < 6u; j++) v->ob[j] = 0;
-    v->cb = h->scars;
-    v->r[0] = h->sbox[0]; v->r[1] = h->sbox[1]; v->r[2] = h->sbox[2]; v->r[3] = h->sbox[3]; v->pend = 1;
-    cvr_redraw_f(s, GL_GEQUAL);
-    h->scars = 0;
-}
-#endif
 #ifdef A4_FLARECEN2
 /* bench (round 89, r91m: the flares left on the bodies). Each held additive quad (KIND_ADD; KIND_FLAT under A4_BBFLAT)
  * against each GPU car whose box meets it: its own sprite's bucket (distance >> 3, no nudge) nearer than the car's
  * nearest -- FLC2W counter 12 + class -- or not (behind the car's nearest point): counter class * 4 + 2 if the car is
  * in A4_SHLREDRAW's set (drawn again after the held quads, where they wrote a farther depth) + 1 if among the span
- * shadow's cars (drawn again before them in C108, after them in A4_CVRCARGEQ). Class 0 flagged (its own depth,
+ * shadow's cars (drawn again before them in C108). Class 0 flagged (its own depth,
  * written), 1 tested at a cover's depth, 2 untested. 16-bit counters, two a word; CRK1 [40..47] at the flush's end. */
 static void flarecen2(volatile struct glr *s, uint32_t n)
 {
@@ -10989,6 +10955,25 @@ static void shl_replay(volatile struct glr *s)
         const volatile struct gstate *g = GOBJ;
         const volatile struct gcstate *c = GCAR;
         uint32_t any = 0;
+#ifdef A4_SHLREDRAWS
+        uint32_t hcb = L->hcb;
+        /* Round 89 (phone round r91m: the opponents' headlights "still show"; hl118). A cell no item's box flags is flagged
+         * all the same over one of the span shadow's cars (cvr_hits: shs_hits) -- a far lamp's glow whose nudged bucket
+         * (flag bit 13: 4 nearer) is not behind the car's nearest, 887 of 1,991 held quads lying behind a car's nearest
+         * point in hl118 -- and its car is not among this set's (the cells' and the pending items'): in C104 / C105 the
+         * shadow's own redraw, after every sprite drawn in place, put the body over it; since C106 the held sprites come
+         * after that redraw, and nothing did. The shadow's cars join the set: drawn again where they are nearer than
+         * what the held quads wrote. */
+        {   const struct shb *h = SHB;
+#ifdef A4_SHLREDRAWSAB
+            if (!((s->frames >> 6) & 1u))       /* bench: on in the red-marked frames, off (as C108) in the green */
+#endif
+            if (h->magic == SHB_MAGIC && h->frame == s->frames) hcb |= h->scars;
+        }
+#define SHLR_HCB hcb
+#else
+#define SHLR_HCB L->hcb
+#endif
 #ifdef A4_SHLREDRAWAB
         if (!((s->frames >> 6) & 1u))           /* bench: on in the red-marked frames, off (as C107) in the green */
 #endif
@@ -11009,7 +10994,7 @@ static void shl_replay(volatile struct glr *s)
                     }
                 if (c->magic == GCAR_MAGIC && c->frame == s->frames)
                     for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
-                        if (!(L->hcb & (1u << i))) continue;
+                        if (!(SHLR_HCB & (1u << i))) continue;
                         const volatile struct gcitem *it = &c->it[i];
                         if (it->box[2] < x0 || it->box[0] > x1 || it->box[3] < y0 || it->box[1] > y1) continue;
                         v->cb |= 1u << i; any = 1;
@@ -11017,6 +11002,7 @@ static void shl_replay(volatile struct glr *s)
             }
             if (any) { v->pend = 1; cvr_redraw(s); }
         }
+#undef SHLR_HCB
         SHL_HCLR(L);
     }
 #endif
@@ -11363,13 +11349,7 @@ PROF_NI static void shs_draw(volatile struct glr *s)
     return;                                         /* bench: no car drawn over it */
 #endif
     /* the cars the shadow met, again over it (their own depth still in the buffer: they land where they are) */
-#if defined(A4_CVRCARGEQ) && defined(A4_CVRCARAB)
-    if (h->scars && ((s->frames >> 6) & 1u)) {      /* bench: green-marked frames here, as C108 */
-#elif defined(A4_CVRCARGEQ)
-    if (0) {                                        /* round 89 (r91m): after the held-back sprites instead (shs_cars) */
-#else
     if (h->scars) {
-#endif
         volatile struct cvr *v = CVR;
         for (uint32_t j = 0; j < 6u; j++) v->ob[j] = 0;
         v->cb = h->scars;
@@ -15780,9 +15760,6 @@ void a4_gl_flush(void)
 #ifdef A4_SHADLATE
     shl_replay(s);                                  /* round 89 (r91j): the sprites over the shadow, after it */
 #endif
-#ifdef A4_CVRCARGEQ
-    shs_cars(s);                                    /* round 89 (r91m): the shadow's cars, over the held sprites too */
-#endif
 #endif
 #ifdef A4_FLARECEN
     if (FLCN[15] == FLCN_MAGIC) { volatile uint32_t *C = crk_get(); for (uint32_t j = 0; j < 12u; j++) C[40u + j] = (uint32_t)FLCN[j]; }
@@ -15794,7 +15771,7 @@ void a4_gl_flush(void)
     gcar_flush(s, (uint32_t *)(uintptr_t)MESH->gctx);  /* bench (round 84, Dubai): the cars again, just before the read */
 #endif
 #endif
-#if defined(A4_CVRAB) || defined(A4_SHLAB) || defined(A4_SHLREDRAWAB) || defined(A4_CVRCARAB)
+#if defined(A4_CVRAB) || defined(A4_SHLAB) || defined(A4_SHLREDRAWAB) || defined(A4_SHLREDRAWSAB)
     {   /* bench: which test this frame's cover redraw took, over everything -- left edge, green GREATER, red GEQUAL
          * (A4_SHLAB: green the sprites over the shadow drawn in place, red held back as C106 does) */
         quad_push(s, 0, 150, 6, 170, 0, 0, 0, 0, (KIND_FLAT << 28) | (((s->frames >> 6) & 1u) ? 0x07E0u : 0xF800u), 0);

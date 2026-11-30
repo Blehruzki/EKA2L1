@@ -16153,6 +16153,22 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   (c108f2 = C108 + A4_FLARECEN2): at the replay, each held additive quad against each car its box meets, by class, by
   its own depth before / behind the car's nearest point, and by whether that car is in A4_SHLREDRAW's set or the
   shadow's (CRK1 [40..47]).
+- **hl118 (c108f2; py/flc2.py; the boot fault only): every held additive quad over a car's box is flagged (its own
+  depth, written) -- none tested, none untested. 1,006 lie before the car's nearest point (in front of it: rightly on
+  top); 1,991 behind it, of which 1,104 on a car in A4_SHLREDRAW's set (drawn again after them: covered) and 887 on a
+  car that is only one of the span shadow's cars -- not in the set, so nothing after them puts the body back.** That
+  is the r91m remainder, and its cause: such a cell is flagged through cvr_hits (shs_hits), not cvr_cells (the car's
+  nearest bucket not nearer than the flare's, nudged 4 by bit 13), so its car never enters the set (scb | cb). In
+  C104 / C105 the shadow's own car redraw came after every sprite and covered it; C106's hold put the sprites after
+  that redraw; C108 covered only the set. **A4_CVRCARGEQ withdrawn** (it rested on the wrong 16-bucket reading; its
+  code removed, with shs_cars and A4_CVRCARAB). **Fix, A4_SHLREDRAWS**: the shadow's cars join A4_SHLREDRAW's set at the
+  replay -- still only those whose box meets a held flagged quad, drawn GREATER (landing only where nearer than what
+  the quad wrote); the shadow's own redraw stays before the replay, so its repair inside the glows' quads stays
+  (no bq104 blocks). Bench A4_SHLREDRAWSAB (red on, green C108). C90-C107 rebuild to their bytes; C108 too once the
+  set is read as before when the switch is off (a local copy of the volatile word had changed its code).
+  c109s (C108 + A4_SHLREDRAWS) 8a11629cb1920c39..., 1,037,952 bytes (reproduced); c109sab 2398a369...; c109sabt (+
+  A4_BBFLAT, A4_BBFLAT3) 633bf4d7.... Running hl119.sh: the boxed and untinted A/B on hl108's drive, then braking on
+  c109s (the 350Z, the Z1000).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
