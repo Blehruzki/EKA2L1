@@ -16169,6 +16169,13 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   c109s (C108 + A4_SHLREDRAWS) 8a11629cb1920c39..., 1,037,952 bytes (reproduced); c109sab 2398a369...; c109sabt (+
   A4_BBFLAT, A4_BBFLAT3) 633bf4d7.... Running hl119.sh: the boxed and untinted A/B on hl108's drive, then braking on
   c109s (the 350Z, the Z1000).
+- **hl119 (the boot fault only in each; full size / 2x-3x NEAREST)**: **boxed A/B (hl_sabt, up91h/sabt_*.png,
+  sabt_zoom.png): in the fix (red) frames the silver car's roof and C-pillar are drawn over the flare boxes (25, 32 s);
+  in the C108 (green) frames boxes lie on the black car's side and over the silver car's roof (28, 30 s).** Untinted
+  (hl_sab, sab_zoom.png): the fix frames keep the flares at a car's front corner where the lamp itself is in view (25,
+  33 s), as the stock game does. **Braking on c109s (bk_109s_2m 1,386, bk_109s_12m 1,946 frames; up91h/bk109s_350z.png,
+  bk109s_z1000.png): the 350Z's rear and the Z1000's tail as C108's -- no darker blocks, glows bright.** C109.flags =
+  C108.flags + `-DA4_SHLREDRAWS`, building c109s exactly (flags/README.md). Next: the battery (bat109.sh).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

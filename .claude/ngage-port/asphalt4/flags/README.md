@@ -265,3 +265,14 @@ are kept per frame, and after the replay those whose box meets a held flagged qu
 GREATER). sha256 fb69777524ae9f93..., 1,037,924 bytes. Bench only: `-DA4_SHLREDRAWAB` (on in red-marked frames, off
 in green), `-DA4_BBFLAT` (an additive sprite a solid magenta box), `-DA4_BBFLAT2` (its box magenta where it takes its
 own depth over a nearer item, cyan elsewhere), `-DA4_SHLAB` (C107's hold-back on and off in turn).
+
+C109.flags = C108.flags with `-DA4_SHLREDRAWS` (round 89, the owner on r91m: the opponents' headlights "still show").
+Scratch `A4_SCRATCH_SIZE=0x1C8000` as C106. A cell no item's box flags is still flagged (its own depth, written) over
+one of the span shadow's cars (cvr_hits: shs_hits) -- a far lamp's glow, nudged 4 buckets nearer by flag bit 13, whose
+car's nearest bucket is not nearer than its own -- and that car was never in C108's redraw set: in C104 / C105 the
+shadow's car redraw, after every sprite, covered it; since C106 the held sprites come after that redraw. Now the
+shadow's cars join the set at the replay (only those whose box meets a held flagged quad, drawn GREATER: where nearer
+than what the quad wrote). hl118's census: 887 of 1,991 held flare quads behind a car's nearest point lay on such a
+car. sha256 8a11629cb1920c39..., 1,037,952 bytes. Bench only: `-DA4_SHLREDRAWSAB` (on in red-marked frames, off in
+green), `-DA4_BBFLAT3` (A4_BBFLAT's boxes by depth class: blue flagged, yellow tested, cyan untested),
+`-DA4_FLARECEN` / `-DA4_FLARECEN2` (the flare censuses, CRK1 [40..51] / [40..47]).
