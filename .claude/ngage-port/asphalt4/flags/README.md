@@ -255,3 +255,13 @@ element: the rail cut at a point that moved with whichever sprites met the wall 
 redraw (shs_draw) keeps GL_GEQUAL (the shadow over a car writes nothing; the car must land on its own depth).
 sha256 3ac7d084ba4281e1..., 1,036,804 bytes. Bench only: `-DA4_CVRTINTOBJ` (the redrawn objects magenta),
 `-DA4_CVRAB` (GREATER and GEQUAL in turn, 64 frames each, a mark on the left edge: green GREATER, red GEQUAL).
+
+C108.flags = C107.flags with `-DA4_SHLREDRAW` (round 89, the owner on r91l: "the headlights show through the cars").
+Scratch `A4_SCRATCH_SIZE=0x1C8000` as C106. A sprite's cell over a nearer GPU car or object takes its own depth
+passing every test (CVR_FLAG) and the item is drawn again after it to land where it is nearer -- the body over a far
+lamp's glow. C106's held-back sprites (A4_SHADLATE) were drawn after that redraw, so nothing covered them: now the
+items a held sprite took its own depth over (its cells' -- cvr_cells -- and whatever was pending when it was held)
+are kept per frame, and after the replay those whose box meets a held flagged quad are drawn again (cvr_redraw,
+GREATER). sha256 fb69777524ae9f93..., 1,037,924 bytes. Bench only: `-DA4_SHLREDRAWAB` (on in red-marked frames, off
+in green), `-DA4_BBFLAT` (an additive sprite a solid magenta box), `-DA4_BBFLAT2` (its box magenta where it takes its
+own depth over a nearer item, cyan elsewhere), `-DA4_SHLAB` (C107's hold-back on and off in turn).
