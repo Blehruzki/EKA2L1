@@ -12892,6 +12892,9 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
 #ifdef A4_SHADVIS
     if (kind == KIND_SHAD) { kind = KIND_FLAT; tsaddr = 0x07E0u; }   /* bench (round 83): the shadow class solid green */
 #endif
+#ifdef A4_GLOWVIS
+    if (kind == KIND_ADD) { kind = KIND_FLAT; tsaddr = 0x07FFu; }    /* bench (round 89, r91m): the game's additive triangles cyan */
+#endif
 #ifdef A4_CLASSVIS
     /* bench (round 83): the stream's classes by colour -- 0x20000 green, 0x20002 blue, the near clip's (bit 27) red,
      * the shadows (0x20) yellow */
@@ -13936,6 +13939,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
     if (kind == KIND_ADDF) id |= (fade > 16u ? 16u : fade) << 20;
 #ifdef A4_BBFLAT
     if (kind == KIND_ADD) id = (KIND_FLAT << 28) | 0xF81Fu;   /* bench (round 89, r91l): an additive sprite a solid magenta box */
+#endif
+#ifdef A4_GLOWVIS
+    if (kind == KIND_ADDF) id = (KIND_FLAT << 28) | 0x07E0u;  /* bench (round 89, r91m): a fading sprite (mode 3) a green box */
 #endif
 #if defined(A4_BBFLAT2) && !defined(A4_BBFLAT)
 #error "A4_BBFLAT2 splits A4_BBFLAT's boxes"

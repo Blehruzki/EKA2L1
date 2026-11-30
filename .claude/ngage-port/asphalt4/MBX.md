@@ -16082,6 +16082,17 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   far lamp's flare on the middle of the body, C106's hold-back) is gone in r91m. What remains is the game's own sprite:
   its bucket pulled nearer than the lamp, so it sorts after most of its own car's faces. Hiding a flare whose lamp
   faces away would depart from stock -- the owner's call; offered, not done.
+- **That reading was wrong -- the owner: "It's clear that the original game is not drawing the headlights to show
+  through the car's body."** It was made from thumbnails (240 px wide), against the rule that a picture is not a
+  measurement. At full size (up91h/st_full.png, c108_full.png): **stock -- only faint blue-white edges beyond the
+  silhouette at a car's front corners, never on the body; the "white flare" on stock's black car is a beige-grey
+  smoke cloud. C108 -- a bright white flare on the yellow car's rear quarter, a blue glow over the black car's left
+  side: on the bodies.** The r91m fix covered only part of it. The boxed run's fix-on frames at full size
+  (up91h/t2_full.png): the mode-2 billboards (magenta) ARE cut by the black car's body, yet a blue glow stays on the
+  car's left side inside their area -- so the glow over the body is drawn by a path A4_BBFLAT never boxed: a fading
+  sprite (the blit's mode 3, KIND_ADDF) or the game's own additive triangles (flags 8, KIND_ADD in the lean path).
+  Bench A4_GLOWVIS: fading sprites a green box, additive triangles cyan (with A4_BBFLAT's magenta billboards);
+  gv108 (C108) 61ef55fd..., gv105 (C105) bbaa6eb1...; C108 fb697775 unchanged. Running hl112.sh.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
