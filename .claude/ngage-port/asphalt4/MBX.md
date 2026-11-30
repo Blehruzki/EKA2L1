@@ -16075,6 +16075,13 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   marks 0-4 in career Paris at night, lap 1/3, the Veyron; opponents ahead seen from behind with a white-blue flare
   at a front corner (marks 2, 3, 4: the silver car, a black car). Not yet compared with the stock game's own flares
   at the same view.
+- **Compared with the stock game (up91h/flare_stock_vs_108.png; hl_st, the untouched game on hl108's drive, against
+  hl_fix's fix-on frames = C108, and the owner's marks 2 and 3): the stock game draws an opponent's headlight flares
+  at both sides of the car seen from behind -- the silver car in 22, 25, 28 s, and on the black car a white flare
+  over its right rear (25, 28 s); C108 the same, at the same places; the owner's marks the same.** What r91l added (a
+  far lamp's flare on the middle of the body, C106's hold-back) is gone in r91m. What remains is the game's own sprite:
+  its bucket pulled nearer than the lamp, so it sorts after most of its own car's faces. Hiding a flare whose lamp
+  faces away would depart from stock -- the owner's call; offered, not done.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
