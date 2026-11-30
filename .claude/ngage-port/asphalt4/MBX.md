@@ -16037,6 +16037,25 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   the sprite's) writes no depth, and a pending car's redraw used to repaint itself over it at equal depth (GEQUAL),
   hiding it by that route; GREATER leaves it. r91k (C106) was reported "all good", which points at (B), but the
   owner was looking at the shadow then.
+- **hl108** (the Veyron in career Paris at night, 70 s, a shot a second, the MBX model; the boot fault only):
+  hl_cvr (abu: the redraw GREATER / GEQUAL in turn) and hl_shl (shab, A4_SHLAB: the hold-back on / off in turn) --
+  opponents' flares at their front corners in both halves of each; thumbnails too coarse to call. **hl109
+  references: hl_st (the untouched game, framestat 1,204) and hl_105 (C105, r91j, 1,683): the stock game shows the
+  flares too** -- big glows at the front corners of a car seen from behind, the part behind the body covered by it
+  (up91h/hl_st_cars.png, hl_105_cars.png). So a flare beside a car is stock; the fault is a flare over the body.
+- **Read (the code, rule 4)**: a sprite's cell over a GPU car whose nearest bucket is nearer than the sprite's
+  (cvr_cells: -2) is drawn at the sprite's own depth passing every test (CVR_FLAG: GL_ALWAYS, depth written) and the
+  car made pending, so the frame's cover redraw draws the car again over it, landing where the body is nearer -- the
+  body over a far lamp's glow. **C106's hold-back draws a sprite whose box meets the frame's shadow box (every
+  car's shadow: in practice any sprite near a car) AFTER that redraw and after the span shadow's car redraw: its
+  flagged cells over the car, GL_ALWAYS, land on the body and nothing comes after them.** Candidate (B), C107's
+  GREATER, touches only cells left untested (a car in the sprite's own bucket). **Fix, A4_SHLREDRAW**: the items a
+  held sprite's quads take their own depth over -- the cells' (cvr_cells, noted per sprite) and whatever is pending
+  when it is held (the cvr_hits route) -- kept per frame, and after the replay those whose box meets a held flagged
+  quad drawn again (cvr_redraw, GREATER: landing only over the depth the sprites wrote, farther than them). Bench:
+  A4_SHLREDRAWAB (on in red-marked frames, off in green), A4_BBFLAT (an additive sprite a solid magenta box, same
+  depth handling). c108a (C107 + A4_SHLREDRAW) fb697775..., 1,037,924 bytes; c108ab 650ba357...; c108abt
+  bb95b2f8...; C106 c057e075, C107 3ac7d084 unchanged. Running hl110.sh (c108abt, c108ab, hl108's drive).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
