@@ -16056,6 +16056,18 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   A4_SHLREDRAWAB (on in red-marked frames, off in green), A4_BBFLAT (an additive sprite a solid magenta box, same
   depth handling). c108a (C107 + A4_SHLREDRAW) fb697775..., 1,037,924 bytes; c108ab 650ba357...; c108abt
   bb95b2f8...; C106 c057e075, C107 3ac7d084 unchanged. Running hl110.sh (c108abt, c108ab, hl108's drive).
+- **hl110 / hl111** (hl108's drive; the boot fault only in each): with every additive sprite a solid box
+  (A4_BBFLAT; A4_BBFLAT2: magenta where the box takes its own depth over a nearer GPU item, cyan where untested), the
+  fix on in red-marked frames, off (= C107) in green (hl_t2, c108abt2 086b7a5b...), against C105 the same way (hl_105t,
+  c105t2 00eb052a...): **fix off (27, 28, 34) -- the magenta box of the black car's far lamp lies on top of its rear
+  and roof, the headlight through the body; fix on (29, 30, 32) -- the car's roof and rear in front of the box, as in
+  C105** (up91h/hl_t2_zoom.png, hl_105t_cars.png). The cyan boxes (no GPU item's bucket nearer than the sprite's: the
+  game paints those over everything too) appear in C105 as well. So the owner's headlights were C106's hold-back
+  (candidate A), and A4_SHLREDRAW restores C105's covering.
+- **C108 = C107 + -DA4_SHLREDRAW** (flags/C108.flags): c108b fb69777524ae9f93ba37dca62c3520009b1051d65356adad8156748efd9013e8,
+  1,037,924 bytes (= c108a). **bq108** (the boot fault only; the watch: no store): braking as C107 (bk_108_2m 1,384,
+  bk_108_12m 1,924; up91h/bk108.png). **bat108: at108 5,532 (bat107 5,516); m108 2,176 (2,154); pa108 3,502
+  (3,349); rv108 2,043 (2,036)** -- level; the boot fault only in each.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
