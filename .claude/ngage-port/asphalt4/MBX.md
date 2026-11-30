@@ -16128,6 +16128,15 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   the shadow's car redraw after the held sprites puts the glows' rectangles back in the shadow's way: not shippable.
   Next: hl115 (c109ct: the same A/B with every car a cover redraw draws solid magenta, A4_CVRTINT) -- a white star on
   a magenta body is a flare cell that wrote a nearer depth than the body itself.
+- **hl115 (c109ct; up91h/ct_32_33.png, ct32z.png at 3x NEAREST; the boot fault only)**: in the fix (red) frames 32
+  and 33 s the stars sit on magenta bodies, the 7th car's two corners and the car ahead -- added over the magenta
+  (pink-white), so drawn after the car's last redraw or on a nearer depth of their own: the after-replay car redraw
+  does not reach them. **bk109 at full size (up91h/bkz.png, 2x NEAREST; rows C108, c109b, C104, three brakes of the
+  350Z): c109b's rear has C104's darker blocks around both glows, C108's is clean -- confirmed.** The glows themselves
+  survive a car redraw after them in c109b (bright in row 2), so they wrote a depth nearer than the body: what c109b
+  lost is only the shadow's repair inside their quads.
+  Next: hl116 -- C108 with each additive sprite a flat box by its depth class (A4_BBFLAT3: blue flagged, yellow
+  tested at a cover, cyan untested), to name the class of the flares left on the bodies before choosing a fix.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

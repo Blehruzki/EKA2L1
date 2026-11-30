@@ -13288,6 +13288,12 @@ static void quad_push(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1
      * cyan where it is drawn untested */
     if (id == ((KIND_FLAT << 28) | 0xF81Fu)) id = (KIND_FLAT << 28) | 0x07FFu;
 #endif
+#ifdef A4_BBFLAT3
+    /* bench (round 89, r91m): A4_BBFLAT's box by its depth class -- blue its own depth over a nearer GPU item (CVR_FLAG),
+     * yellow tested at a cover's depth, cyan untested (window depth, no write) */
+    if ((id & ~CVR_FLAG) == ((KIND_FLAT << 28) | 0xF81Fu))
+        id = (id & CVR_FLAG) | (KIND_FLAT << 28) | ((id & CVR_FLAG) ? 0x001Fu : zw > 0 && zw < 32768 ? 0xFFE0u : 0x07FFu);
+#endif
 #ifdef A4_SHADLATE
     {   volatile struct shl *L = SHL;          /* round 89: a sprite over the frame's shadow, held back (shl_replay) */
         if (L->rec && L->magic == SHL_MAGIC && L->frame == s->frames) {
@@ -13988,6 +13994,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
 #endif
 #if defined(A4_BBFLAT2) && !defined(A4_BBFLAT)
 #error "A4_BBFLAT2 splits A4_BBFLAT's boxes"
+#endif
+#if defined(A4_BBFLAT3) && (!defined(A4_BBFLAT) || defined(A4_BBFLAT2))
+#error "A4_BBFLAT3 colours A4_BBFLAT's boxes by class, alone"
 #endif
     /* u at pixel x0 + k is u0 + k*du; v at row y0 + j is v0 - j*dv (the sprite runs
      * bottom-up). GL samples at pixel centres, so the quad's edges sit half a step out;
