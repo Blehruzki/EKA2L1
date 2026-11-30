@@ -16120,6 +16120,14 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   order. A4_CVRCARAB: green-marked frames as C108 (cars GREATER, the shadow's cars before the replay), red the fix.
   c109b (C108 + A4_CVRCARGEQ) 9c267a4c..., 1,037,980 bytes; c109bt 0e7d57d9..., c109bu 4327c342...; C108 unchanged.
   Running hl114.sh: the A/B tinted and untinted, then braking on c109b (the 350Z, the Z1000).
+- **hl114 (the boot fault only in each; up91h/hl_bt_full.png, hl_bu_full.png, bu32.png, bk109.png)**: boxed, the fix
+  frames show the cars' bodies in front of the boxes (22, 23, 30 s), the C108 frames the boxes over them (26, 29 s);
+  untinted, most fix-frame flares sit at the noses -- **but fix frames 32 / 33 s still show star flares over the
+  silver car's roof and rear (bu32.png, at 3x), so it is not whole; and braking on c109b brings back dark translucent
+  rectangles across the 350Z's rear (bk109.png row 2; C108's row 1 clean) -- round 104's brake-glow blocks.** Moving
+  the shadow's car redraw after the held sprites puts the glows' rectangles back in the shadow's way: not shippable.
+  Next: hl115 (c109ct: the same A/B with every car a cover redraw draws solid magenta, A4_CVRTINT) -- a white star on
+  a magenta body is a flare cell that wrote a nearer depth than the body itself.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
