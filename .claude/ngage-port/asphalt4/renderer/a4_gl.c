@@ -13237,6 +13237,11 @@ static void quad_push(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1
      * with one tests it -- positions (x zw, y zw, -min(ZK, zw), zw): depth ZK/zw, no divide,
      * the same w at all four corners so the texture stays affine -- and one without sits at
      * window depth 1, passing every test as it was drawn untested before. */
+#ifdef A4_BBFLAT2
+    /* bench (round 89, r91l): A4_BBFLAT's box magenta where it takes its own depth over a nearer GPU item (CVR_FLAG),
+     * cyan where it is drawn untested */
+    if (id == ((KIND_FLAT << 28) | 0xF81Fu)) id = (KIND_FLAT << 28) | 0x07FFu;
+#endif
 #ifdef A4_SHADLATE
     {   volatile struct shl *L = SHL;          /* round 89: a sprite over the frame's shadow, held back (shl_replay) */
         if (L->rec && L->magic == SHL_MAGIC && L->frame == s->frames) {
@@ -13931,6 +13936,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
     if (kind == KIND_ADDF) id |= (fade > 16u ? 16u : fade) << 20;
 #ifdef A4_BBFLAT
     if (kind == KIND_ADD) id = (KIND_FLAT << 28) | 0xF81Fu;   /* bench (round 89, r91l): an additive sprite a solid magenta box */
+#endif
+#if defined(A4_BBFLAT2) && !defined(A4_BBFLAT)
+#error "A4_BBFLAT2 splits A4_BBFLAT's boxes"
 #endif
     /* u at pixel x0 + k is u0 + k*du; v at row y0 + j is v0 - j*dv (the sprite runs
      * bottom-up). GL samples at pixel centres, so the quad's edges sit half a step out;
