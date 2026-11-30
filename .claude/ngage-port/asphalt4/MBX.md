@@ -16137,6 +16137,22 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   lost is only the shadow's repair inside their quads.
   Next: hl116 -- C108 with each additive sprite a flat box by its depth class (A4_BBFLAT3: blue flagged, yellow
   tested at a cover, cyan untested), to name the class of the flares left on the bodies before choosing a fix.
+- **hl116 (c108f3 = C108 + A4_BBFLAT + A4_BBFLAT3; up91h/f3_30_31.png, f3_34_35.png; the boot fault only)**: most
+  additive sprites' quads are blue (flagged: their own depth, written); a few cyan (untested) boxes sit over the silver
+  opponents beside the player (30, 34, 35 s); yellow (tested) almost none. A picture of boxes, not yet a count.
+- **hl117 (c108fc = C108 + A4_FLARECEN, a census of every additive sprite whose box meets a GPU car's; CRK1 [40..51],
+  py/flcn.py; the boot fault only): all 4,736 carry flag bit 13 only -- none 0x10000 or 0x20000.** **So the "pulled 16
+  nearer for flag 0x10000" in the hl112 entry and in A4_CVRCARGEQ's comment was wrong**: these flares are nudged 4
+  buckets nearer (bit 13: -0x20 of distance). 986 have an untested cell; of those, the sprite's own bucket lies within
+  the met car's range in 903 (in front of its nearest in 22, beyond its farthest in 61), and the car's nearest bucket
+  is on average 9.4 nearer than the nudged one -- so cells over that car's box are flagged by cvr_cells, and the
+  untested cells are those outside it. The open question is which held quads over a body are not drawn under it.
+  **Read (the code, rule 4)**: a cell no GPU item's box flags (-1) is still flagged through cvr_hits when it lies on
+  a pending item or one of the span shadow's cars (shs_hits) -- but A4_SHLREDRAW's set takes only the cells' items and
+  the pending ones (hcb = scb | cb), never the shadow's cars; in C108 those were drawn before the replay. Next: hl118
+  (c108f2 = C108 + A4_FLARECEN2): at the replay, each held additive quad against each car its box meets, by class, by
+  its own depth before / behind the car's nearest point, and by whether that car is in A4_SHLREDRAW's set or the
+  shadow's (CRK1 [40..47]).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

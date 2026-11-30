@@ -761,6 +761,17 @@ struct shl { uint32_t magic, frame, n, rec, ovf; int32_t q[SHL_N][8];    /* x0|y
 #define SHL_HCLR(L) do { } while (0)
 #endif
 #define SHL_MAGIC 0x314C4853u          /* 'SHL1' */
+#ifdef A4_FLARECEN2
+/* bench (round 89, r91m): [0] the distance of the sprite being pushed (a4_gl_bb), [2 + k] held quad k's; the census's
+ * counters at FLC2W (flarecen2) */
+#define FLC2D ((volatile int32_t *)0x005C8100u)
+#define FLC2W ((volatile int32_t *)0x005C8A00u)
+_Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C8100u && 0x005C8100u + 4u * (SHL_N + 2u) <= 0x005C8A00u,
+               "the census's distances after the held-back list, before its counters");
+#if defined(A4_SHADLATECHK) || defined(A4_FLARECEN) || !defined(A4_SHLREDRAW) || !defined(A4_SHADSPAN) || !defined(A4_LINEFILL)
+#error "A4_FLARECEN2 uses SHLK's words and CRK1 [40..47], and counts against A4_SHLREDRAW's set and the span shadow's cars"
+#endif
+#endif
 static void quad_push(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1,
                       int32_t S0, int32_t T0, int32_t S1, int32_t T1, uint32_t id, int32_t zw);
 _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C9000u, "the held-back sprites within A4_SCRATCH_SIZE 0x1C8000");
@@ -10910,6 +10921,40 @@ static void shs_cars(volatile struct glr *s)
     h->scars = 0;
 }
 #endif
+#ifdef A4_FLARECEN2
+/* bench (round 89, r91m: the flares left on the bodies). Each held additive quad (KIND_ADD; KIND_FLAT under A4_BBFLAT)
+ * against each GPU car whose box meets it: its own sprite's bucket (distance >> 3, no nudge) nearer than the car's
+ * nearest -- FLC2W counter 12 + class -- or not (behind the car's nearest point): counter class * 4 + 2 if the car is
+ * in A4_SHLREDRAW's set (drawn again after the held quads, where they wrote a farther depth) + 1 if among the span
+ * shadow's cars (drawn again before them in C108, after them in A4_CVRCARGEQ). Class 0 flagged (its own depth,
+ * written), 1 tested at a cover's depth, 2 untested. 16-bit counters, two a word; CRK1 [40..47] at the flush's end. */
+static void flarecen2(volatile struct glr *s, uint32_t n)
+{
+    const volatile struct shl *L = SHL;
+    const volatile struct gcstate *c = GCAR;
+    const struct shb *h = SHB;
+    if (c->magic != GCAR_MAGIC || c->frame != s->frames) return;
+    const uint32_t scars = h->magic == SHB_MAGIC && h->frame == s->frames ? h->scars : 0u;
+    volatile int32_t *W = FLC2W;
+    if (W[15] != 0x32434C46) { for (uint32_t j = 0; j < 15u; j++) W[j] = 0; W[15] = 0x32434C46; }   /* 'FLC2' */
+    for (uint32_t k = 0; k < n; k++) {
+        const volatile int32_t *q = L->q[k];
+        const uint32_t id = (uint32_t)q[6], kind = id >> 28;
+        if (kind != KIND_ADD && kind != KIND_FLAT) continue;
+        const uint32_t cls = (id & CVR_FLAG) ? 0u : q[7] > 0 && q[7] < 32768 ? 1u : 2u;
+        const int32_t own = FLC2D[2 + k] >> 3;
+        const int32_t x0 = (int16_t)(q[0] & 0xFFFF), y0 = (int16_t)((uint32_t)q[0] >> 16);
+        const int32_t x1 = (int16_t)(q[1] & 0xFFFF) - 1, y1 = (int16_t)((uint32_t)q[1] >> 16) - 1;
+        for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
+            const volatile struct gcitem *it = &c->it[i];
+            if (it->box[0] > it->box[2] || it->box[2] < x0 || it->box[0] > x1 || it->box[3] < y0 || it->box[1] > y1) continue;
+            const uint32_t j = own < (int32_t)it->qn ? 12u + cls
+                             : cls * 4u + ((L->hcb >> i) & 1u ? 2u : 0u) + ((scars >> i) & 1u);
+            W[j >> 1] += (j & 1u) ? 0x10000 : 1;
+        }
+    }
+}
+#endif
 /* the held-back sprites, after the shadow and the cars drawn over it: their quads pushed in their order, then drawn */
 static void shl_replay(volatile struct glr *s)
 {
@@ -10930,6 +10975,9 @@ static void shl_replay(volatile struct glr *s)
         uint32_t t0 = a4_ntick(); batch_draw(s->bfill); A4_PERF[PF_DRAW] += a4_ntick() - t0;
         s->bfill = 0;
     }
+#ifdef A4_FLARECEN2
+    flarecen2(s, n);
+#endif
 #ifdef A4_SHLREDRAW
     /* Round 89 (phone round r91l: opponents' headlights "show through the cars"). A sprite's quad over a nearer GPU
      * car or object takes its own depth, passing every test (CVR_FLAG), and the item is drawn again after it (the
@@ -13270,6 +13318,41 @@ int a4_gl_draw_prim(uint32_t *gctx, uint32_t *desc, uint32_t flags)
     return r;
 }
 
+#ifdef A4_FLARECEN
+/* bench (round 89, r91m: which flares end up on a car's body). Each additive sprite (the blit's mode 2) whose box meets a
+ * GPU car's, against the met car of the nearest bucket: FLCN[0..7] 16 counters, two a word -- the flags' bits 13, 16,
+ * 17 (index 1, 2, 4), +8 if a cell of it was drawn untested; FLCN[8] lo / hi, [9] lo: of the untested ones, the sprite's
+ * own bucket (its distance >> 3, no nudge) nearer than the car's nearest, within its range, beyond its farthest;
+ * [10] the sum of qn - sb (the nudged bucket) and [11] of own - qn over them, signed. Copied to CRK1 [40..51] at the
+ * flush's end (the shadow's census words there overwritten: a bench of its own). */
+#define FLCN ((volatile int32_t *)0x005C8100u)
+#define FLCN_MAGIC 0x4E434C46
+static void flarecen(volatile struct glr *s, uint32_t fl, int32_t bbzd, int32_t x0, int32_t y0, int32_t x1, int32_t y1, int unt)
+{
+    const volatile struct gcstate *c = GCAR;
+    if (c->magic != GCAR_MAGIC || c->frame != s->frames) return;
+    int32_t qn = 0x7FFFFFFF, qf = 0;
+    for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
+        const volatile struct gcitem *it = &c->it[i];
+        if (it->box[0] > it->box[2] || it->box[2] < x0 || it->box[0] > x1 || it->box[3] < y0 || it->box[1] > y1) continue;
+        if ((int32_t)it->qn < qn) { qn = (int32_t)it->qn; qf = (int32_t)it->qf; }
+    }
+    if (qn == 0x7FFFFFFF) return;
+    volatile int32_t *W = FLCN;
+    if (W[15] != FLCN_MAGIC) { for (uint32_t j = 0; j < 15u; j++) W[j] = 0; W[15] = FLCN_MAGIC; }
+    const uint32_t k = ((fl >> 13) & 1u) | ((fl >> 15) & 2u) | ((fl >> 15) & 4u) | (unt ? 8u : 0u);
+    W[k >> 1] += (k & 1u) ? 0x10000 : 1;
+    if (unt) {
+        int32_t sb = (bbzd - ((fl >> 13) & 1u ? 0x20 : 0)) >> 3;
+        if (fl & 0x10000u) sb -= 16;
+        if (fl & 0x20000u) sb += 16;
+        const int32_t rb = bbzd >> 3;
+        const uint32_t pos = rb < qn ? 0u : rb <= qf ? 1u : 2u;
+        W[8 + (pos >> 1)] += (pos & 1u) ? 0x10000 : 1;
+        W[10] += qn - sb; W[11] += rb - qn;
+    }
+}
+#endif
 /* A screen rectangle [x0,x1) x [y0,y1) into the frame's batch as two triangles, after
  * whatever came before it -- the 2D things the game draws into its surface (billboards,
  * fills) keep their place among the triangles. (S0,T0) at (x0,y0) to (S1,T1) at (x1,y1),
@@ -13300,6 +13383,9 @@ static void quad_push(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1
             if (L->n < SHL_N) {
 #ifdef A4_SHADLATECHK
                 SHLK[2 + L->n] = SHLK[0];
+#endif
+#ifdef A4_FLARECEN2
+                FLC2D[2 + L->n] = FLC2D[0];
 #endif
                 volatile int32_t *q = L->q[L->n++];
                 q[0] = (int32_t)(((uint32_t)x0 & 0xFFFFu) | ((uint32_t)y0 << 16));
@@ -13863,11 +13949,17 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
     int32_t bbc_x[BBC_N + 1u], bbc_y[BBC_N + 1u], bbc_d[BBC_N * BBC_N];
     int bbcell = 0;                                 /* round 74: drawn cell by cell (mesh_bb_cells) */
 #endif
+#ifdef A4_FLARECEN
+    uint32_t fcn_fl = 0xFFFFFFFFu; int fcn_unt = 0;   /* bench: the sprite's flags (none read yet); a cell untested */
+#endif
 #if defined(A4_MESH)
     {   extern const int32_t a4_bbret;
         if (f[0x8c / 4] == (uint32_t)(uintptr_t)&a4_bbret + (uint32_t)a4_bbret) {
             const int32_t *b1 = (const int32_t *)f[0x70 / 4];   /* bb + 0x10 */
             bbzd = b1[2];
+#ifdef A4_FLARECEN
+            fcn_fl = (uint32_t)b1[-3];
+#endif
             if (bbzd < MESH_NEAR + 16 * 8) MESH->nearf = s->frames + 1u;   /* a near sprite (its bucket may
                                                      * be up to 16 farther, flag 0x20000): the near cut on */
 #ifndef MESH_NOBBZ                                  /* MESH_NOBBZ: bench, round 26's sprites (no depth) */
@@ -13995,6 +14087,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
 #if defined(A4_BBFLAT2) && !defined(A4_BBFLAT)
 #error "A4_BBFLAT2 splits A4_BBFLAT's boxes"
 #endif
+#if defined(A4_FLARECEN) && (defined(A4_SHADLATECHK) || !defined(A4_GPUCAR) || !defined(A4_BBCELL) || !defined(A4_LINEFILL))
+#error "A4_FLARECEN uses SHLK's words and CRK1 [40..51], and the cells and cars"
+#endif
 #if defined(A4_BBFLAT3) && (!defined(A4_BBFLAT) || defined(A4_BBFLAT2))
 #error "A4_BBFLAT3 colours A4_BBFLAT's boxes by class, alone"
 #endif
@@ -14011,6 +14106,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
     int32_t T0 = hl <= 8 ? tt * (1 << (8 - hl)) : tt >> (hl - 8), T1 = hl <= 8 ? tb * (1 << (8 - hl)) : tb >> (hl - 8);
 #ifdef A4_SHADLATECHK
     SHLK[0] = bbzd;                                 /* bench: the distance of the sprite whose quads may be held */
+#endif
+#ifdef A4_FLARECEN2
+    FLC2D[0] = bbzd;
 #endif
 #ifdef A4_SHADLATE
     const int shl_late = shl_wants(s, x0, y0, x1 - 1, y1 - 1);   /* round 89: drawn after the shadow (shl_replay) */
@@ -14069,6 +14167,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
 #endif
                     {
                     const int32_t z = d < 0 ? 0 : ((d + 1) * 8 < bbzd ? (d + 1) * 8 : bbzd);
+#ifdef A4_FLARECEN
+                    if (d < 0) fcn_unt = 1;
+#endif
                     quad_push(s, xa, ya, xb, yb, Sa, Ta, Sb, Tb, id, z);
                     }
                 }
@@ -14084,6 +14185,9 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
     } else
 #endif
     quad_push(s, x0, y0, x1, y1, S0, T0, S1, T1, id, bbz);
+#ifdef A4_FLARECEN
+    if (mode == 2u && fcn_fl != 0xFFFFFFFFu && MESH_ON()) flarecen(s, fcn_fl, bbzd, x0, y0, x1 - 1, y1 - 1, bbcell ? fcn_unt : !bbz);
+#endif
 #ifdef A4_SHADLATE
     SHL->rec = 0;
 #endif
@@ -15679,6 +15783,12 @@ void a4_gl_flush(void)
 #ifdef A4_CVRCARGEQ
     shs_cars(s);                                    /* round 89 (r91m): the shadow's cars, over the held sprites too */
 #endif
+#endif
+#ifdef A4_FLARECEN
+    if (FLCN[15] == FLCN_MAGIC) { volatile uint32_t *C = crk_get(); for (uint32_t j = 0; j < 12u; j++) C[40u + j] = (uint32_t)FLCN[j]; }
+#endif
+#ifdef A4_FLARECEN2
+    if (FLC2W[15] == 0x32434C46) { volatile uint32_t *C = crk_get(); for (uint32_t j = 0; j < 8u; j++) C[40u + j] = (uint32_t)FLC2W[j]; }
 #endif
 #ifdef A4_CARLATE
     gcar_flush(s, (uint32_t *)(uintptr_t)MESH->gctx);  /* bench (round 84, Dubai): the cars again, just before the read */
