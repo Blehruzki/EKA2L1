@@ -16026,6 +16026,17 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
 - **r91l sent** (the owner: "yes"): a4_r91l_cand.exe = c107b, unbaked, 3ac7d084ba4281e1913d1921a2755ddf63adf4f99c7ed70367af4919240f62d3,
   1,036,804 bytes. Asked of the phone: the rail at THE BANKS with the Kawasaki and a car. Rule 2: not a repeat of r91k
   (C106: the cover redraw GEQUAL). Awaiting the phone round.
+- **Phone round r91l (C107) -- the owner: the rail "fixed. But now the headlights show through the cars and also they
+  look weirdly-placed depending on where the car is in relation to the camera."** 12 captures (ph91l, decoded): marks
+  0-3 in career Paris at night, lap 1/3, the Bugatti Veyron; opponents ahead driving away from the camera (the yellow
+  Ferrari, a white car, a black car) with a white-blue headlight flare on their sides / over their bodies (marks 1-3).
+  The flares are sprites (the game's billboard blit, additive). Two candidates, both from the last two builds, to be
+  measured, not guessed: (A) C106's hold-back (A4_SHADLATE) -- a flare whose box meets the frame's shadow box (every
+  car's shadow) is drawn after the cover redraw, so a nearer car redrawn over it no longer lands on it; (B) C107's
+  GREATER -- an UNTESTED flare (no cell of it given the car's depth: the car's nearest bucket not strictly nearer than
+  the sprite's) writes no depth, and a pending car's redraw used to repaint itself over it at equal depth (GEQUAL),
+  hiding it by that route; GREATER leaves it. r91k (C106) was reported "all good", which points at (B), but the
+  owner was looking at the shadow then.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
