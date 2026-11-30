@@ -16023,6 +16023,9 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   the wall across the board; GREATER frames 110, 111 -- the board whole** (up91h/sab_350z.png): the same fault with
   a car, gone the same way. **bat107 on c107b (C107, 3ac7d084..., 1,036,804 bytes): at107 5,516 (bat106 5,574);
   m107 2,154 (2,183); pa107 3,349 (3,394); rv107 2,036 (1,977)** -- level; the boot fault only in each.
+- **r91l sent** (the owner: "yes"): a4_r91l_cand.exe = c107b, unbaked, 3ac7d084ba4281e1913d1921a2755ddf63adf4f99c7ed70367af4919240f62d3,
+  1,036,804 bytes. Asked of the phone: the rail at THE BANKS with the Kawasaki and a car. Rule 2: not a repeat of r91k
+  (C106: the cover redraw GEQUAL). Awaiting the phone round.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
