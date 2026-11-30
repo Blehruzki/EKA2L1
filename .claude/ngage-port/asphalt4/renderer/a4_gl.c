@@ -10176,6 +10176,9 @@ static void cvr_redraw(volatile struct glr *s)
 #if defined(A4_CVRAB) && !defined(A4_CVRGREATER)
 #error "A4_CVRAB alternates A4_CVRGREATER's test"
 #endif
+#if defined(A4_SHLAB) && (!defined(A4_SHADLATE) || defined(A4_CVRAB))
+#error "A4_SHLAB alternates A4_SHADLATE's hold-back, alone"
+#endif
 /* the batch so far, then the redraw: before an element the redraw must not cover */
 static void cvr_flush(volatile struct glr *s)
 {
@@ -10633,6 +10636,9 @@ static void shs_exclude(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 static int shl_wants(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     const struct shb *h = SHB;
+#ifdef A4_SHLAB
+    if ((s->frames >> 6) & 1u) return 0;            /* bench (round 89, r91l): no sprite held back, every other 64 frames */
+#endif
 #ifdef A4_SHADLATECHKALL
     /* bench mutant of A4_SHADLATECHK: every sprite held back, so later faces over held quads exist for it to find */
     (void)h; (void)x0; (void)y0; (void)x1; (void)y1;
@@ -15534,8 +15540,9 @@ void a4_gl_flush(void)
     gcar_flush(s, (uint32_t *)(uintptr_t)MESH->gctx);  /* bench (round 84, Dubai): the cars again, just before the read */
 #endif
 #endif
-#ifdef A4_CVRAB
-    {   /* bench: which test this frame's cover redraw took, over everything -- left edge, green GREATER, red GEQUAL */
+#if defined(A4_CVRAB) || defined(A4_SHLAB)
+    {   /* bench: which test this frame's cover redraw took, over everything -- left edge, green GREATER, red GEQUAL
+         * (A4_SHLAB: green the sprites over the shadow drawn in place, red held back as C106 does) */
         quad_push(s, 0, 150, 6, 170, 0, 0, 0, 0, (KIND_FLAT << 28) | (((s->frames >> 6) & 1u) ? 0x07E0u : 0xF800u), 0);
         batch_draw(s->bfill); s->bfill = 0; }
 #endif
