@@ -16068,6 +16068,9 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   1,037,924 bytes (= c108a). **bq108** (the boot fault only; the watch: no store): braking as C107 (bk_108_2m 1,384,
   bk_108_12m 1,924; up91h/bk108.png). **bat108: at108 5,532 (bat107 5,516); m108 2,176 (2,154); pa108 3,502
   (3,349); rv108 2,043 (2,036)** -- level; the boot fault only in each.
+- **r91m sent** (the owner: "yes"): a4_r91m_cand.exe = c108b, unbaked, fb69777524ae9f93ba37dca62c3520009b1051d65356adad8156748efd9013e8,
+  1,037,924 bytes. Asked of the phone: opponents' headlights at night from behind and beside; the shadow, braking and
+  the rail as before. Rule 2: not a repeat of r91l (C107: the held sprites drawn after the cover redraw). Awaiting.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
