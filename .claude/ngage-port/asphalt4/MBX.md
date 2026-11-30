@@ -16015,6 +16015,14 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   rear, cleared by the redraw at equal depth) no longer arises: since C104 the shadow is the span shadow, drawn
   after the redraw, its cars drawn again over it (shad_tris 0 but one bring-up render). Running bq107.sh: braking
   (350Z, Z1000), the 350Z standing at the rail on abu, then bat107.
+- **bq107** (the boot fault only in every run; the watch: the context followed to 0x2000454, no store to the watched
+  word): **braking on C107 as on C106** -- bk_107_2m (the 350Z, framestat 1,361) the rear clean, the glows on the
+  lamps; bk_107_12m (the Z1000, 1,903) the tail glow red, the shadow beside the bike one shade (up91h/bk107.png, rows
+  C106 / C107 / C106 / C107): the redraw before a sprite (BBREDRAWFIRST) and the span shadow's cars unchanged in
+  effect. **sab_350 (abu, the 350Z standing at the chevron board, 2,188): GEQUAL frames 108 and 109 -- dark bands of
+  the wall across the board; GREATER frames 110, 111 -- the board whole** (up91h/sab_350z.png): the same fault with
+  a car, gone the same way. **bat107 on c107b (C107, 3ac7d084..., 1,036,804 bytes): at107 5,516 (bat106 5,574);
+  m107 2,154 (2,183); pa107 3,349 (3,394); rv107 2,036 (1,977)** -- level; the boot fault only in each.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
