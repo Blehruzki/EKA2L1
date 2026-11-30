@@ -16093,6 +16093,21 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   sprite (the blit's mode 3, KIND_ADDF) or the game's own additive triangles (flags 8, KIND_ADD in the lean path).
   Bench A4_GLOWVIS: fading sprites a green box, additive triangles cyan (with A4_BBFLAT's magenta billboards);
   gv108 (C108) 61ef55fd..., gv105 (C105) bbaa6eb1...; C108 fb697775 unchanged. Running hl112.sh.
+- **hl112 (the boot fault only in each; up91h/hl_gv108_full.png, hl_gv105_full.png, full size): no fading sprite
+  (green) near the cars; the cyan is the speed streaks round the player's own car, unrelated. The flares are the
+  mode-2 billboards after all: C105 -- the magenta boxes over cars have the body cut into them (25, 27 s: the car's
+  blue-black body in front of part of the box); C108 -- boxes over the yellow car's roof and rear, the silver car's
+  front-left, no cut.** What the boxed A/B (BBFLAT2) had shown fixed were the flagged cells; these are the cells the
+  sprite rule leaves untested over a car (the car's nearest bucket not strictly nearer than the sprite's, which the
+  game pulls 16 nearer for flag 0x10000) -- drawn without depth over the body, and through r91k put back under it by
+  the car's cover redraw at its own depth (GEQUAL), the car pending through any sprite's cell. **C107's GREATER,
+  meant for the rail's wall (an object), stopped that for cars as well: the second half of r91l's headlights.**
+  **Fix, A4_CVRCARGEQ**: in every cover redraw the cars keep GEQUAL, the objects GREATER; the frame's pending cars
+  are noted (fcb), and after the held sprites the cars under their cells or pending this frame whose box meets any
+  held quad are drawn again (GEQUAL) -- an untested held cell over a car lies under its body as in a sprite drawn in
+  place. Bench A4_CVRCARAB: the cars' test GEQUAL (red mark) / GREATER (green) in turn, the span shadow's cars always
+  GEQUAL. c109a (C108 + A4_CVRCARGEQ) 7fbe8340..., 1,038,104 bytes (reproduced); c109abt (A/B, BBFLAT) 3e4f36d7...,
+  c109ab b69f9a25...; C108 fb697775 unchanged. Running hl113.sh.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

@@ -751,6 +751,9 @@ static void cvr_flush(volatile struct glr *s);
 struct shl { uint32_t magic, frame, n, rec, ovf; int32_t q[SHL_N][8];    /* x0|y0<<16, x1|y1<<16, S0, T0, S1, T1, id, zw */
 #ifdef A4_SHLREDRAW
              uint32_t sob[6], scb, hob[6], hcb;   /* the GPU objects / cars this sprite's cells met; those of the held ones */
+#ifdef A4_CVRCARGEQ
+             uint32_t fcb, fcbf;                  /* the cars made pending this frame (any redraw), and that frame */
+#endif
 #endif
 };
 #define SHL ((volatile struct shl *)A4_GL_SHL)
@@ -771,7 +774,9 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C9000u, "the held-back spr
 #endif
 #endif
 #if (defined(A4_SHLREDRAW) && (!defined(A4_SHADLATE) || !defined(A4_COVREDRAW) || !defined(A4_BBCELL))) \
-    || (defined(A4_SHLREDRAWAB) && !defined(A4_SHLREDRAW))
+    || (defined(A4_SHLREDRAWAB) && !defined(A4_SHLREDRAW)) \
+    || (defined(A4_CVRCARGEQ) && (!defined(A4_CVRGREATER) || !defined(A4_SHLREDRAW) || defined(A4_CVRAB))) \
+    || (defined(A4_CVRCARAB) && !defined(A4_CVRCARGEQ))
 #error "A4_SHLREDRAW: the held-back sprites' (A4_SHADLATE) covering items drawn again after them (A4_COVREDRAW, A4_BBCELL)"
 #endif
 #ifdef A4_SHADLATECHK
@@ -10119,6 +10124,23 @@ static void cvr_redraw(volatile struct glr *s)
         gl_enable(GL_TEXTURE_2D); gl_color4x(FX, FX, FX, FX);
 #endif
     }
+#if defined(A4_CVRGREATER) && defined(A4_CVRCARGEQ)
+    /* Round 89 (phone round r91m: the opponents' headlights "still show"). A far lamp's glow cell the sprite rule leaves
+     * untested -- the car's nearest bucket not strictly nearer than the sprite's, which the game pulls 16 nearer -- is
+     * drawn over the car without writing depth; the car's redraw (pending through any sprite's cell) put the body back
+     * over it at its own depth, as through r91k. C107's GREATER (for the objects: the rail) stopped that for the cars
+     * too. The cars keep GEQUAL; the objects keep GREATER. */
+#ifdef A4_CVRCARAB
+    gl_depthfunc(zfunc != GL_GEQUAL && ((s->frames >> 6) & 1u) ? GL_GREATER : GL_GEQUAL);   /* bench: red GEQUAL, green GREATER
+                                                                               * (the span shadow's cars always GEQUAL) */
+#else
+    gl_depthfunc(GL_GEQUAL);
+#endif
+#ifdef A4_SHLREDRAW
+    if (SHL->fcbf != s->frames) { SHL->fcbf = s->frames; SHL->fcb = 0; }
+    SHL->fcb |= v->cb;                                  /* the frame's cars made pending, for the held sprites' redraw */
+#endif
+#endif
     if (c->magic == GCAR_MAGIC && c->frame == s->frames)            /* the cars: a modelview each */
         for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
             if (!(v->cb & (1u << i))) continue;
@@ -10922,6 +10944,9 @@ static void shl_replay(volatile struct glr *s)
                         if (it->box[2] < x0 || it->box[0] > x1 || it->box[3] < y0 || it->box[1] > y1) continue;
                         v->ob[i >> 5] |= 1u << (i & 31u); any = 1;
                     }
+#ifdef A4_CVRCARGEQ
+                if (0)
+#endif
                 if (c->magic == GCAR_MAGIC && c->frame == s->frames)
                     for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
                         if (!(L->hcb & (1u << i))) continue;
@@ -10930,6 +10955,24 @@ static void shl_replay(volatile struct glr *s)
                         v->cb |= 1u << i; any = 1;
                     }
             }
+#ifdef A4_CVRCARGEQ
+            /* the cars: those under the held sprites' cells or made pending this frame, whose box meets any held quad --
+             * an untested cell of one over a car the frame redrew lay under the body in a sprite drawn in place */
+            if (c->magic == GCAR_MAGIC && c->frame == s->frames) {
+                const uint32_t cand = L->hcb | (L->fcbf == s->frames ? L->fcb : 0u);
+                for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++) {
+                    if (!(cand & (1u << i))) continue;
+                    const volatile struct gcitem *it = &c->it[i];
+                    for (uint32_t k = 0; k < n; k++) {
+                        const volatile int32_t *q = L->q[k];
+                        const int32_t x0 = (int16_t)(q[0] & 0xFFFF), y0 = (int16_t)((uint32_t)q[0] >> 16);
+                        const int32_t x1 = (int16_t)(q[1] & 0xFFFF) - 1, y1 = (int16_t)((uint32_t)q[1] >> 16) - 1;
+                        if (it->box[2] < x0 || it->box[0] > x1 || it->box[3] < y0 || it->box[1] > y1) continue;
+                        v->cb |= 1u << i; any = 1; break;
+                    }
+                }
+            }
+#endif
             if (any) { v->pend = 1; cvr_redraw(s); }
         }
         SHL_HCLR(L);
@@ -15629,7 +15672,7 @@ void a4_gl_flush(void)
     gcar_flush(s, (uint32_t *)(uintptr_t)MESH->gctx);  /* bench (round 84, Dubai): the cars again, just before the read */
 #endif
 #endif
-#if defined(A4_CVRAB) || defined(A4_SHLAB) || defined(A4_SHLREDRAWAB)
+#if defined(A4_CVRAB) || defined(A4_SHLAB) || defined(A4_SHLREDRAWAB) || defined(A4_CVRCARAB)
     {   /* bench: which test this frame's cover redraw took, over everything -- left edge, green GREATER, red GEQUAL
          * (A4_SHLAB: green the sprites over the shadow drawn in place, red held back as C106 does) */
         quad_push(s, 0, 150, 6, 170, 0, 0, 0, 0, (KIND_FLAT << 28) | (((s->frames >> 6) & 1u) ? 0x07E0u : 0xF800u), 0);
