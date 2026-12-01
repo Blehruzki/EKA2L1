@@ -16326,6 +16326,10 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   (5) The garage runs none of this (r91o's own garage capture: no cover redraw); measured the same in all four builds.
   **Candidate r91p: a4_r91p_cand.exe = c112, unbaked, fb706bcb22ad613b67c3cd05cad37b69423e19657ebd2fabceaf38a44fc04b0b, 1,037,796 bytes.** Rule 2: not a repeat of r91o (C110:
   the flush kept, the items marked again after it). Not sent; asking the owner.
+- **r91p sent** (the owner: "send it"): a4_r91p_cand.exe = c112, unbaked,
+  fb706bcb22ad613b67c3cd05cad37b69423e19657ebd2fabceaf38a44fc04b0b, 1,037,796 bytes. Asked of the phone: the frame
+  rate with a slower car against r91o; the headlights at night; braking; the shadow and the Paris rail; the garage
+  with a capture there. Awaiting.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
