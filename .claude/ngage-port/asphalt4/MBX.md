@@ -16248,6 +16248,13 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   is unchecked: the faces the game hands its car draw are face objects with a flags word (vtable at +0, flags at +4,
   as a TFace). Next: hl124 -- C110 + A4_FLARECEN4 counting those faces' flags (0x10000, 0x20000, 0x2000, a TFace's
   vtable), CRK1 [50..54].
+- **hl124 (c110f4b, hl120's drive; the boot fault only): behind by the game's order 31,897 flagged, 0 left; within
+  the nudge 5,629 flagged, 3,388 left, untested 1,278. The faces the game handed its car draw: 4,095,357, every one
+  with a TFace's vtable, none with 0x10000, 0x20000 or 0x2000** -- a car's faces sort at their own deepest corner, no
+  nudge; a flare within its 4-bucket nudge of the car's nearest is painted by the game over every face of the car
+  (a tie in its own bucket aside), as C110 leaves it. (Of the nudge band's flagged quads 2,241 are covered anyway by a
+  redraw of the car for other reasons -- per pixel, a little more hidden than the game shows.) Next: the same census
+  over the six maps (hl125).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
