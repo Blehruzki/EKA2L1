@@ -811,6 +811,8 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C9000u, "the held-back spr
     || (defined(A4_SHLREDRAWSAB) && (!defined(A4_SHLREDRAWS) || defined(A4_SHLREDRAWAB))) \
     || (defined(A4_BBREMARK) && (!defined(A4_BBREDRAWFIRST) || !defined(A4_SHLREDRAW))) \
     || (defined(A4_BBOWED) && (!defined(A4_BBREDRAWFIRST) || !defined(A4_SHLREDRAW) || defined(A4_BBREMARK))) \
+    || (defined(A4_BBLATE) && (!defined(A4_BBREDRAWFIRST) || !defined(A4_CVRGREATER) || !defined(A4_SHADSPAN) || !defined(A4_SHADLATE) \
+        || defined(A4_BBREMARK) || defined(A4_BBOWED))) \
     || (defined(A4_BBREMARKAB) && (!defined(A4_BBREMARK) || defined(A4_SHLREDRAWSAB) || defined(A4_SHLREDRAWAB)))
 #error "A4_SHLREDRAW: the held-back sprites' (A4_SHADLATE) covering items drawn again after them (A4_COVREDRAW, A4_BBCELL)"
 #endif
@@ -14301,6 +14303,15 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
 #endif
         bb_remark(s);                               /* round 89 (r91n): and drawn again after it */
     }
+#elif defined(A4_BBLATE)
+    /* Round 89 (phone round r91o: "performance has taken a hit"; perf126: C110 +4.0% a post at the N95 model, the
+     * owed set C111 no better). No flush before the sprite: since C107 the cover redraw tests GREATER and lands only
+     * where something farther than the item wrote its depth, so this flush could no longer clear an untested element
+     * (the brake-light shadow it was made for: the span shadow is drawn after the sprites since C104, those over it
+     * held back since C106) -- it only drew the items before the sprite and cleared the marks its cells had just made,
+     * leaving its flagged quads on the bodies (r91n). The marks now stand: the items are drawn again after the sprite,
+     * once, at the next flush or the frame's cover redraw (as before C99). */
+    (void)0;
 #elif defined(A4_BBOWED)
     if (kind != KIND_ADDF && MESH_ON() && cvr_hits(x0, y0, x1 - 1, y1 - 1)) {
         cvr_flush(s); CVR->k[2]++;

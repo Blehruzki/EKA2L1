@@ -16291,6 +16291,19 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   C110 rebuild to their bytes. c111 8dc89ef35f2061e3..., 1,038,932 bytes (reproduced); c111f4 (+ A4_FLARECEN4)
   81c1350c.... Running perf126.sh: C109 / C110 / C111 at the N95 model in the garage (the 350Z, 60 s, gar.sh: the
   menu to CHOOSE YOUR RIDE, nothing held) and on hl120's 150 s drive, then C111's census.
+- **perf126 (the N95 model; Framestat's modelled us a post, py/fsavg.py; the boot fault only in each)**: **the garage
+  (posts after arrival, 341 each) -- C109 165.9 ms, C110 165.9, C111 165.7; 10.41 M instructions a post in all
+  three: the same work** (the flare code never runs there; the model has no instruction cache, so a code-layout
+  effect on the phone is not measured). **The race (hl120's drive, posts from the start to the end) -- C109 186.4
+  ms (8.61 M), C110 193.8 (+4.0%, 9.04 M), C111 196.8 (9.07 M).** C110's cost is real, and the owed set does not cut it:
+  the cost is the extra redraws, not the chain.
+  **Read again (rule 4)**: A4_BBREDRAWFIRST's flush before a sprite (C99) was for clearing an untested element -- the
+  brake-light shadow -- from under the glow; since C107 the cover redraw tests GREATER and lands only where something
+  farther wrote its depth, so it cannot clear one (a shadow writes none), and since C104 / C106 the shadow comes after
+  the sprites anyway. All it still does is draw the items before the sprite and clear the marks its cells just made.
+  **Fix, A4_BBLATE (candidate C112 = C109 + it)**: no flush before an in-place sprite; its cells' marks stand, the items
+  drawn once after it at the next flush or the frame's cover redraw (as before C99). c112 fb706bcb22ad613b...,
+  1,037,796 bytes (156 smaller than C109; reproduced); c112f4 615ed5c5...; C108-C110, c111 unchanged.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
