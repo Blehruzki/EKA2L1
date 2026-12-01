@@ -16330,6 +16330,12 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   fb706bcb22ad613b67c3cd05cad37b69423e19657ebd2fabceaf38a44fc04b0b, 1,037,796 bytes. Asked of the phone: the frame
   rate with a slower car against r91o; the headlights at night; braking; the shadow and the Paris rail; the garage
   with a capture there. Awaiting.
+- **Phone round r91p (C112) -- the owner: "it felt a bit better framerate. However the garage stills feels slow,
+  especially when scrolling through slow cars like the 350z. And there's a new bug: player cars looks darker than the
+  other cars. This should not happen."** 13 captures (ph91p: a4tel0-7, a4mark0-4; up91h/ph91p_0-2.png): tel0, tel1,
+  mark0-2 the garage (CHOOSE YOUR RIDE: a green 911, the DBS, a 599, the 350Z, the SLK -- the 350Z bright orange
+  there); tel3-7, mark3-4 career Paris at night in the 350Z -- **the player's 350Z a dull brown-orange, beside an
+  opponent's 350Z in bright orange (tel7) and an orange opponent (mark4).** Not seen in r91o's 350Z captures.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
