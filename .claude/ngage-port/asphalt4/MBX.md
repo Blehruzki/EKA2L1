@@ -16198,6 +16198,14 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   marks it again, or it is one of the span shadow's cars). So since C99 a flare drawn in place over a car not among
   the shadow's cars shows through its body. Next: confirm on the bench (the boxed A/B with a re-mark after the
   flush), then fix.
+- **Fix, A4_BBREMARK**: after A4_BBREDRAWFIRST's flush, the items this sprite's own cells met (A4_SHLREDRAW's sob /
+  scb, set by cvr_cells for the sprite) are marked pending again (bb_remark): drawn once more after it, GREATER --
+  only where nearer than what it wrote -- as before C99; the flush before it still clears what an untested element
+  drew on them (the brake-light shadow's reason). Held sprites are untouched (they skip the flush). Bench
+  A4_BBREMARKAB (red on, green C109). C90-C109 rebuild to their bytes. c110 (C109 + A4_BBREMARK) 79ef110d392975de...,
+  1,038,580 bytes (reproduced); c110ab 5daa4dce...; c110abt (+ A4_BBFLAT, A4_BBFLAT3) b9b23e86.... Rule 2: not a
+  repeat of hl119 (the held path); this is the in-place one. Running hl120.sh: the boxed and untinted A/B on a 150 s
+  Paris night drive, then braking on c110 (the 350Z, the Z1000).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
