@@ -16238,6 +16238,16 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   or behind, the picture cannot say. Next: split the remainder by the game's own order -- the sprite's nudged bucket
   beyond the car's nearest (some of the car sorts after it: it must be covered) or within the nudge (the game paints
   it over the whole car) -- hl123.
+- **hl123 (A4_FLARECEN4 split by the game's order; hl120's drive; the boot fault only)**: **C109 -- behind by the
+  game's order: 28,361 flagged, 11,051 left with no redraw after (2,812 car-frames), untested 0; within the nudge:
+  6,889 flagged, 4,799 left, untested 1,343. C110 -- behind by the game's order: 30,181 flagged, 0 left; within the
+  nudge: 7,352 flagged, 2,399 left (374 car-frames), untested 864.** So C110 draws the car again after every flare
+  the game's own order puts behind part of it. What stays on a body is a flare within the game's 4-bucket nudge of
+  the car's nearest point -- which the table paints over every face of that car (each face keyed at its deepest
+  corner, >= the car's nearest, >= the nudged bucket) -- **if** the car's own faces carry no nudge of their own. That
+  is unchecked: the faces the game hands its car draw are face objects with a flags word (vtable at +0, flags at +4,
+  as a TFace). Next: hl124 -- C110 + A4_FLARECEN4 counting those faces' flags (0x10000, 0x20000, 0x2000, a TFace's
+  vtable), CRK1 [50..54].
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

@@ -9404,6 +9404,20 @@ static int32_t gcar_box_near(const int32_t *M, const int16_t *bnd)
 static int a4_car_take_i(uint32_t cam, uint32_t verts, uint32_t nv, uint32_t faces, uint32_t nf, uint32_t mode, uint32_t nobf,
                          uint32_t lr, int early)
 {
+#ifdef A4_FLARECEN4
+    {   /* bench (round 89, r91o): the flags of the faces the game hands its car draw -- do they carry the 16-bucket nudges
+         * the table applies (0x10000 nearer, 0x20000 farther)? FLC4W [10] faces, [11] 0x10000, [12] 0x20000, [13] a
+         * TFace's vtable, [14] 0x2000; CRK1 [50..54] */
+        extern const int32_t a4_tfvt;
+        volatile int32_t *W = FLC4W;
+        const uint32_t tfv = (uint32_t)(uintptr_t)&a4_tfvt + (uint32_t)a4_tfvt;
+        if (W[15] != 0x34434C46) { for (uint32_t j = 0; j < 15u; j++) W[j] = 0; W[15] = 0x34434C46; }
+        for (uint32_t k = 0; k < nf && k < 4096u; k++) {
+            const uint32_t fp = faces + 52u * k, fl = GO32(fp + 4u);
+            W[10]++; if (fl & 0x10000u) W[11]++; if (fl & 0x20000u) W[12]++; if (GO32(fp) == tfv) W[13]++; if (fl & 0x2000u) W[14]++;
+        }
+    }
+#endif
     const uint32_t gb = gcar_gbase();
     if (lr != gb + 0x34B17u) return 0;                     /* a CBasicMesh: the cars */
 #ifdef A4_CARWHY
@@ -13418,7 +13432,7 @@ static void fl4_end(volatile struct glr *s)
     S[1] = 0; S[18] = 0;
     for (uint32_t i = 0; i < GCAR_NI; i++) { S[2 + i] = 0; S[19 + i] = 0; }
     volatile uint32_t *C = crk_get();
-    for (uint32_t j = 0; j < 10u; j++) C[40u + j] = (uint32_t)W[j];
+    for (uint32_t j = 0; j < 15u; j++) C[40u + j] = (uint32_t)W[j];
 }
 #endif
 /* A screen rectangle [x0,x1) x [y0,y1) into the frame's batch as two triangles, after
