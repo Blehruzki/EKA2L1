@@ -16181,6 +16181,9 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   the known environmental FAIL; fittest's 16 known). **Candidate r91n: a4_r91n_cand.exe = c109s, unbaked,
   8a11629cb1920c3951a35ad135b3d1c42aafe990308e893dfe7b3dad84c18840, 1,037,952 bytes.** Rule 2: not a repeat of r91m (C108: the
   held sprites' cells' and pending items redrawn after them, the span shadow's cars not). Not sent; asking the owner.
+- **r91n sent** (the owner: "send it"): a4_r91n_cand.exe = c109s, unbaked,
+  8a11629cb1920c3951a35ad135b3d1c42aafe990308e893dfe7b3dad84c18840, 1,037,952 bytes. Asked of the phone: opponents'
+  headlights at night from behind and beside; braking on the 350Z and the Z1000; the shadow; the Paris rail. Awaiting.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
