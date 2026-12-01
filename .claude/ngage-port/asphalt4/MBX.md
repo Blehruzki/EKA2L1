@@ -16184,6 +16184,20 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
 - **r91n sent** (the owner: "send it"): a4_r91n_cand.exe = c109s, unbaked,
   8a11629cb1920c3951a35ad135b3d1c42aafe990308e893dfe7b3dad84c18840, 1,037,952 bytes. Asked of the phone: opponents'
   headlights at night from behind and beside; braking on the 350Z and the Z1000; the shadow; the Paris rail. Awaiting.
+- **Phone round r91n (C109) -- the owner: "the shadow and the guardrail are fixed. But the headlights are still
+  showing through the cars."** 13 captures (ph91n: a4mark0-7, a4tel0-4), career Paris at night, the Veyron, lap 1-2.
+  At 4x NEAREST (up91h/ph91n_marks0.png, ph91n_marks1.png, ph91n_zoom.png): mark 4 -- a glow in the middle of the
+  silver car's cabin, not at its edge; marks 1, 2 -- glows over the black car's and the blue car's front-left tops.
+  **Telemetry (py/shl.py): mark 4's frame held no sprite (last frame's held quads 0)** -- its flares were drawn in
+  place, a path C108 / C109 do not touch. (The span-frame count, ~25% of the header's frames, is not a share of
+  renders: the header's counter ticks several times a render.)
+  **Read (the code, rule 4)**: in a4_gl_bb the cell pass (mesh_bb_cells -> cvr_cells, line ~13961) marks the car
+  under a flagged cell pending; then A4_BBREDRAWFIRST (C99, the brake-light shadow, line ~14107) sees cvr_hits true --
+  made true by that very mark -- flushes and redraws the car BEFORE the sprite, clearing pend; the sprite's flagged
+  quads (own depth, GL_ALWAYS) then land on the body and nothing after them redraws the car (unless a later sprite
+  marks it again, or it is one of the span shadow's cars). So since C99 a flare drawn in place over a car not among
+  the shadow's cars shows through its body. Next: confirm on the bench (the boxed A/B with a re-mark after the
+  flush), then fix.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
