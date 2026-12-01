@@ -785,7 +785,9 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C9000u, "the held-back spr
 #if (defined(A4_SHLREDRAW) && (!defined(A4_SHADLATE) || !defined(A4_COVREDRAW) || !defined(A4_BBCELL))) \
     || (defined(A4_SHLREDRAWAB) && !defined(A4_SHLREDRAW)) \
     || (defined(A4_SHLREDRAWS) && (!defined(A4_SHLREDRAW) || !defined(A4_SHADSPAN))) \
-    || (defined(A4_SHLREDRAWSAB) && (!defined(A4_SHLREDRAWS) || defined(A4_SHLREDRAWAB)))
+    || (defined(A4_SHLREDRAWSAB) && (!defined(A4_SHLREDRAWS) || defined(A4_SHLREDRAWAB))) \
+    || (defined(A4_BBREMARK) && (!defined(A4_BBREDRAWFIRST) || !defined(A4_SHLREDRAW))) \
+    || (defined(A4_BBREMARKAB) && (!defined(A4_BBREMARK) || defined(A4_SHLREDRAWSAB) || defined(A4_SHLREDRAWAB)))
 #error "A4_SHLREDRAW: the held-back sprites' (A4_SHADLATE) covering items drawn again after them (A4_COVREDRAW, A4_BBCELL)"
 #endif
 #ifdef A4_SHADLATECHK
@@ -13839,6 +13841,30 @@ static int mesh_bb_cells(const int32_t *b1, const int32_t *ex, const int32_t *ey
 #endif
 }
 #endif
+#ifdef A4_BBREMARK
+/* Round 89 (phone round r91n: the opponents' headlights "still showing through the cars"; mark 4's frame held no
+ * sprite back). A sprite drawn in place over an item its cells flag (cvr_cells: the item nearer than it, marked
+ * pending) has A4_BBREDRAWFIRST draw the batch and the redraw first -- the redraw that mark asked for, made BEFORE the
+ * sprite, and the mark cleared with it; the sprite's flagged quads then take their own depth over the body and nothing
+ * after them draws it again: a far lamp's glow on the car's cabin, since C99 wherever the car is not one of the span
+ * shadow's cars (shs_draw's redraw comes last). Now the items this sprite's own cells met (A4_SHLREDRAW's sob / scb,
+ * set by cvr_cells for this sprite) are marked pending again after that flush: drawn once more after it (cvr_redraw,
+ * GREATER: only where nearer than the depth it wrote), as before C99 -- and the flush before it still clears what an
+ * untested element drew on them. */
+static void bb_remark(volatile struct glr *s)
+{
+    const volatile struct shl *L = SHL;
+    const volatile struct gstate *g = GOBJ;
+    const volatile struct gcstate *c = GCAR;
+    volatile struct cvr *v = CVR;
+    if (g->magic == GOBJ_MAGIC && g->frame == s->frames && g->drawn)
+        for (uint32_t i = 0; i < g->n && i < GOBJ_NI; i++)
+            if (L->sob[i >> 5] & (1u << (i & 31u))) { v->ob[i >> 5] |= 1u << (i & 31u); cvr_box(g->it[i].box); }
+    if (c->magic == GCAR_MAGIC && c->frame == s->frames)
+        for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++)
+            if (L->scb & (1u << i)) { v->cb |= 1u << i; cvr_box(c->it[i].box); }
+}
+#endif
 int a4_gl_bb(const uint32_t *r, const uint32_t *f)
 {
 #ifdef A4_GPUSKY
@@ -14104,7 +14130,17 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
 #ifdef A4_SHADLATE
     if (!shl_late)                                  /* held back: drawn after everything, no flush needed */
 #endif
+#ifdef A4_BBREMARK
+    if (kind != KIND_ADDF && MESH_ON() && cvr_hits(x0, y0, x1 - 1, y1 - 1)) {
+        cvr_flush(s); CVR->k[2]++;
+#ifdef A4_BBREMARKAB
+        if (!((s->frames >> 6) & 1u))           /* bench: on in the red-marked frames, off (as C109) in the green */
+#endif
+        bb_remark(s);                               /* round 89 (r91n): and drawn again after it */
+    }
+#else
     if (kind != KIND_ADDF && MESH_ON() && cvr_hits(x0, y0, x1 - 1, y1 - 1)) { cvr_flush(s); CVR->k[2]++; }
+#endif
 #endif
 #if defined(A4_SHADLATE)
     if (shl_late) SHL->rec = 1;
@@ -15771,7 +15807,7 @@ void a4_gl_flush(void)
     gcar_flush(s, (uint32_t *)(uintptr_t)MESH->gctx);  /* bench (round 84, Dubai): the cars again, just before the read */
 #endif
 #endif
-#if defined(A4_CVRAB) || defined(A4_SHLAB) || defined(A4_SHLREDRAWAB) || defined(A4_SHLREDRAWSAB)
+#if defined(A4_CVRAB) || defined(A4_SHLAB) || defined(A4_SHLREDRAWAB) || defined(A4_SHLREDRAWSAB) || defined(A4_BBREMARKAB)
     {   /* bench: which test this frame's cover redraw took, over everything -- left edge, green GREATER, red GEQUAL
          * (A4_SHLAB: green the sprites over the shadow drawn in place, red held back as C106 does) */
         quad_push(s, 0, 150, 6, 170, 0, 0, 0, 0, (KIND_FLAT << 28) | (((s->frames >> 6) & 1u) ? 0x07E0u : 0xF800u), 0);
