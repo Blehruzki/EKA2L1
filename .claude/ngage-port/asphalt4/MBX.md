@@ -16335,7 +16335,14 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   other cars. This should not happen."** 13 captures (ph91p: a4tel0-7, a4mark0-4; up91h/ph91p_0-2.png): tel0, tel1,
   mark0-2 the garage (CHOOSE YOUR RIDE: a green 911, the DBS, a 599, the 350Z, the SLK -- the 350Z bright orange
   there); tel3-7, mark3-4 career Paris at night in the 350Z -- **the player's 350Z a dull brown-orange, beside an
-  opponent's 350Z in bright orange (tel7) and an orange opponent (mark4).** Not seen in r91o's 350Z captures.
+  opponent's 350Z in bright orange (tel7) and an orange opponent (mark4).** 
+- **Measured (orange paint pixels' mean RGB in the player's car's box, the 320x240 captures)**: r91p (C112) tel3-7 /
+  mark3: (137-146, 75-84, 42-53); **r91o (C110) tel2-4: (133-165, 68-79, 36-46) -- the same: not new in r91p.** The
+  opponent's 350Z in r91p tel7: (227, 147, 96); the 350Z in the garage (mark1): (202, 111, 60). Only the player's car
+  takes the live reflection (A4_M1SKY, C93 on: its paint var 3 plus last frame's capture over it, 1 - dst alpha); at
+  night that capture is dark, where the game's own var 1 bakes a fixed picture. A guess until measured: perf129 --
+  the untouched game (stock), C92 (before M1SKY), C93, C112: the 350Z at Paris night (60 s, a shot every 5 s) and
+  the garage scrolled (Right every 4 s, 12 times; gars.sh), at the N95 model.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
