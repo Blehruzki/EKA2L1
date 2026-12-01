@@ -16206,6 +16206,17 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   1,038,580 bytes (reproduced); c110ab 5daa4dce...; c110abt (+ A4_BBFLAT, A4_BBFLAT3) b9b23e86.... Rule 2: not a
   repeat of hl119 (the held path); this is the in-place one. Running hl120.sh: the boxed and untinted A/B on a 150 s
   Paris night drive, then braking on c110 (the 350Z, the Z1000).
+- **hl120 (the boot fault only in each; full size / 2x NEAREST)**: **boxed A/B (hl_rabt; up91h/rabt_*.png,
+  rabt_zoom.png): in the C109 (green) frames the flagged (blue) boxes lie over the black car's side (56 s) and the
+  silver car's nose (70 s); in the fix (red) frame 54 the blue car's body is drawn over its box.** Untinted (hl_rab,
+  rab_zoom.png): the red car's near-lamp flare at its nose in both halves (26-29 s) -- not a discriminating view.
+  **Braking on c110 (bk_110_2m 1,392, bk_110_12m 1,909; up91h/bk110_350z.png, bk110_z1000.png): as C108 -- no blocks,
+  glows bright.**
+- **hl121 (c109f3 = C109 + A4_FLARECEN3, hl120's 150 s drive; CRK1 [40..44]; the boot fault only): additive sprites
+  drawn in place 8,376, held 4,150; A4_BBREDRAWFIRST flushed before 6,985 of the in-place ones, 5,904 of them with a
+  car their cells flagged (redrawn before them, its mark cleared), 5,894 of those a car not among the span shadow's
+  cars -- so in C109 nothing drew that car after them.** The bulk of the flares, not a corner case: the r91n report's
+  path, measured.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

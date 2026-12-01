@@ -761,6 +761,13 @@ struct shl { uint32_t magic, frame, n, rec, ovf; int32_t q[SHL_N][8];    /* x0|y
 #define SHL_HCLR(L) do { } while (0)
 #endif
 #define SHL_MAGIC 0x314C4853u          /* 'SHL1' */
+#ifdef A4_FLARECEN3
+#define FLC3W ((volatile int32_t *)0x005C8A00u)   /* bench (round 89, r91n): A4_FLARECEN3's counters (a4_gl_bb) */
+#if defined(A4_FLARECEN) || defined(A4_FLARECEN2) || defined(A4_BBREMARK) || !defined(A4_BBREDRAWFIRST) || !defined(A4_SHLREDRAW) \
+    || !defined(A4_SHADSPAN) || !defined(A4_LINEFILL)
+#error "A4_FLARECEN3 counts C109's in-place flares (A4_BBREDRAWFIRST's flush) in CRK1 [40..44]"
+#endif
+#endif
 #ifdef A4_FLARECEN2
 /* bench (round 89, r91m): [0] the distance of the sprite being pushed (a4_gl_bb), [2 + k] held quad k's; the census's
  * counters at FLC2W (flarecen2) */
@@ -14138,9 +14145,30 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
 #endif
         bb_remark(s);                               /* round 89 (r91n): and drawn again after it */
     }
+#elif defined(A4_FLARECEN3)
+    if (kind != KIND_ADDF && MESH_ON() && cvr_hits(x0, y0, x1 - 1, y1 - 1)) {
+        cvr_flush(s); CVR->k[2]++;
+        /* bench (round 89, r91n): [0] additive sprites flushed first, [1] of them whose cells flagged a car (redrawn
+         * before them, its mark cleared), [2] of those a car not among the span shadow's cars so far (nothing after
+         * them draws it unless a later sprite marks it), [3] additive sprites drawn in place, [4] held */
+        if (kind == KIND_ADD) {
+            volatile int32_t *W = FLC3W;
+            const struct shb *h = SHB;
+            const uint32_t sc = h->magic == SHB_MAGIC && h->frame == s->frames ? h->scars : 0u;
+            if (W[15] != 0x33434C46) { for (uint32_t j = 0; j < 15u; j++) W[j] = 0; W[15] = 0x33434C46; }
+            W[0]++; if (SHL->scb) W[1]++; if (SHL->scb & ~sc) W[2]++;
+        }
+    }
 #else
     if (kind != KIND_ADDF && MESH_ON() && cvr_hits(x0, y0, x1 - 1, y1 - 1)) { cvr_flush(s); CVR->k[2]++; }
 #endif
+#endif
+#ifdef A4_FLARECEN3
+    if (kind == KIND_ADD && MESH_ON()) {
+        volatile int32_t *W = FLC3W;
+        if (W[15] != 0x33434C46) { for (uint32_t j = 0; j < 15u; j++) W[j] = 0; W[15] = 0x33434C46; }
+        if (shl_late) W[4]++; else W[3]++;
+    }
 #endif
 #if defined(A4_SHADLATE)
     if (shl_late) SHL->rec = 1;
@@ -15802,6 +15830,9 @@ void a4_gl_flush(void)
 #endif
 #ifdef A4_FLARECEN2
     if (FLC2W[15] == 0x32434C46) { volatile uint32_t *C = crk_get(); for (uint32_t j = 0; j < 8u; j++) C[40u + j] = (uint32_t)FLC2W[j]; }
+#endif
+#ifdef A4_FLARECEN3
+    if (FLC3W[15] == 0x33434C46) { volatile uint32_t *C = crk_get(); for (uint32_t j = 0; j < 5u; j++) C[40u + j] = (uint32_t)FLC3W[j]; }
 #endif
 #ifdef A4_CARLATE
     gcar_flush(s, (uint32_t *)(uintptr_t)MESH->gctx);  /* bench (round 84, Dubai): the cars again, just before the read */

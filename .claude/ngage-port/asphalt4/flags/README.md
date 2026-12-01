@@ -276,3 +276,12 @@ than what the quad wrote). hl118's census: 887 of 1,991 held flare quads behind 
 car. sha256 8a11629cb1920c39..., 1,037,952 bytes. Bench only: `-DA4_SHLREDRAWSAB` (on in red-marked frames, off in
 green), `-DA4_BBFLAT3` (A4_BBFLAT's boxes by depth class: blue flagged, yellow tested, cyan untested),
 `-DA4_FLARECEN` / `-DA4_FLARECEN2` (the flare censuses, CRK1 [40..51] / [40..47]).
+
+C110.flags = C109.flags with `-DA4_BBREMARK` (round 89, the owner on r91n: the headlights "still showing through the
+cars"). Scratch `A4_SCRATCH_SIZE=0x1C8000` as C106. A sprite drawn in place over an item its cells flag (cvr_cells marks
+it pending) had A4_BBREDRAWFIRST (C99) flush and redraw that item BEFORE the sprite, clearing the mark: its flagged quads
+then took their own depth over the body with nothing after them -- in hl121's census 5,894 of 8,376 in-place flares,
+on a car not among the span shadow's cars. Now the items this sprite's own cells met (A4_SHLREDRAW's sob / scb) are
+marked pending again after that flush (bb_remark): drawn once more after it, GREATER. sha256 79ef110d392975de...,
+1,038,580 bytes. Bench only: `-DA4_BBREMARKAB` (on in red-marked frames, off in green), `-DA4_FLARECEN3` (C109's
+in-place flares, CRK1 [40..44]).
