@@ -16255,6 +16255,19 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   (a tie in its own bucket aside), as C110 leaves it. (Of the nudge band's flagged quads 2,241 are covered anyway by a
   redraw of the car for other reasons -- per pixel, a little more hidden than the game shows.) Next: the same census
   over the six maps (hl125).
+- **Frame by frame, C110 untinted (hl_f4e, the 150 s drive; up91h/f4e/t00-t21.png): every bluish-white core at car
+  height in the race frames (345, cropped at 3x)** -- no flare's centre on a car's body: the Mercedes seen from behind
+  with glows at its two top corners (36-43 s, as the stock game's st_full.png), side-on cars with the near lamp's
+  flare at the nose (21-27, 51-58), a car alongside with its near headlight over the road (38); the rest HUD,
+  speed streaks, explosions, a lit wall (147-150).
+- **hl125 (c110f4b on the six maps, 45 s each; framestat 5,366, the boot fault only): behind by the game's order
+  50,734 flagged, 0 left; within the nudge 9,563 flagged, 4,186 left, untested 1,241.**
+- **Where this leaves C110 (rule 4, what is and is not shown)**: shown on the bench -- every flare the game's own
+  order puts behind part of a car has the car drawn again after it (0 left in 82,631 over two drives; C109 left
+  11,051 in one), and those within the nudge stay on top as the game sorts them (car faces carry no nudge, 4.1
+  million counted). Not shown: the phone's own mark 4 -- which class its glow was is not in its telemetry; ties
+  within one bucket (the game's insertion order) and per-pixel against per-face covering differ from the game at
+  the margins; the bench is the emulator's GL, not the MBX.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
