@@ -16311,6 +16311,11 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   the nudge 8,195, 3,695 left, untested 528.** **Braking (bk_112_2m 1,402, bk_112_12m 1,937; up91h/bk112_350z.png,
   bk112_z1000.png, bk112_zoom.png at 4x against C108 and C110): the glows as C108's, no blocks.** C112.flags =
   C109.flags + `-DA4_BBLATE` (flags/README.md; C111 left without one). Running bat112.sh (+ the garage, 60 s).
+- **bat112 (c112, every run under the pointer watch; the boot fault only in each): at112 5,672 (bat109 5,509, bat110
+  5,480); m112 2,366 (2,235, 2,171); pa112 3,663 (3,414, 3,279); rv112 2,011 (2,038, 2,030)** -- more frames than C109
+  on three of four, as perf127 measured. **The garage (g_c112, 338 posts): median 165.4 ms a post, 10.41 M
+  instructions, as C109 / C110 / C111.** Running perf128.sh: C109 / C110 / C112 with the 350Z (the owner's "slower
+  cars"; r91o's captures were the 350Z) on the same Paris night drive.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
