@@ -16316,6 +16316,16 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   on three of four, as perf127 measured. **The garage (g_c112, 338 posts): median 165.4 ms a post, 10.41 M
   instructions, as C109 / C110 / C111.** Running perf128.sh: C109 / C110 / C112 with the 350Z (the owner's "slower
   cars"; r91o's captures were the 350Z) on the same Paris night drive.
+- **perf128 (the 350Z, the same drive, the N95 model; the boot fault only in each): C109 196.6 ms a post (median 191.2,
+  9.00 M), C110 202.7 (+3.1%, 8.95 M), C112 178.8 (median 172.2, 8.80 M): 9% under C109, 12% under C110** -- as with
+  the Veyron.
+- **Rule 4 on C112 (A4_BBLATE), read back**: the change removes a flush; what it can break is what the flush did. (1) It
+  cleared nothing since C107 (GREATER); the brake glows are checked (bk_112). (2) The marks standing longer: an untested
+  quad or a fade over a pending item now flushes before itself (quad_push) more often -- correct (the item under it),
+  and the measured cost is lower overall. (3) Held sprites never took the flush. (4) The census: 0 left behind a car.
+  (5) The garage runs none of this (r91o's own garage capture: no cover redraw); measured the same in all four builds.
+  **Candidate r91p: a4_r91p_cand.exe = c112, unbaked, fb706bcb22ad613b67c3cd05cad37b69423e19657ebd2fabceaf38a44fc04b0b, 1,037,796 bytes.** Rule 2: not a repeat of r91o (C110:
+  the flush kept, the items marked again after it). Not sent; asking the owner.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
