@@ -16304,6 +16304,13 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   **Fix, A4_BBLATE (candidate C112 = C109 + it)**: no flush before an in-place sprite; its cells' marks stand, the items
   drawn once after it at the next flush or the frame's cover redraw (as before C99). c112 fb706bcb22ad613b...,
   1,037,796 bytes (156 smaller than C109; reproduced); c112f4 615ed5c5...; C108-C110, c111 unchanged.
+- **perf126's census (c111f4): behind by the game's order 33,502 flagged, 0 left** -- C111 covers, at C110's cost.
+- **perf127 (the N95 model; the boot fault only in each): C112 on hl120's drive -- 172.9 ms a post (median 172.2, p90
+  205.0), 8.45 M instructions: against C109 186.4 ms (8.61 M) and C110 193.8 ms (9.04 M), 7% and 11% less** (one run
+  each; the drive's positions vary). **Its census (c112f4): behind by the game's order 28,665 flagged, 0 left; within
+  the nudge 8,195, 3,695 left, untested 528.** **Braking (bk_112_2m 1,402, bk_112_12m 1,937; up91h/bk112_350z.png,
+  bk112_z1000.png, bk112_zoom.png at 4x against C108 and C110): the glows as C108's, no blocks.** C112.flags =
+  C109.flags + `-DA4_BBLATE` (flags/README.md; C111 left without one). Running bat112.sh (+ the garage, 60 s).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

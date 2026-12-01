@@ -285,3 +285,15 @@ on a car not among the span shadow's cars. Now the items this sprite's own cells
 marked pending again after that flush (bb_remark): drawn once more after it, GREATER. sha256 79ef110d392975de...,
 1,038,580 bytes. Bench only: `-DA4_BBREMARKAB` (on in red-marked frames, off in green), `-DA4_FLARECEN3` (C109's
 in-place flares, CRK1 [40..44]).
+
+C111 (A4_BBOWED: the flare covering as a per-frame owed set) is a bench build only: perf126 measured it no cheaper
+than C110 (196.8 ms a post against 193.8), and it was not given a flags file.
+
+C112.flags = C109.flags with `-DA4_BBLATE` (round 89, the owner on r91o: "performance has taken a hit"), in place of
+C110's `-DA4_BBREMARK`. Scratch `A4_SCRATCH_SIZE=0x1C8000` as C106. A4_BBREDRAWFIRST's flush before an in-place sprite
+(C99, for the brake-light shadow) cannot clear an untested element since C107 (the cover redraw tests GREATER) and the
+shadow comes after the sprites since C104 / C106; it only drew the items before the sprite and cleared the marks its
+cells had just made, leaving its flagged quads on the bodies. Now no flush: the marks stand and the items are drawn
+once after the sprite. perf127 at the N95 model: 172.9 ms a post on hl120's drive (C109 186.4, C110 193.8); its census
+leaves 0 of 28,665 flares the game's order puts behind a car. sha256 fb706bcb22ad613b..., 1,037,796 bytes.
+Bench only: `-DA4_BBOWED` (C111's owed set).
