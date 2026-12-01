@@ -16268,6 +16268,10 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   million counted). Not shown: the phone's own mark 4 -- which class its glow was is not in its telemetry; ties
   within one bucket (the game's insertion order) and per-pixel against per-face covering differ from the game at
   the margins; the bench is the emulator's GL, not the MBX.
+- **r91o sent** (the owner: "send it."): a4_r91o_cand.exe = c110, unbaked,
+  79ef110d392975ded9429d24f8c606cbc18bb68099c618a40d7f534f4d1f244b, 1,038,580 bytes. Asked of the phone: opponents'
+  headlights at night from behind and beside (a capture at the moment if a glow still shows); braking on the 350Z
+  and the Z1000; the shadow; the Paris rail. Awaiting.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
