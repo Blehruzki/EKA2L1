@@ -16225,6 +16225,19 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   74,910 (objects' share included: sprites over scenery are drawn again after them too); its ticks +5-10%. rules.py
   as before. **Candidate r91o: a4_r91o_cand.exe = c110, unbaked, 79ef110d392975ded9429d24f8c606cbc18bb68099c618a40d7f534f4d1f244b, 1,038,580 bytes.**
   Rule 2: not a repeat of r91n (C109: held sprites covered, in-place ones not). Not sent; asking the owner.
+- **The owner: "are you 100% sure this fixes it? did you check your own captures thoroughly!" -- no, and no.** I had
+  looked at a handful of boxed frames and untinted frames that did not show the case, and measured C109's bug but
+  not what C110 leaves. **A4_FLARECEN4** (bench): every additive quad put in the batch, against each GPU car whose box
+  meets it with the sprite's own bucket behind the car's nearest, by class; a flagged one's car kept "owed" until
+  cvr_redraw_f draws it; at the frame's end what is owed is counted (CRK1). **hl122 (hl120's 150 s drive; the boot
+  fault only): C109 -- 37,443 flagged-behind quads, 13,169 left with no redraw after (2,924 car-frames): the test
+  catches the known bug. C110 -- 40,915, 3,670 left (592 car-frames): 72% fewer, not none.** Untested-behind (never
+  coverable, no depth): 1,113 / 1,071. Frame by frame (hl_rabt's 74 fix frames at 1x, sheets up91h/rabt_red/, suspect
+  ones at 3x): bodies over their boxes in 16, 25, 34 (the 6th car), 37, 38, 43; untested (cyan) boxes on the silver
+  car's nose in 67-69 (the near lamp); fix frame 34 has box blue added on the player's car roof (z34b.png) -- in front
+  or behind, the picture cannot say. Next: split the remainder by the game's own order -- the sprite's nudged bucket
+  beyond the car's nearest (some of the car sorts after it: it must be covered) or within the nudge (the game paints
+  it over the whole car) -- hl123.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
