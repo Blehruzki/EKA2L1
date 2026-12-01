@@ -751,6 +751,9 @@ static void cvr_flush(volatile struct glr *s);
 struct shl { uint32_t magic, frame, n, rec, ovf; int32_t q[SHL_N][8];    /* x0|y0<<16, x1|y1<<16, S0, T0, S1, T1, id, zw */
 #ifdef A4_SHLREDRAW
              uint32_t sob[6], scb, hob[6], hcb;   /* the GPU objects / cars this sprite's cells met; those of the held ones */
+#ifdef A4_BBOWED
+             uint32_t owo[6], owc, owf;           /* round 89 (r91o): items owed a redraw after an in-place sprite, the frame */
+#endif
 
 #endif
 };
@@ -807,6 +810,7 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C9000u, "the held-back spr
     || (defined(A4_SHLREDRAWS) && (!defined(A4_SHLREDRAW) || !defined(A4_SHADSPAN))) \
     || (defined(A4_SHLREDRAWSAB) && (!defined(A4_SHLREDRAWS) || defined(A4_SHLREDRAWAB))) \
     || (defined(A4_BBREMARK) && (!defined(A4_BBREDRAWFIRST) || !defined(A4_SHLREDRAW))) \
+    || (defined(A4_BBOWED) && (!defined(A4_BBREDRAWFIRST) || !defined(A4_SHLREDRAW) || defined(A4_BBREMARK))) \
     || (defined(A4_BBREMARKAB) && (!defined(A4_BBREMARK) || defined(A4_SHLREDRAWSAB) || defined(A4_SHLREDRAWAB)))
 #error "A4_SHLREDRAW: the held-back sprites' (A4_SHADLATE) covering items drawn again after them (A4_COVREDRAW, A4_BBCELL)"
 #endif
@@ -10141,6 +10145,9 @@ static void cvr_redraw(volatile struct glr *s)
 #endif
         for (uint32_t i = 0; i < g->n && i < GOBJ_NI; i++) {
             if (!(v->ob[i >> 5] & (1u << (i & 31u)))) continue;
+#ifdef A4_BBOWED
+            if (SHL->owf == s->frames) SHL->owo[i >> 5] &= ~(1u << (i & 31u));
+#endif
             const volatile struct gitem *it = &g->it[i];
             const struct gmesh *me = (const struct gmesh *)(uintptr_t)it->mesh;
             const uint32_t dxx = (uint32_t)it->d[0], dyy = (uint32_t)it->d[1] << 16, dzz = (uint32_t)it->d[2];
@@ -10174,6 +10181,9 @@ static void cvr_redraw(volatile struct glr *s)
             if (!(v->cb & (1u << i))) continue;
 #ifdef A4_FLARECEN4
             fl4_drawn(s, i);
+#endif
+#ifdef A4_BBOWED
+            if (SHL->owf == s->frames) SHL->owc &= ~(1u << i);
 #endif
             const volatile struct gcitem *it = &c->it[i];
             const struct gcmesh *me = (const struct gcmesh *)(uintptr_t)it->mesh;
@@ -13947,6 +13957,38 @@ static int mesh_bb_cells(const int32_t *b1, const int32_t *ex, const int32_t *ey
 #endif
 }
 #endif
+#ifdef A4_BBOWED
+/* Round 89 (phone round r91o: "performance has taken a hit"). C110 (A4_BBREMARK) marked the items a sprite's cells met
+ * pending again after A4_BBREDRAWFIRST's flush -- and a pending item makes every later sprite whose box meets the
+ * pending rectangle flush the batch and draw it again: a chain of redraws and split batches, +1.0-1.3 ms a render on
+ * the phone (r91o's CVR1). The same covering, owed instead: the items this sprite's own cells met (A4_SHLREDRAW's sob /
+ * scb) are noted for the frame (owo / owc), a redraw of one (cvr_redraw_f) settles its debt -- it comes after the
+ * sprite -- and what is still owed is made pending once at the flush's cover redraw, after every in-place sprite
+ * (bb_owed_mark): one more draw of a car at most a frame, no flush. */
+static void bb_owe(volatile struct glr *s)
+{
+    volatile struct shl *L = SHL;
+    if (L->owf != s->frames) { for (uint32_t j = 0; j < 6u; j++) L->owo[j] = 0; L->owc = 0; L->owf = s->frames; }
+    for (uint32_t j = 0; j < 6u; j++) L->owo[j] |= L->sob[j];
+    L->owc |= L->scb;
+}
+static void bb_owed_mark(volatile struct glr *s)
+{
+    volatile struct shl *L = SHL;
+    if (L->owf != s->frames) return;
+    const volatile struct gstate *g = GOBJ;
+    const volatile struct gcstate *c = GCAR;
+    volatile struct cvr *v = CVR;
+    if (g->magic == GOBJ_MAGIC && g->frame == s->frames && g->drawn)
+        for (uint32_t i = 0; i < g->n && i < GOBJ_NI; i++)
+            if (L->owo[i >> 5] & (1u << (i & 31u))) { v->ob[i >> 5] |= 1u << (i & 31u); cvr_box(g->it[i].box); }
+    if (c->magic == GCAR_MAGIC && c->frame == s->frames)
+        for (uint32_t i = 0; i < c->n && i < GCAR_NI; i++)
+            if (L->owc & (1u << i)) { v->cb |= 1u << i; cvr_box(c->it[i].box); }
+    for (uint32_t j = 0; j < 6u; j++) L->owo[j] = 0;
+    L->owc = 0;
+}
+#endif
 #ifdef A4_BBREMARK
 /* Round 89 (phone round r91n: the opponents' headlights "still showing through the cars"; mark 4's frame held no
  * sprite back). A sprite drawn in place over an item its cells flag (cvr_cells: the item nearer than it, marked
@@ -14258,6 +14300,11 @@ int a4_gl_bb(const uint32_t *r, const uint32_t *f)
         if (!((s->frames >> 6) & 1u))           /* bench: on in the red-marked frames, off (as C109) in the green */
 #endif
         bb_remark(s);                               /* round 89 (r91n): and drawn again after it */
+    }
+#elif defined(A4_BBOWED)
+    if (kind != KIND_ADDF && MESH_ON() && cvr_hits(x0, y0, x1 - 1, y1 - 1)) {
+        cvr_flush(s); CVR->k[2]++;
+        bb_owe(s);                                  /* round 89 (r91o): and drawn again once, after it (a4_gl_flush) */
     }
 #elif defined(A4_FLARECEN3)
     if (kind != KIND_ADDF && MESH_ON() && cvr_hits(x0, y0, x1 - 1, y1 - 1)) {
@@ -15927,6 +15974,9 @@ void a4_gl_flush(void)
     { uint32_t t0 = a4_ntick(); batch_draw(s->bfill); A4_PERF[PF_DRAW] += a4_ntick() - t0; }
     s->bfill = 0;
 #ifdef A4_COVREDRAW
+#ifdef A4_BBOWED
+    bb_owed_mark(s);                                /* round 89 (r91o): what in-place sprites are still owed */
+#endif
     { uint32_t t0 = a4_ntick(); cvr_redraw(s); CVR->k[6] += a4_ntick() - t0; }   /* round 78: the covers, again */
 #ifdef A4_SHADSPAN
     {   uint32_t t0 = a4_ntick(); shs_draw(s);                                     /* round 89: the shadow, once a pixel */

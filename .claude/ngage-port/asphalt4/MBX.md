@@ -16284,6 +16284,13 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   no garage capture from an earlier round to compare against. Rule 4, read: after bb_remark the car stays pending,
   so every later sprite whose box meets the pending rectangle flushes the batch and redraws it again -- a chain, where
   C109 cleared the mark at each flush.
+- **Fix, A4_BBOWED (candidate C111 = C109 + it, instead of C110's A4_BBREMARK)**: the items a sprite's own cells met
+  are noted as owed for the frame after A4_BBREDRAWFIRST's flush (bb_owe), not marked pending; any redraw of one
+  settles it (cvr_redraw_f, after the sprite); what is still owed is made pending once at the flush's cover redraw,
+  after every in-place sprite (bb_owed_mark): one more draw of a car at most a frame, no flush, no split batch. C90-
+  C110 rebuild to their bytes. c111 8dc89ef35f2061e3..., 1,038,932 bytes (reproduced); c111f4 (+ A4_FLARECEN4)
+  81c1350c.... Running perf126.sh: C109 / C110 / C111 at the N95 model in the garage (the 350Z, 60 s, gar.sh: the
+  menu to CHOOSE YOUR RIDE, nothing held) and on hl120's 150 s drive, then C111's census.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
