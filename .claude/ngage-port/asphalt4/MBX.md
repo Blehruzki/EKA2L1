@@ -16217,6 +16217,14 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   car their cells flagged (redrawn before them, its mark cleared), 5,894 of those a car not among the span shadow's
   cars -- so in C109 nothing drew that car after them.** The bulk of the flares, not a corner case: the r91n report's
   path, measured.
+- **bat110 (c110, every run under the pointer watch): at110 5,480 (bat109 5,509); m110 2,171 (2,235); pa110 3,279
+  (3,414); rv110 2,030 (2,038)** -- within the runs' spread (bat107 -> bat108 moved pa by +4.6%). The boot fault in
+  each; **pa110 a second: cdlserver.exe at pc 0x83488F5C reading 0x640093, after the game zeroed its context (+191BE,
+  the watch) -- the known teardown fault when the script's pause-menu Downs land on EXIT GAME (n105 / n106 above), not
+  this build's.** The cover redraw's counters (CVR1): draws at 45,602 -> 58,675, pa 106,443 -> 132,687, m 62,285 ->
+  74,910 (objects' share included: sprites over scenery are drawn again after them too); its ticks +5-10%. rules.py
+  as before. **Candidate r91o: a4_r91o_cand.exe = c110, unbaked, 79ef110d392975ded9429d24f8c606cbc18bb68099c618a40d7f534f4d1f244b, 1,038,580 bytes.**
+  Rule 2: not a repeat of r91n (C109: held sprites covered, in-place ones not). Not sent; asking the owner.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
