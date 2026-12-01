@@ -16272,6 +16272,18 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   79ef110d392975ded9429d24f8c606cbc18bb68099c618a40d7f534f4d1f244b, 1,038,580 bytes. Asked of the phone: opponents'
   headlights at night from behind and beside (a capture at the moment if a glow still shows); braking on the 350Z
   and the Z1000; the shadow; the Paris rail. Awaiting.
+- **Phone round r91o (C110) -- the owner: "all looks good now, the headlights, the braking, the shadow and the paris
+  rails. But now I feel like performance has taken a hit. it's barely noticeable with the veyron, but with slower cars
+  it's much more noticeable that framerate has gone down. Also noticeable in the garage."** 5 captures (ph91o,
+  a4tel0-4): tel0 the garage (the 350Z), tel1-4 career Paris at night in the 350Z. **The cover redraw's counters
+  (CVR1, cumulative), per render between captures: its ticks (the frame-end cover redraw and the span shadow) r91n
+  3.1, 3.4, 3.7 ms -- r91o 4.3, 4.7, 4.7 ms: about +1.0-1.3 ms a render**, the flushes A4_BBREDRAWFIRST makes before
+  each sprite (not in that timer) on top; draws a render 60 (r91n) against 66-81 (r91o). The bench's bat110 had shown
+  3-4% fewer frames on Paris and Montmartre (pa 3,414 -> 3,279, m 2,235 -> 2,171), read then as within the runs'
+  spread. **The garage capture: CVR1 all zero -- no cover redraw, no flush, so A4_BBREMARK's code never runs there**;
+  no garage capture from an earlier round to compare against. Rule 4, read: after bb_remark the car stays pending,
+  so every later sprite whose box meets the pending rectangle flushes the batch and redraws it again -- a chain, where
+  C109 cleared the mark at each flush.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
