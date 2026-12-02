@@ -16491,6 +16491,19 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   2,284 (2,366), 7 marks; pa115 3,570 (3,663); rv115 2,080 (2,011) -- the Mini picked in the garage, then LA reversing:
   its shots right (rv115/la_b2, la_r12: the car, road, rail, trees); g_c115 (the garage, 60 s) 1,132.** The watch: its
   two arming lines only, as every battery since C105. Running perf132: C115 against C112 on perf128's race drive.
+- **perf132 (the 350Z, Paris at night, 150 s, the N95 model; the race after the garage; posts from the race's first
+  shot to its end): C115 188.8 ms a post (median 185.1, p90 225.6, 9.69 M), C112 188.6 (196.0, 220.7, 9.57 M) in the
+  same session -- the race unchanged** (perf128's C112, another session, 175.9: the sessions' drives differ).
+- **Rule 4 on C115, read back**: (1) a race frame's ZK is 128 at every use (the present resets it, the first triangle
+  sets 128 where A4_GL_BB is the screen); a pause or menu frame with its 3D offscreen would take 32 for the whole frame,
+  consistent within it. (2) A4_CARPOST needs a car after the list *and* an offscreen frame; rcw: 0 such in a race.
+  (3) A4_CARCLIPCLS acts in the car bake only, on class 0x5000, which no race car showed (modes 1 and 2). (4) The
+  garage's meshes fill the car store sooner (24 meshes, the arena): a full store empties at the next frame, as before,
+  and is rebuilt (one frame on the face path). (5) A4_GARCVT exact (gs_c113k). (6) C112 rebuilt fb706bcb.
+  (7) Guesses named: the late car's draw before the frame's later table triangles is right for opaque faces by the
+  depth test (the garage car has no blended class: its groups are 0x5000 / 0x4000 only), checked by the pictures.
+  **Candidate r91q: a4_r91q_cand.exe = c115, unbaked, 1caa72f33f69465dad33974d3f83bbb5d3b98f232704459b0cbe19554fcc7912, 1039412 bytes.** Rule 2: not a repeat of r91p (C112) -- the
+  garage's convert, its car on the GPU and the near plane per frame are new. Not sent; asking the owner.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
