@@ -319,3 +319,8 @@ offscreen frame (the garage's car 85-166 from the eye), 128 otherwise. gcp7: the
 Pictures (gpd, the standing car, POSTDUMP): C113 against C115 differ only in sub-pixel edges and texel phase inside the
 car. gars.sh: 114.6 ms a post (median 101.0, p90 109.7) against C112's 147.1 (-22%). Scratch as C112. sha256
 1caa72f33f69465d..., 1039412 bytes.
+
+C116.flags = C115.flags with `-DA4_ABCYCLE18` (round 89, a probe: the price of a draw call and a bind before texture
+sheets). By telemetry window each GL_TRIANGLES draw whole, in two halves, or in halves with a bind away and back; the
+picture the same. The added draws and binds per mode in AGG slot 3. ds116: 116 draws added a render in mode 1, 123
+draws and 123 binds in mode 2. sha256 b573e90a8f245fc8..., 1040148 bytes. Not a base.

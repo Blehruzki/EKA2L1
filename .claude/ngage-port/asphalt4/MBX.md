@@ -16660,3 +16660,28 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   band is drawn by day too).
 - **C98 = C97 + -DA4_SKYSTORESKIP.** C90-C97 rebuild to their bytes with the code in the tree. A guard added on the
   way: A4_SKYCHECK and A4_BLDEFER both keep state at 0x460000 and nothing stopped a build of both -- now an #error.
+- **Step 3 again, the measure first (the owner: "go with the texture sheet").** Rule 2: not a repeat of round 18 (the
+  reorder on and off: fewer calls *and* different grouping, the r87a fit ~47 us a draw from one build's blocks) nor of
+  rounds 24/25 (the atlas: fewer calls, but its uploads and the game's 85.33 ms step -- since lifted by A4_THIRDSTEP --
+  hid any saving). This prices a draw and a bind alone, on today's renderer, with the picture unchanged.
+  **A4_ABCYCLE18** (C116 = C115 + -DA4_ABCYCLE18, a probe): by telemetry window, mode 0 every draw as asked, mode 1 each
+  GL_TRIANGLES draw of two or more triangles sent as two halves (the same triangles in the same order, so the same
+  pixels by GL's invariance), mode 2 the same with the last bound texture bound away (0) and back between the halves.
+  Mode word bits 22-23 (AB_DSPLIT_SH); AGG slot = the mode ('AG34'); slot 3 of each segment, unused by the cycle,
+  holds each slot's added draws [1+s] and binds [4+s] (counted at CVT words 17-18, baselines 19-20), so the phone
+  counts its own. A deleted texture name is never bound back (gl_deltex clears it).
+  - ds116 (first): every window mode 0 -- the frame start set the mode word to A4_ABMODE every frame (each earlier
+    cycle has its own branch there; this one had none). Fixed, with an #error against other cycles.
+  - ds116 (third, Instant Play night Paris, 300 s, the N95 model; framestat 2,259, the boot fault only): **mode 1
+    116.2 draws added a render, mode 2 123.0 draws and 123.0 binds** (calls ~80 a render counted before; the added
+    ones include the cars', objects' and shadow's draws). The bench's per-mode times are its own GPU model's (draw
+    3.9 / 5.0 / 7.2 ms a render), not a price. Shots in modes 1 and 2 normal at full size.
+  - The race sat at 0 km/h from ~60 s: a crash ("TOO CLOSE...") and the respawn with '5' held -- the bench's known
+    dead end (yv70: the respawn waits for a fresh press). ds115 (C115, the same script and presses): no crash, 72-311
+    km/h at the four shots. The probe changes the race's timing, so the two runs meet different traffic.
+  - C112 and C115 rebuild to their bytes (fb706bcb, 1caa72f3). **Candidate r91r: a4_r91r_cand.exe = c116, unbaked,
+    b573e90a8f245fc8e5cb857010c7dfd35c0184a96e77a99f8d9a08865821e760, 1,040,148 bytes.** On the phone: one race
+    session of 5 minutes or more (mode 1 and 2 windows may feel slightly slower); the a4tel*.dat files. The price:
+    (slot 1 - slot 0) ms / draws added, (slot 2 - slot 1) ms / binds added. A sheet saves at most ~59 draws a frame
+    (round 89's census, 135.5 -> 76.1) and the binds between them: worth building only if that is several ms. Not sent;
+    asking the owner.
