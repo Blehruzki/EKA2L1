@@ -16357,6 +16357,13 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   you."** perf129 measured three builds, not the ones sent. perf130: the garage scrolled (gars.sh, as perf129) on
   every sent build not yet measured -- C91 (r90b), C94 (r91d), C95 (r91e), C96 (r91f), C100 (r91g), C101 (r91h), C103
   (r91i), C105 (r91j), C106 (r91k), C107 (r91l), C108 (r91m), C109 (r91n), C110 (r91o) -- to find a step.
+- **perf130 so far (gars.sh, the N95 model, 12 cars scrolled; mean / median / p90 ms a post, instructions a post)**: C91
+  (r90b) 161.9 / 139.8 / 208.0, 10.67 M; C94 (r91d) 158.5 / 134.0 / 205.8, 10.46 M; C95 (r91e) 159.2 / 135.5 / 205.5,
+  10.51 M; **C96 (r91f) 147.1 / 131.7 / 165.1, 9.31 M**; C100 (r91g) 147.3; C101 (r91h) 147.5; C103 (r91i) 147.2; C105
+  (r91j) 147.3; C106 (r91k) 147.9 (9.36 M); C112 (r91p, perf129) 147.1 (9.31 M). Car changes: 11-12 posts over 300 ms in
+  each, 5.4-5.9 s in all. **One step, at r91f, and it is faster; flat from r91f to r91p so far.** The phone's record has
+  no garage window before r91o (ph91h-ph91n: all race), so it cannot say. The phone builds before r90b were r84b, r85a,
+  r86c, r87a (candidates on hand, sha checked): perf131 runs the same scroll on them after C107-C110.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
