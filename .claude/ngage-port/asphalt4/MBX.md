@@ -16507,6 +16507,9 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
 - **r91q sent** (the owner: "send it"): a4_r91q_cand.exe = c115, unbaked,
   1caa72f33f69465dad33974d3f83bbb5d3b98f232704459b0cbe19554fcc7912, 1,039,412 bytes. Asked of the phone: the garage
   scrolled (the 350Z especially) against r91p, with a capture there; races as before. Awaiting.
+- **Phone round r91q (C115) -- the owner: "garage is much snappier. Vehicles look the same. race looks the same".**
+  No captures sent. The garage's convert (A4_GARCVT) and its car on the GPU (A4_CARPOST, A4_CARCLIPCLS, A4_ZKVAR) hold
+  on the phone: faster as felt, the cars and the race unchanged as seen. Round 89's garage work closed; C115 the base.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
