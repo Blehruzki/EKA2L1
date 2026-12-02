@@ -538,6 +538,9 @@ void a4_idle_start(void)
 #if defined(A4_MSKIP_ALT) && (defined(A4_ABCYCLE17) || defined(A4_WRAPPROBE) || !defined(A4_LINEFILL))
 #error "A4_MSKIP_ALT alternates the mask skip by frame (CRK1 [40..43]: not with A4_ABCYCLE17 or A4_WRAPPROBE's [40..44])"
 #endif
+#if defined(A4_ABCYCLE18) && (!defined(A4_TEL) || !(A4_ABMODE + 0) || defined(A4_ABCYCLE17) || defined(A4_ABCYCLE16) || defined(A4_ABCYCLE15) || defined(A4_ABCYCLE14) || defined(A4_ABCYCLE13) || defined(A4_ABCYCLE12) || defined(A4_ABCYCLE11) || defined(A4_ABFRAME))
+#error "A4_ABCYCLE18 steps the draw split (bits 22-23) over the build's A4_ABMODE (alone, with A4_TEL)"
+#endif
 #if defined(A4_ABCYCLE17) && (!defined(A4_LINEFILL) || !defined(A4_TEL) || !(A4_ABMODE + 0) || defined(A4_ABCYCLE16) || defined(A4_ABCYCLE15) || defined(A4_ABCYCLE14) || defined(A4_ABCYCLE13) || defined(A4_ABCYCLE12) || defined(A4_ABCYCLE11))
 #error "A4_ABCYCLE17 alternates A4_LINEFILL's mask skip (AB_MSKIP) over the build's A4_ABMODE (alone)"
 #endif
@@ -12964,7 +12967,12 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
 #ifdef A4_AGG
         agg_render(A4_PERF[PF_MFIRST]);
 #endif
-#if defined(A4_TEL) && defined(A4_ABCYCLE17)
+#if defined(A4_TEL) && defined(A4_ABCYCLE18)
+        /* round 89: a4_tel.c steps the draw split (bits 22-23) per window; the rest is A4_ABMODE (the first c116
+         * set PF_MODE to A4_ABMODE here, every frame: the split never ran) */
+        A4_PERF[PF_MODE] |= (uint32_t)(A4_ABMODE) & ~(3u << AB_DSPLIT_SH);
+        s->fmode = A4_PERF[PF_MODE];
+#elif defined(A4_TEL) && defined(A4_ABCYCLE17)
         /* round 83: a4_tel.c alternates AB_MSKIP (bit 21) per window; the rest is A4_ABMODE */
         A4_PERF[PF_MODE] |= (uint32_t)(A4_ABMODE) & ~AB_MSKIP;
         s->fmode = A4_PERF[PF_MODE];
