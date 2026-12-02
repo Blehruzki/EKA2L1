@@ -16417,6 +16417,26 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   presents twice a render (r91p tel1: 4.00 presents, 2.00 skipped), so the phone should gain more than the bench.
   Next: who copies 10% of a garage frame (euser memcpy, entry 0x803A2758 on the RM-320 bench): mcg.sh, r0-r15 at
   every call, C112's bytes, the 350Z, 40 s.
+- **mcg / mcr / mcg2 (who copies in the garage)**: 0x803A2758 (euser's memcpy prologue) is never a block entry on
+  dyncom (mcg: no register entries); a range trace of 0x803A2600-0x803A2B00 from the garage's first triangle (mcr, 1.2M
+  entries) has the calls enter at 0x803A26E0 / 0x803A2774. **mcg2 (r0-r15 there; 4,396 calls in the window): two
+  copies a render make 99% of the bytes -- lr +2A883 (the game's +2A86E: the whole screen 0xE0E9C0 restored from a
+  saved 565 background 0x200D658, 153,600 bytes; 57.9%) and lr +397F5 (the garage scene +3922A: the offscreen 3D
+  buffer's rows 35-203 onto the screen's, 108,160 bytes; 40.9%)**, alternating. The first restores rows the second
+  overwrites at once (35-203); cutting it would change the game's logic (an order dependency): not taken.
+- **The garage car is not the GPU's (gcw: c113 + A4_CARWHY, MEMSNAP of GCAR)**: built 0, taken 0, refused_mode 320,
+  refused_drawn 334, refused_class 1 -- two counted car-mesh calls a render, one refused by the mode/size checks, one
+  because the list was already drawn (g->drawn). So the garage's car goes face by face (engi_349F8 13.8%, lean_tail_cv
+  8.1%, lean_tail 4.9% of pfg112), where a race's cars are baked once and drawn whole. Probing the values (A4_CARWHY2:
+  nobf, mode, nv, nf, the matrix pointer, g->drawn, per mesh).
+- **gcw3 (c113 + A4_CARWHY2: per mesh, CRK1 [40..51]; a first try wrote into [52..55], A4_PHTIMERS' words, and is
+  not read)**: **the 350Z's garage mesh (verts 0x29901A8): nv 940, nf 2,091 -- over the take's 2,048-face cap: 229 of
+  356 calls refused for its size, 127 because the frame's list was already drawn**; a second mesh (433 vertices, 750
+  faces): 117 of 118 calls after the list was drawn. No garage mesh taken (GCAR built 0). So the garage's car is the
+  game's face path: ~30% of pfg112 (engi_349F8 13.8, lean_tail_cv 8.1, lean_tail 4.9, the paint 2.5, draw_prim_take
+  1.5, a4_mesh_insert 1.5). It fits the owner's "slow cars like the 350Z": a mesh over the cap is never the GPU's.
+  The cure is two changes to the car take -- a cap above 2,091 (every array sized by the face count checked) and a
+  car that comes after the list drawn on its own -- not yet made.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The

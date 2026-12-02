@@ -9458,6 +9458,17 @@ static int a4_car_take_i(uint32_t cam, uint32_t verts, uint32_t nv, uint32_t fac
         if (g->full) { gobj_clear(g); g->resets++; }
     }
     if (c->frame != s->frames) { c->frame = s->frames; c->n = 0; }
+#ifdef A4_CARWHY2
+    {   /* bench (round 89, the garage: refused_mode and refused_drawn once each a render): per mesh (the first verts seen
+         * in [40..45], another in [46..51]; CRK1 [52..60] are A4_PHTIMERS') -- calls, with the list drawn, nv, nf, refused
+         * by the mode / size checks below (nobf, mode 0 or > 7, nv 0 or > 1024, nf 0 or > 2048, no matrix), verts */
+        volatile uint32_t *C_ = crk_get();
+        const uint32_t k_ = verts == C_[45] || !C_[45] ? 40u : 46u;
+        C_[k_]++; C_[k_ + 1u] += g->drawn != 0u; C_[k_ + 2u] = nv; C_[k_ + 3u] = nf;
+        C_[k_ + 4u] += (nobf || mode == 0u || mode > 7u || nv == 0u || nv > 1024u || nf == 0u || nf > 2048u || !GO32(cam + 0x3Cu));
+        C_[k_ + 5u] = verts;
+    }
+#endif
     if (g->drawn || c->n >= GCAR_NI) { c->refused_drawn++; WHY(7u); return 0; }
 #ifdef A4_GOBJ_AB
     if ((s->frames >> (A4_GOBJ_AB)) & 1u) { c->refused_mode++; return 0; }
