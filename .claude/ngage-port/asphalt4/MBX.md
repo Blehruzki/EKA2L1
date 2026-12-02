@@ -16353,6 +16353,10 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   build, stock's 490-603, C112's 453-527 -- the game's own load. The phone's garage (r91p tel1): 50.3 ms a render,
   429 of 458 under 60 ms, 21 over 130 (the changes); r91o's tel0 the same phases (3D 20.6 / 21.8, composite 11.0 /
   10.7). Neither is r91p's: the darker car is the game's look, the garage as fast as it has been, faster than stock.
+- **The owner: "there were several builds before where the garage felt snappier than now. That's why I'm telling
+  you."** perf129 measured three builds, not the ones sent. perf130: the garage scrolled (gars.sh, as perf129) on
+  every sent build not yet measured -- C91 (r90b), C94 (r91d), C95 (r91e), C96 (r91f), C100 (r91g), C101 (r91h), C103
+  (r91i), C105 (r91j), C106 (r91k), C107 (r91l), C108 (r91m), C109 (r91n), C110 (r91o) -- to find a step.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
