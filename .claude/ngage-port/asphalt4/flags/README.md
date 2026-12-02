@@ -297,3 +297,25 @@ cells had just made, leaving its flagged quads on the bodies. Now no flush: the 
 once after the sprite. perf127 at the N95 model: 172.9 ms a post on hl120's drive (C109 186.4, C110 193.8); its census
 leaves 0 of 28,665 flares the game's order puts behind a car. sha256 fb706bcb22ad613b..., 1,037,796 bytes.
 Bench only: `-DA4_BBOWED` (C111's owed set).
+
+C113.flags = C112.flags with `-DA4_GARCVT` (round 89, the owner: "make it faster", the garage). The garage renders its
+3D offscreen, so cvt_install (which finds the back buffer from A4_GL_BB) never installed our present convert there:
+every garage present ran the runtime's own +CB70 until the first race frame (16.8% of a garage frame, pfg112; installs
+0 in every garage capture of r91o / r91p). The frame's first triangle now keeps the game's 3D context, whose target is
+the screen again by the present, and cvt_install takes the back buffer from it with the same checks. gs_c113k
+(+ A4_CVTCHECK): 229 converts in the garage compared with +CB70's, 0 words differing. gars.sh: 140.2 ms a post against
+C112's 147.1 (-5%). Scratch as C112. sha256 e059ac0fcafd3c20..., 1037892 bytes.
+
+C114 (A4_CARNOBF: the take accepting the routine's no-back-face calls) and C114a (A4_CARBIG: the face cap at 4,096) are
+bench builds withdrawn: the nobf calls are the shadow's mode-0 mesh, and the 2,091-face reading was a census word the
+crack fill also writes; no flags files.
+
+C115.flags = C113.flags with `-DA4_CARPOST -DA4_CARCLIPCLS -DA4_ZKVAR` (round 89, the garage's car on the GPU). The garage
+draws its car after its shadow, whose first face draws the frame's list, so the car was refused as after the list and
+went face by face (~30% of a garage frame). A4_CARPOST takes such a car and draws it at once on its own -- only in a
+frame whose 3D is offscreen (a race has none such: rcw, 0 of 5,716). A4_CARCLIPCLS: the garage's mode 6 class 0x5000
+(0x4000 with the near-clip bit) baked as the plain class. A4_ZKVAR: the near plane a value per frame, 32 in an
+offscreen frame (the garage's car 85-166 from the eye), 128 otherwise. gcp7: the car taken in every garage frame.
+Pictures (gpd, the standing car, POSTDUMP): C113 against C115 differ only in sub-pixel edges and texel phase inside the
+car. gars.sh: 114.6 ms a post (median 101.0, p90 109.7) against C112's 147.1 (-22%). Scratch as C112. sha256
+1caa72f33f69465d..., 1039412 bytes.
