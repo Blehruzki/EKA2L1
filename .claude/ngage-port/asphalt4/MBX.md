@@ -16364,6 +16364,18 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   each, 5.4-5.9 s in all. **One step, at r91f, and it is faster; flat from r91f to r91p so far.** The phone's record has
   no garage window before r91o (ph91h-ph91n: all race), so it cannot say. The phone builds before r90b were r84b, r85a,
   r86c, r87a (candidates on hand, sha checked): perf131 runs the same scroll on them after C107-C110.
+- **perf130 done, perf131 (the four before r90b), same scroll, the N95 model; the boot fault only in each; mean ms a
+  post, instructions a post**: stock 257.7 (20.50 M); **r84b 160.4 (10.63 M), r85a 160.2, r86c 161.1, r87a 161.0 (10.67
+  M)**; C91 (r90b) 161.9; C92 (r91a) 160.9; C93 (r91b/c) 158.5; C94 (r91d) 158.5; C95 (r91e) 159.2 (10.51 M); **C96
+  (r91f) 147.1 (9.31 M)**; C100 147.3; C101 147.5; C103 147.2; C105 147.3; C106 147.9; C107 147.6; C108 148.1 (9.37 M);
+  C109 147.4; C110 147.5; C112 (r91p) 147.1 (9.31 M). Car changes 11-12 posts over 300 ms, 5.3-5.9 s, in every build.
+  **No sent build was faster in the garage than r91p on the bench: one step, at r91f, 9% faster, and flat (within 0.7%)
+  from r91f to r91p.** The cars reached (the name banner after each of the 12 presses, gs_names.png): stock misses
+  every other press (Mini, 350Z, 350Z, SLK, SLK, M3, M3, ...); r84b-C95 miss one, on the 350Z (Mini, 350Z, 350Z, SLK,
+  M3, ... RGT); C96 on take every press (... RGT, Z1000) -- the game drops a press that falls inside a long frame, so
+  slower frames lose presses; r91f on lose fewer, not more. Not measured by the bench: the phone's own GPU driver
+  (the model's texture upload is 30 ns a byte) and its caches. r87a's telemetry decodes with today's reader, so a
+  phone A/B of any sent build against r91p in the garage is possible. Asking the owner.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
