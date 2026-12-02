@@ -16343,6 +16343,16 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   night that capture is dark, where the game's own var 1 bakes a fixed picture. A guess until measured: perf129 --
   the untouched game (stock), C92 (before M1SKY), C93, C112: the 350Z at Paris night (60 s, a shot every 5 s) and
   the garage scrolled (Right every 4 s, 12 times; gars.sh), at the N95 model.
+- **perf129 (the N95 model; the boot fault only in each)**: **the player's 350Z at Paris night (60 s, a shot every 5
+  s, orange paint pixels' mean RGB in its box; up91h/pz_st_c112.png at full size): stock (the untouched game) (140-158,
+  78-96, 44-63); C92 (no live reflection) (138-158, 78-95, 45-63); C93 (134-158, 78-95, 44-62); C112 (132-168, 77-95,
+  45-62) -- the same in all four. The game itself draws the player's car this dull at night**; the live reflection
+  changes nothing measurable; the darker look is stock, not the port's (an opponent's plain-textured paint is
+  brighter in the game too). **The garage scrolled (12 cars, posts timed): stock 257.7 ms a post (median 244.3), C92
+  160.9 (135.3), C93 158.5 (135.2), C112 147.1 (132.4, p90 166.0)**; each car change one post of 450-600 ms in every
+  build, stock's 490-603, C112's 453-527 -- the game's own load. The phone's garage (r91p tel1): 50.3 ms a render,
+  429 of 458 under 60 ms, 21 over 130 (the changes); r91o's tel0 the same phases (3D 20.6 / 21.8, composite 11.0 /
+  10.7). Neither is r91p's: the darker car is the game's look, the garage as fast as it has been, faster than stock.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
