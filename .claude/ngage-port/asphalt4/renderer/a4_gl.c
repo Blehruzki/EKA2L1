@@ -12618,6 +12618,17 @@ static void gl_dyn_link(void)
     G[1] = 1u;
 }
 #endif
+#ifdef A4_GARCVT
+#if !defined(A4_PX6) || defined(A4_PX6_NOCVT)
+#error "A4_GARCVT is the converter's install in the garage: it needs A4_PX6 without A4_PX6_NOCVT"
+#endif
+/* Round 89 (the owner: "make it faster", the garage): the game's 3D context, kept at each frame's first triangle for
+ * cvt_install. The garage renders its 3D offscreen, so A4_GL_BB never found the screen there and the runtime's own
+ * convert (+CB70) ran at every present until the first race frame -- 16.8% of a garage frame's modelled cycles
+ * (pfg112), and on the phone no install in any garage capture of r91o / r91p. By the present the game has put the
+ * context's target back on the screen (ctx[0x4c], probed). A word of CVT's block (0x412100 + 12 x 4), unused. */
+#define GARCVT_CTX (*(volatile uint32_t *)0x00412130u)
+#endif
 static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
 {
 #ifdef A4_GLDYN
@@ -12801,6 +12812,9 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
          * the next frame, was composited onto the SCREEN, over the 2D drawn before it
          * (round 13-14: the HOME panel and the garage's stats box and bar). */
         *(volatile uint32_t *)A4_GL_BB = gctx[0x4c / 4];
+#ifdef A4_GARCVT
+        GARCVT_CTX = (uint32_t)(uintptr_t)gctx;           /* round 89: for cvt_install at the present */
+#endif
 #ifdef A4_BLENDCEN
         blend_reset();                                  /* bench: a frame with no composite leaves nothing behind */
 #endif
@@ -15862,7 +15876,18 @@ static void cvt_install(void)
     /* Not the screen's buffer: this frame's 3D went to another target (the garage's car renders
      * offscreen). Not a refusal -- tried again at the next present ([87] counts these); a refusal
      * here kept the converter off for good when the garage came before the first race frame. */
+#ifdef A4_GARCVT
+    if (bb[8] != buf || bb[9] != 320u || bb[10] != 240u) {
+        /* round 89 (the garage): by the present the game has put its 3D context's target back on the screen
+         * (pfgar probe: ctx[0x4c] the screen's pixels, A4_GL_BB still the offscreen buffer) -- the same checks on it */
+        const uint32_t g = GARCVT_CTX, b2 = g ? ((const volatile uint32_t *)(uintptr_t)g)[0x4c / 4] : 0u;
+        bb = (const uint32_t *)(uintptr_t)(b2 - 0xC0u);
+        if (!b2 || b2 == buf || (b2 & 3u) || (b2 & 0xFFFu) < 0xC0u
+            || bb[8] != b2 || bb[9] != 320u || bb[10] != 240u) { ((volatile uint32_t *)0x00412D00u)[87]++; return; }
+    }
+#else
     if (bb[8] != buf || bb[9] != 320u || bb[10] != 240u) { ((volatile uint32_t *)0x00412D00u)[87]++; return; }
+#endif
     uint32_t *conv = (uint32_t *)(uintptr_t)bb[3];
     if (!conv || ((uintptr_t)conv & 3u) || conv[1] != (uint32_t)(uintptr_t)bb) { CVT[0] = 3u; ((volatile uint32_t *)0x00412D00u)[89] = 3u; return; }
     volatile uint32_t *our = CVT + 4;

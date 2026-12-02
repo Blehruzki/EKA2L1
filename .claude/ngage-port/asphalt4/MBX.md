@@ -16376,6 +16376,47 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   slower frames lose presses; r91f on lose fewer, not more. Not measured by the bench: the phone's own GPU driver
   (the model's texture upload is 30 ns a byte) and its caches. r87a's telemetry decodes with today's reader, so a
   phone A/B of any sent build against r91p in the garage is possible. Asking the owner.
+- **The owner: "Alright, make it faster then"** (the garage).
+- **pfg112 (a cycle profile of the garage at the N95 model, r91p's bytes rebuilt with a symbol map: fb706bcb..., the
+  350Z shown, gated from the first triangle (EKA2L1_PCPROF_ON=700BF3B0: a4_gl_draw_prim), 1e9 skipped, 1.5e9
+  credited; the first try, ungated at 6.5e9, never reached its length)**: ngibackbuffer.dll +CCB8 (the runtime's 565 ->
+  32 present convert) **16.8%**; euser +5A04 10.1%; engi_349F8 13.8%; lean_tail_cv 8.1% + lean_tail 4.9%;
+  a4_comp_row 7.7%; a4_engv_29736 4.7%; batch_draw 4.1%; a4_gl_flush 2.4%; a4_fill_alpha 2.3%; the game's own
+  code 11.9%. **a4_cvt565_run (ours, ~16 instructions for four pixels against +CB70's 40) does not run in the
+  garage**: cvt_install finds the back buffer from A4_GL_BB (bb = buf - 0xC0), and the garage's 3D goes to an
+  offscreen buffer, so it waits for the first race frame. **The phone says the same: every garage capture of r91o
+  and r91p has census [90] installs 0, [91] fast 0, [87] skips counting (230-714); the first race window has
+  installs 1.** The phone's phase line in the decoder labels t_flush (h[18]) "composite"; the window line's
+  composite is w_comp. Phone garage per render (r91p tel1): 3D pass 19.0 (hook 10.3), frame-end flush 10.5
+  (composite 8.85, read 6.23, in it: A4_IMM), 2D 3.7, present 0.7, the rest 16.4.
+- **A4_GARCVT (C113 = C112 + it)**: a4_fps_tramp (+0x1E6, DoPresent's `ldr r0,[r4,#0x20]`) leaves r4 in CVT[12];
+  cvt_install, when A4_GL_BB is not the screen, tries [r4+0x20] as the bb (laid out as the race's: bb[8] == bb +
+  0xC0, 320x240), then the converter's own checks. c113 1,037,944 bytes; C90-C112 rebuild to their bytes (rbchk24:
+  22 of 22 SAME). **gs_c113k (+ A4_CVTCHECK, the garage scroll): no install -- [87] 460, [90] 0.** The probe
+  (A4_GARCVTPROBE, MEMSNAP of CVT): r4 0x2000168, [r4+0x20] 0xE34488 -- a runtime.dll object (vtables 0x70103448 /
+  0x70103470), not the bb (its +0x20 0x00370032). Next: the probe searches one and two pointers from it and from r4
+  for the bb's layout.
+- **The probes, read** (gcvp, gheap; MEMSNAP of CVT and of the 0xE00000 heap, 0x35000 bytes, in the garage): a
+  pointer search 0x400000-0x8000000 read 0x6C0020 unmapped and stopped the run (a bench-only probe; removed). The heap
+  snapshot (py/heapbb.py): **one bb-shaped object, 0xE0E900** (pixels 0xE0E9C0, 320x240, converter 0xE34448 with
+  [1] == bb, vtable 0x71124158), reached from [r4+0x20] only through the runtime's internals (o+0x14 -> +0xF4 ->
+  +0x3C -> +0x20): not taken -- four offsets in another vendor's objects, unreadable-pointer risk on the phone.
+  **The game's own 3D context at the present (MESH->gctx, 0x2182588): ctx[0x4c] = 0xE0E9C0, the screen's pixels,
+  while A4_GL_BB is still the offscreen 0x2815388** -- the game puts the target back on the screen after the
+  garage's 3D. **A4_GARCVT redone on that**: the frame's first triangle keeps gctx in CVT[12] (0x412130, unused);
+  cvt_install, when A4_GL_BB is not the screen, takes ctx[0x4c] at the present through the same checks (bb[8] ==
+  it, 320x240), then the converter's own (conv[1], the hash, the stub). a4_fps_tramp untouched (its edit reverted).
+  The same object the race finds, so the converter's verdicts are the race's. Running gs_c113k (+ A4_CVTCHECK).
+- **gs_c113k (c113k = C112 + A4_GARCVT + A4_CVTCHECK, fba576d9..., 1,037,956 bytes; the garage scroll; the boot fault
+  only)**: **in the garage: [90] installs 1, [87] skips 0, [91] fast 229, [94] converts compared 229, [93] words
+  differing 0** -- our convert in the garage, exact against +CB70's own on every one. c113 (C112 + A4_GARCVT) e059ac0f...,
+  1,037,892 bytes; C112 rebuilt fb706bcb (unchanged).
+- **gs_c113 / gs_c112b (gars.sh, the N95 model, 12 cars)**: **C113 140.2 ms a post (median 125.2, p90 158.1, 8.72 M
+  instructions)** against C112 147.1 / 148.0 (median 132.4 / 132.5, 9.31 / 9.35 M): **-5%** a post, -6% instructions;
+  car changes 12 posts over 300 ms in each (6.0 s, 5.7 s). The bench presents once a render here; the phone's garage
+  presents twice a render (r91p tel1: 4.00 presents, 2.00 skipped), so the phone should gain more than the bench.
+  Next: who copies 10% of a garage frame (euser memcpy, entry 0x803A2758 on the RM-320 bench): mcg.sh, r0-r15 at
+  every call, C112's bytes, the 350Z, 40 s.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
