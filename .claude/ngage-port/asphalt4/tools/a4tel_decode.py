@@ -70,7 +70,8 @@ for fn in sys.argv[1:]:
                 if not a[0]: continue
                 r = a[0]; hist = a[16:32]; nh = sum(hist)
                 over = sum(hist[7:]) if nh else 0          # bins >= 90 ms
-                if fw == 0x41473235: lbl = 'mesh list' if m & 2 else 'no mesh list'
+                if fw == 0x41473334: lbl = ('whole', 'split in halves', 'halves + a bind', '?')[m]   # round 89: A4_ABCYCLE18
+                elif fw == 0x41473235: lbl = 'mesh list' if m & 2 else 'no mesh list'
                 elif fw == 0x41473234: lbl = 'atlas' if m & 2 else 'no atlas'
                 elif fw == 0x41473233: lbl = '%s, %s' % ('PLD' if m & 1 else 'no PLD', '24-row strips' if m & 2 else '16-row strips')
                 else: lbl = ('%s, %s' % ('skip' if m & 1 else 'kept', b1 if m & 2 else b0)) if ag20 else ('skip' if m & 1 else 'kept')

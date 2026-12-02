@@ -516,6 +516,8 @@ void a4_idle_start(void)
 #define AB_MEMO 65536u   /* round 53: with it, the corner memo (A4_MESHMEMO); alone (slot 2) the game's front end again */
 #define AB_GPUSKY 131072u /* round 54: the backdrop drawn on the GPU (A4_GPUSKY; stepped per window by A4_ABCYCLE14) */
 #define AB_MSKIP 2097152u /* round 83: bit 21, a fully drawn row's drawn-mask pass skipped (A4_LINEFILL; A4_ABCYCLE17 steps it) */
+#define AB_DSPLIT_SH 22u  /* round 89: bits 22-23, the draw-call price (A4_ABCYCLE18): 0 whole, 1 each draw in two halves, 2 halves
+                           * with a texture bind away and back between them -- the picture the same in all three */
 #ifdef A4_ABCYCLE17
 #define MSKIP_ON(mode) (((mode) & AB_MSKIP) != 0u)
 #elif defined(A4_MSKIP_NEVER)
@@ -1074,8 +1076,19 @@ static void  gl_finish(void){ ((void(*)(void))F(8))(); }   /* unused since the p
 static void  gl_readpixels(int,int,int,int,uint32_t,uint32_t,void*) __attribute__((unused));   /* unused in -DA4_NO_BLIT */
 static void  gl_readpixels(int x,int y,int w,int h,uint32_t f,uint32_t t,void*p){ ((void(*)(int,int,int,int,uint32_t,uint32_t,void*))F(9))(x,y,w,h,f,t,p); }
 static void  gl_gentex(int n,uint32_t*t){ ((void(*)(int,uint32_t*))F(10))(n,t); }
+#ifdef A4_ABCYCLE18
+#define DSPLIT_TEX (*(volatile uint32_t *)0x00412140u)
+#define DSPLIT_ND  (*(volatile uint32_t *)0x00412144u)
+#define DSPLIT_NB  (*(volatile uint32_t *)0x00412148u)
+#endif
 #ifdef A4_M1SKY
+#ifdef A4_ABCYCLE18
+/* a deleted name is never bound back between two halves (binding it would make a new, empty texture) */
+static void  gl_deltex(int n,const uint32_t*t){ for (int i = 0; i < n; i++) if (t[i] == DSPLIT_TEX) DSPLIT_TEX = 0u;
+    ((void(*)(int,const uint32_t*))F(46))(n,t); }
+#else
 static void  gl_deltex(int n,const uint32_t*t){ ((void(*)(int,const uint32_t*))F(46))(n,t); }   /* ord 47, A4_M1SKY's slot */
+#endif
 #endif
 #ifdef A4_GPUCHECK
 #ifndef A4_M1SKY
@@ -1083,7 +1096,11 @@ static void  gl_deltex(int n,const uint32_t*t){ ((void(*)(int,const uint32_t*))F
 #endif
 static const char *gl_getstring(uint32_t n){ return ((const char *(*)(uint32_t))F(47))(n); }   /* ord 70 */
 #endif
+#ifdef A4_ABCYCLE18
+static void  gl_bindtex(uint32_t tg,uint32_t t){ if (tg == GL_TEXTURE_2D) DSPLIT_TEX = t; ((void(*)(uint32_t,uint32_t))F(11))(tg,t); }
+#else
 static void  gl_bindtex(uint32_t tg,uint32_t t){ ((void(*)(uint32_t,uint32_t))F(11))(tg,t); }
+#endif
 static void  gl_teximage(uint32_t tg,int l,int ifmt,int w,int h,int b,uint32_t f,uint32_t t,const void*p){ ((void(*)(uint32_t,int,int,int,int,int,uint32_t,uint32_t,const void*))F(12))(tg,l,ifmt,w,h,b,f,t,p); }
 static void  gl_texparamx(uint32_t tg,uint32_t p,int v){ ((void(*)(uint32_t,uint32_t,int))F(13))(tg,p,v); }
 static void  gl_enable_now(uint32_t c){ ((void(*)(uint32_t))F(14))(c); }
@@ -1094,9 +1111,44 @@ static void  gl_enableclient(uint32_t a){ ((void(*)(uint32_t))F(18))(a); }
 static void  gl_vertexptr(int s,uint32_t t,int st,const void*p){ ((void(*)(int,uint32_t,int,const void*))F(19))(s,t,st,p); }
 static void  gl_texcoordptr(int s,uint32_t t,int st,const void*p){ ((void(*)(int,uint32_t,int,const void*))F(20))(s,t,st,p); }
 static void  gl_color4x(int r,int g,int b,int a){ ((void(*)(int,int,int,int))F(21))(r,g,b,a); }
+#ifdef A4_ABCYCLE18
+/* Round 89 (the owner: "go with the texture sheet"; round 89's step 3: "the measure first"). What a draw call and a bind
+ * cost on the phone now, before a sheet is built to save them: round 24's atlas (75 fewer calls) showed no steady gain,
+ * but its races sat at the game's 85 ms step, which hides any saving. By window (a4_tel.c): 0 every draw as asked, 1
+ * each GL_TRIANGLES draw of two or more triangles in two halves (the same triangles in the same order), 2 the same
+ * with the last bound texture bound away (0) and back between the halves. The telemetry's aggregate per mode prices
+ * them: (1 - 0) / the extra draws, (2 - 1) / the extra binds. DSPLIT_TEX: the texture bound last; DSPLIT_ND / _NB:
+ * the halves split and the binds added, totals for the bench (CVT words, unused: 0x412100 + 4 x 16..18). */
+#define DSPLIT_MODE() ((A4_PERF[PF_MODE] >> AB_DSPLIT_SH) & 3u)
+static void dsplit_mid(void)
+{
+    if (DSPLIT_MODE() == 2u) {
+        const uint32_t t = DSPLIT_TEX;
+        ((void(*)(uint32_t,uint32_t))F(11))(GL_TEXTURE_2D, 0u); ((void(*)(uint32_t,uint32_t))F(11))(GL_TEXTURE_2D, t);
+        DSPLIT_NB++;
+    }
+    DSPLIT_ND++;
+}
+static void  gl_drawarrays(uint32_t m,int f,int c){ lz_flush(); TIM2_CORNERS(c);
+    if (DSPLIT_MODE() && m == GL_TRIANGLES && c >= 6) {
+        const int c1 = (int)(((uint32_t)c / 6u) * 3u);
+        ((void(*)(uint32_t,int,int))F(22))(m,f,c1); dsplit_mid(); ((void(*)(uint32_t,int,int))F(22))(m,f + c1,c - c1); return;
+    }
+    ((void(*)(uint32_t,int,int))F(22))(m,f,c); }
+static void  gl_drawelements(uint32_t m,int c,uint32_t t,const void*ix) __attribute__((unused));
+static void  gl_drawelements(uint32_t m,int c,uint32_t t,const void*ix){ lz_flush(); TIM2_CORNERS(c);
+    if (DSPLIT_MODE() && m == GL_TRIANGLES && c >= 6 && (t == GL_UNSIGNED_SHORT || t == GL_UNSIGNED_BYTE)) {
+        const int c1 = (int)(((uint32_t)c / 6u) * 3u);
+        const uint8_t *i2 = (const uint8_t *)ix + (t == GL_UNSIGNED_SHORT ? 2 * c1 : c1);
+        ((void(*)(uint32_t,int,uint32_t,const void*))F(27))(m,c1,t,ix); dsplit_mid();
+        ((void(*)(uint32_t,int,uint32_t,const void*))F(27))(m,c - c1,t,(const void *)i2); return;
+    }
+    ((void(*)(uint32_t,int,uint32_t,const void*))F(27))(m,c,t,ix); }   /* ord 55 (stage 4, against the ROM) */
+#else
 static void  gl_drawarrays(uint32_t m,int f,int c){ lz_flush(); TIM2_CORNERS(c); ((void(*)(uint32_t,int,int))F(22))(m,f,c); }
 static void  gl_drawelements(uint32_t m,int c,uint32_t t,const void*ix) __attribute__((unused));
 static void  gl_drawelements(uint32_t m,int c,uint32_t t,const void*ix){ lz_flush(); TIM2_CORNERS(c); ((void(*)(uint32_t,int,uint32_t,const void*))F(27))(m,c,t,ix); }   /* ord 55 (stage 4, against the ROM) */
+#endif
 static void  gl_shademodel(uint32_t m){ ((void(*)(uint32_t))F(23))(m); }
 static void  gl_texenvx(uint32_t tg,uint32_t p,int v){ ((void(*)(uint32_t,uint32_t,int))F(24))(tg,p,v); }
 static uint32_t gl_geterror(void){ return ((uint32_t(*)(void))F(25))(); }   /* device probe */
@@ -1578,7 +1630,9 @@ _Static_assert(A4_GL_STEP >= A4_GL_AGG + sizeof(struct agg) + 4u && A4_GL_STEP +
 #endif
 /* the slot of a mode: bit 0 AB_SKIPREP, bit 1 AB_INDEXED (round 20; round 19 used
  * (mode >> 2) & 3, its files carry no format word after the segments) */
-#if defined(A4_ABCYCLE17)
+#if defined(A4_ABCYCLE18)
+#define AGG_SLOT(m) (((m) >> 22) & 3u)                                       /* round 89: the draw split (AB_DSPLIT_SH) */
+#elif defined(A4_ABCYCLE17)
 #define AGG_SLOT(m) (((m) >> 21) & 1u)                                       /* round 83: the mask skip (AB_MSKIP) */
 #elif defined(A4_ABCYCLE16)
 #define AGG_SLOT(m) (((m) >> 20) & 1u)                                       /* round 57: the census counting (AB_IDLE) */

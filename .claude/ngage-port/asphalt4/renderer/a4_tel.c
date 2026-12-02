@@ -408,7 +408,9 @@ void a4_tel_tick(uint32_t had)
         uint32_t r = pf[PF_RENDERS], w = a4_ntick() - pf[PF_T0];
         if (r && w < r * 500u) {
             uint32_t m = pf[PF_MODE];                /* a4_gl.c AGG_SLOT */
-#if defined(A4_ABCYCLE17)
+#if defined(A4_ABCYCLE18)
+            volatile uint32_t *a = (volatile uint32_t *)0x00421000u + ((m >> 22) & 3u) * 32u;
+#elif defined(A4_ABCYCLE17)
             volatile uint32_t *a = (volatile uint32_t *)0x00421000u + ((m >> 21) & 1u) * 32u;
 #elif defined(A4_ABCYCLE16)
             volatile uint32_t *a = (volatile uint32_t *)0x00421000u + ((m >> 20) & 1u) * 32u;
@@ -440,7 +442,9 @@ void a4_tel_tick(uint32_t had)
             a[9] += pf[PF_REO]; a[10] += pf[PF_CALLS]; a[11] += pf[PF_RUNS0]; a[12] += pf[PF_TRIS];
             a[13] += pf[PF_NPRES]; a[14] += pf[PF_SKIPPED]; a[15]++;
         }
-#if defined(A4_ABCYCLE17)
+#if defined(A4_ABCYCLE18)
+        *(volatile uint32_t *)0x00421600u = 0x41473334u;   /* 'AG34': slot = the draw split (0 whole, 1 halves, 2 halves + a bind) */
+#elif defined(A4_ABCYCLE17)
         *(volatile uint32_t *)0x00421600u = 0x41473333u;   /* 'AG33': slot = the mask skip (AB_MSKIP) */
 #elif defined(A4_ABCYCLE16)
         *(volatile uint32_t *)0x00421600u = 0x41473332u;   /* 'AG32': slot = the census counting (AB_IDLE) */
@@ -598,7 +602,12 @@ void a4_tel_tick(uint32_t had)
     (void)mark;
     {   /* next window: reset the timers after the write, so its cost is in no window */
         volatile uint32_t *pf = A4_PERF;
-#if defined(A4_ABCYCLE17)
+#if defined(A4_ABCYCLE18)
+        /* round 89: the draw split (bits 22-23) 0, 1, 2 in turn by window; the build's A4_ABMODE kept */
+        {   uint32_t n = ((pf[PF_MODE] >> 22) & 3u) + 1u;
+            if (n > 2u) n = 0u;
+            pf[PF_MODE] = ((uint32_t)(A4_ABMODE) & ~(3u << 22)) | (n << 22); }
+#elif defined(A4_ABCYCLE17)
         /* round 83: the mask skip (AB_MSKIP, bit 21) on and off by window; the build's A4_ABMODE kept */
         pf[PF_MODE] = ((uint32_t)(A4_ABMODE) & ~2097152u) | ((((pf[PF_MODE] >> 21) & 1u) ^ 1u) << 21);
 #elif defined(A4_ABCYCLE16)
