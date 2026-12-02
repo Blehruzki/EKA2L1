@@ -16475,6 +16475,18 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   A4_ZKVAR, 1caa72f3..., 1,039,412 bytes): taken 322 in 322 frames, refused_near 0** (refused_mode 308: the shadow
   mesh, mode 0, the game's). C112 rebuilt fb706bcb. Next: every garage car at full size against C113 (gpic2), then
   the timing.
+- **gpic2 (every garage car, 27 presses, full-size shots, C113 and C115)**: each car's region differs 5-13 k screen
+  pixels (1280-wide shots); gpd_2/3/7 at full size: edges and texel phase only -- the same cars, colours, glass, wheels,
+  shadow and floor; the Skyline's face path shows a dark seam over the hood that the GPU's whole car does not.
+  **gpd (POSTDUMP, 150 posts each, the arrival car): the garage car stands still, so each build's frames are identical
+  to each other; C113's against C115's: 3,943 pixels differing (> 8 in a channel) of 54,080 in rows 35-203, all
+  inside the car's box (37,95)-(181,180)** -- 4x NEAREST (pdA/pdB/pdD.png, the Veyron): sub-pixel edges and texel
+  sampling (the face path's corners on integer pixels, the GPU's not), the class of difference every race car has had
+  on the GPU since round 67; nothing missing, no colour or depth change.
+- **gs_c115t / gs_c113t (gars.sh, 12 cars, the N95 model)**: **C115 114.6 ms a post (median 101.0, p90 109.7, 6.70 M
+  instructions)**; C113 140.4 (124.8, 159.6, 8.74 M); C112 147.1 / 148.0. **-22% a post against r91p (median -24%,
+  p90 -34%), -28% instructions.** The 12 car changes 6.3 s against 5.7-6.0 (each car's bake, once). Next: the battery
+  (bat115.sh: the six maps, Instant Play with marks, Paris, the Mini reversing, the garage).
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
