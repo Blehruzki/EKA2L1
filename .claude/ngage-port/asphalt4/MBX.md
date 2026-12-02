@@ -16487,6 +16487,10 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   instructions)**; C113 140.4 (124.8, 159.6, 8.74 M); C112 147.1 / 148.0. **-22% a post against r91p (median -24%,
   p90 -34%), -28% instructions.** The 12 car changes 6.3 s against 5.7-6.0 (each car's bake, once). Next: the battery
   (bat115.sh: the six maps, Instant Play with marks, Paris, the Mini reversing, the garage).
+- **bat115 (c115, every run under the pointer watch; the boot fault only in each): at115 5,733 (bat112 5,672); m115
+  2,284 (2,366), 7 marks; pa115 3,570 (3,663); rv115 2,080 (2,011) -- the Mini picked in the garage, then LA reversing:
+  its shots right (rv115/la_b2, la_r12: the car, road, rail, trees); g_c115 (the garage, 60 s) 1,132.** The watch: its
+  two arming lines only, as every battery since C105. Running perf132: C115 against C112 on perf128's race drive.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
