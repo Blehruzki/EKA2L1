@@ -243,8 +243,24 @@
 #define EGL_GREEN_SIZE 0x3023
 #define EGL_RED_SIZE   0x3024
 #endif
+#ifdef A4_ZKVAR
+/* Round 89 (the owner: "make it faster", the garage): the near plane per frame -- 128 as ever, ZK_OFF in a frame whose 3D
+ * goes offscreen (the menus' garage, carpost_ok), set at the frame's first triangle before the list and back to 128 at
+ * the present, so every depth of a frame (the table's ZK/ZW, the list's and the cars' projection, the nudges, the near
+ * tests) is made with one value. The garage's camera sits close: its car's nearest vertex 85 to 166 from the eye (gcp6),
+ * inside the GPU's plane at 128, so the car was the game's, face by face. A word of CVT's block (0x412100 + 4 x 15),
+ * with a tag in its high half: anything else reads 128. */
+#if !defined(A4_CARPOST)
+#error "A4_ZKVAR tells an offscreen frame by A4_CARPOST's carpost_ok"
+#endif
+#define ZK_CUR   (*(volatile uint32_t *)0x0041213Cu)
+#define ZK_MAGIC 0x5A4B0000u
+#define ZK_OFF   32u
+#define ZK ((int32_t)(((ZK_CUR & 0xFFFF0000u) == ZK_MAGIC) ? (ZK_CUR & 0xFFFFu) : 128u))
+#else
 #ifndef ZK
 #define ZK 128           /* depth = min(ZK/ZW, 1); near road vertices sit at ZW ~200 */
+#endif
 #endif
 #define GL_ZERO 0
 #define GL_SRC_ALPHA 0x0302
@@ -9133,7 +9149,21 @@ static struct gcmesh *gcar_mesh(volatile struct gstate *g, volatile struct gcsta
         const uint32_t fp = faces + 52u * f, fl = GO32(fp + 4u), d = GO32(fp + 0x30u);
         const uint32_t cls = (fl & 0x4100000u) ? w1 : (w1 & ~0x4100000u);
         uint32_t m1;
+#ifdef A4_CARWHY2
+        if (cls != 0x104000u && cls != 0x4000u) {   /* bench: the refused class -- CVT [40] w1, [41] cls, [42] the face's flags, [43] f */
+            volatile uint32_t *C_ = (volatile uint32_t *)0x00412100u;
+            C_[40] = w1; C_[41] = cls; C_[42] = fl; C_[43] = f;
+        }
+#endif
+#ifdef A4_CARCLIPCLS
+        /* round 89 (the garage): mode 6's class, 0x5000, is mode 1's 0x4000 with bit 12 -- "clip in 3D" (MBX.md round 18,
+         * the face flags: the near-clip variants add 0x1000) and nothing else; the GPU clips every face, and a mesh that
+         * reaches the near plane is refused below (gcar_box_near), so it is the plain class here. The garage draws its car
+         * with mode 6 (gcp3: w1 0x5000, every face); a race's cars use modes 1 and 2 (rcw). */
+        if (cls == 0x104000u) m1 = 1u; else if (cls == 0x4000u || cls == 0x5000u) m1 = 0u; else { c->refused_class++; return 0; }
+#else
         if (cls == 0x104000u) m1 = 1u; else if (cls == 0x4000u) m1 = 0u; else { c->refused_class++; return 0; }
+#endif
         if (!d || !GO32(d + 4u * TS_PIX) || GO8(d + 0x28u) != 0xFFu || GO32(d + 0x2Cu) != 0u
             || GO32(d + 4u) + 1u > 1024u || GO32(d + 8u) + 1u > 1024u) { c->refused_tex++; return 0; }
 #ifdef A4_CARTWIN
@@ -9407,6 +9437,28 @@ static int32_t gcar_box_near(const int32_t *M, const int16_t *bnd)
     return (int32_t)(sum >> 14) + M[11];
 }
 #endif
+#ifdef A4_CARPOST
+#if !defined(A4_GARCVT) || !defined(A4_GPUCAR) || !defined(A4_MESH)
+#error "A4_CARPOST draws a car taken after the list (A4_GPUCAR, A4_MESH) in a frame whose 3D is offscreen (A4_GARCVT's context)"
+#endif
+/* Round 89 (the owner: "make it faster", the garage). The garage draws its car's shadow first (the mesh routine with
+ * mode 0, no back-face test: 1,082 faces, the game's), whose first face draws the frame's list, and the car itself
+ * (939 vertices, 1,792 faces) after it -- refused as a car after the list (gcb3/gcb4: every garage call that was not
+ * the shadow), so the whole car went face by face, ~30% of a garage frame (pfg112). A race has none such: rcw, 90 s,
+ * 5,716 car calls, 0 after the list. Such a car is now taken and drawn at once on its own (gcar_flush_i from its
+ * item), with the list's projection, depth and groups -- but only in a frame whose 3D goes offscreen (the menus'
+ * garage: A4_GL_BB is not the screen the last present showed), where no sprite cover, cover redraw or held sprite
+ * reads the list's grid. CARPOST_SCR: the screen's pixels at the last present (the context's target then, A4_GARCVT);
+ * CARPOST_N: such takes (a CVT word, unused: 0x412100 + 4 x 13, 14). */
+#define CARPOST_SCR (*(volatile uint32_t *)0x00412134u)
+#define CARPOST_N   (*(volatile uint32_t *)0x00412138u)
+static void gcar_flush_i(volatile struct glr *s, uint32_t *gctx, uint32_t i0);
+static inline int carpost_ok(void)
+{
+    const uint32_t scr = CARPOST_SCR, bb = *(volatile uint32_t *)A4_GL_BB;
+    return scr && bb && bb != scr;
+}
+#endif
 static int a4_car_take_i(uint32_t cam, uint32_t verts, uint32_t nv, uint32_t faces, uint32_t nf, uint32_t mode, uint32_t nobf,
                          uint32_t lr, int early)
 {
@@ -9459,17 +9511,25 @@ static int a4_car_take_i(uint32_t cam, uint32_t verts, uint32_t nv, uint32_t fac
     }
     if (c->frame != s->frames) { c->frame = s->frames; c->n = 0; }
 #ifdef A4_CARWHY2
-    {   /* bench (round 89, the garage: refused_mode and refused_drawn once each a render): per mesh (the first verts seen
-         * in [40..45], another in [46..51]; CRK1 [52..60] are A4_PHTIMERS') -- calls, with the list drawn, nv, nf, refused
-         * by the mode / size checks below (nobf, mode 0 or > 7, nv 0 or > 1024, nf 0 or > 2048, no matrix), verts */
-        volatile uint32_t *C_ = crk_get();
-        const uint32_t k_ = verts == C_[45] || !C_[45] ? 40u : 46u;
-        C_[k_]++; C_[k_ + 1u] += g->drawn != 0u; C_[k_ + 2u] = nv; C_[k_ + 3u] = nf;
-        C_[k_ + 4u] += (nobf || mode == 0u || mode > 7u || nv == 0u || nv > 1024u || nf == 0u || nf > 2048u || !GO32(cam + 0x3Cu));
-        C_[k_ + 5u] = verts;
+    {   /* bench (round 89, the garage): per mesh, in CVT's unused words (0x412100 + 4 x [24..35]; CRK1's [40..61] are
+         * the phone build's censuses): the first verts seen in [24..29], another in [30..35] -- calls, with the list
+         * drawn, nv | nf << 16, nobf calls, calls with mode out of 1..7, verts; [36] calls with no matrix, [37] the last nobf
+         * call's mode | nf << 16, [38] another's, [39] the modes seen (bit mode) */
+        volatile uint32_t *C_ = (volatile uint32_t *)0x00412100u;
+        const uint32_t k_ = verts == C_[29] || !C_[29] ? 24u : 30u;
+        C_[k_]++; C_[k_ + 1u] += g->drawn != 0u; C_[k_ + 2u] = nv | nf << 16; C_[k_ + 3u] += nobf != 0u;
+        C_[k_ + 4u] += (mode == 0u || mode > 7u); C_[k_ + 5u] = verts;
+        if (!GO32(cam + 0x3Cu)) C_[36]++;
+        if (nobf) C_[37] = mode | nf << 16; else C_[38] = mode | nf << 16;   /* the last nobf call's mode | nf, another's */
+        C_[39] |= 1u << (mode & 31u);                                         /* every mode seen */
     }
 #endif
+#ifdef A4_CARPOST
+    const int post = g->drawn && carpost_ok();      /* after the list, offscreen: drawn on its own */
+    if ((g->drawn && !post) || c->n >= GCAR_NI) { c->refused_drawn++; WHY(7u); return 0; }
+#else
     if (g->drawn || c->n >= GCAR_NI) { c->refused_drawn++; WHY(7u); return 0; }
+#endif
 #ifdef A4_GOBJ_AB
     if ((s->frames >> (A4_GOBJ_AB)) & 1u) { c->refused_mode++; return 0; }
 #endif
@@ -9514,6 +9574,9 @@ static int a4_car_take_i(uint32_t cam, uint32_t verts, uint32_t nv, uint32_t fac
         }
     }
     c->taken++;
+#ifdef A4_CARPOST
+    if (post) { CARPOST_N++; gcar_flush_i(s, (uint32_t *)(uintptr_t)MESH->gctx, c->n - 1u); }
+#endif
 #ifdef A4_CARMESHLOG
     {   /* bench (round 89, the owner's brake lights and bike): CUT1's place, 'CML1' -- [1] takes; per car mesh index mi
          * (24 x 12 words from [4]): verts, nf | nv << 16, mode, the class word w1, the span mode ctx[0x64] at the take,
@@ -9694,7 +9757,14 @@ static void spc_read(volatile struct glr *s)
     }
 }
 #endif
+#ifdef A4_CARPOST
+/* round 89: the cars from item i0 on -- 0 at the frame's first triangle, a car taken after the list on its own */
+#define GCF_I0 i0
+static void gcar_flush_i(volatile struct glr *s, uint32_t *gctx, uint32_t i0)
+#else
+#define GCF_I0 0u
 static void gcar_flush(volatile struct glr *s, uint32_t *gctx)
+#endif
 {
     volatile struct gcstate *c = GCAR;
 #ifdef A4_CARPROBE
@@ -9768,7 +9838,7 @@ static void gcar_flush(volatile struct glr *s, uint32_t *gctx)
     const uint16_t *m1tab = m1_table(gctx);
     TM[10] = FX; TM[15] = FX;
     int lw = -1, lh = -1; uint32_t lastid = 0xFFFFFFFFu, draws = 0;
-    for (uint32_t i = 0; i < n; i++) {
+    for (uint32_t i = GCF_I0; i < n; i++) {
         const volatile struct gcitem *it = &c->it[i];
         const struct gcmesh *me = (const struct gcmesh *)(uintptr_t)it->mesh;
         MV[0] = it->M[0] << 2; MV[1] = it->M[1] << 2; MV[2] = it->M[2] << 2;
@@ -9896,7 +9966,7 @@ static void gcar_flush(volatile struct glr *s, uint32_t *gctx)
     fp_ev(2u, n | draws << 8);
 #endif
     c->draws += draws; c->frames_drawn++;
-    for (uint32_t i = 0; i < n; i++) rows_extend(s, c->it[i].box);   /* round 78: their rows composited */
+    for (uint32_t i = GCF_I0; i < n; i++) rows_extend(s, c->it[i].box);   /* round 78: their rows composited */
     MESH->active = 1;                                       /* the table's classes depth-test against them */
     gl_loadidentity();                                       /* the texture matrix */
     gl_matrixmode(GL_MODELVIEW); gl_loadidentity();
@@ -9906,6 +9976,10 @@ static void gcar_flush(volatile struct glr *s, uint32_t *gctx)
     gl_depthfunc(GL_GEQUAL);
     gl_disable(GL_CULL_FACE); gl_disable(GL_DEPTH_TEST);
 }
+#undef GCF_I0
+#ifdef A4_CARPOST
+static void gcar_flush(volatile struct glr *s, uint32_t *gctx) { gcar_flush_i(s, gctx, 0u); }
+#endif
 #endif
 #ifdef A4_COVREDRAW
 #if !(defined(A4_GPUOBJ) && defined(A4_GPUCAR) && defined(A4_MESH) && defined(A4_BBCELL) && defined(A4_LEAN) && defined(A4_HPERSP)) || defined(A4_DEFER)
@@ -12825,6 +12899,9 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
         *(volatile uint32_t *)A4_GL_BB = gctx[0x4c / 4];
 #ifdef A4_GARCVT
         GARCVT_CTX = (uint32_t)(uintptr_t)gctx;           /* round 89: for cvt_install at the present */
+#endif
+#ifdef A4_ZKVAR
+        ZK_CUR = ZK_MAGIC | (carpost_ok() ? ZK_OFF : 128u);   /* round 89: this frame's near plane, before the list */
 #endif
 #ifdef A4_BLENDCEN
         blend_reset();                                  /* bench: a frame with no composite leaves nothing behind */
@@ -17130,7 +17207,13 @@ int a4_gl_frame(uint32_t fps)
                                                          * A4_GL_BB -- a 2D present after the garage would read
                                                          * the page of a buffer the game may have freed */
 #endif
+#ifdef A4_CARPOST
+    if (had && GARCVT_CTX) CARPOST_SCR = ((const volatile uint32_t *)(uintptr_t)GARCVT_CTX)[0x4c / 4];   /* round 89: the screen */
+#endif
     a4_gl_flush();                                      /* draw this frame on the GPU */
+#ifdef A4_ZKVAR
+    ZK_CUR = ZK_MAGIC | 128u;                           /* round 89: the next frame's takes before its first triangle */
+#endif
 #ifdef A4_FLUSHPROBE
     {   fp_ev(6u, 0u);
         volatile uint32_t *U = (volatile uint32_t *)A4_GL_CUT, *b = FPB;

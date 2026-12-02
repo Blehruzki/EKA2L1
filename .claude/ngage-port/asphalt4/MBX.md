@@ -16437,6 +16437,44 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   1.5, a4_mesh_insert 1.5). It fits the owner's "slow cars like the 350Z": a mesh over the cap is never the GPU's.
   The cure is two changes to the car take -- a cap above 2,091 (every array sized by the face count checked) and a
   car that comes after the list drawn on its own -- not yet made.
+- **WRONG, corrected (the owner: "continue")**: gcw3's nf 2,091 was CRK1 [49], which the crack fill's census also
+  writes ([48] rows filled, [49] their pixels: C112's own); so was its size count. A4_CARBIG (the cap at 4,096) was
+  built (c114a, c8c39e94...) and measured, still refused_mode 295, and reverted. **gcb3 (the probe moved to CVT's
+  unused words 0x412100 + 4 x [24..36], MEMSNAP'd): the 350Z's garage mesh is 939 vertices and 1,792 faces -- under
+  the cap. Of 432 calls, 266 with nobf (the routine's back-face test off) and 166 after the list was drawn; 266 + 166
+  = 432.** The other mesh (433 / 750) 115 of 116 after the list. Read: the garage draws the car twice a render, once
+  with nobf (a mirrored matrix, the floor's reflection, is the guess to check by picture), refused; the game then draws
+  that one face by face, its first face draws the list, and the car proper arrives after it. The owner was told the
+  2,091-face cause; the correction goes in the next report.
+- **A4_CARNOBF**: the take no longer refuses nobf; such an item's bit in GCAR_NOBF (GCAR_BASE + 0xFF0, after the
+  animation's state, cleared with c->n), and the two places that draw a car's groups (gcar_flush, cvr_redraw_f) draw
+  it with GL_CULL_FACE off. c114 = C113 + it. Probing (gcn: GCAR's counters).
+- **gcn (c114w): still taken 0, refused_mode 269** -- **gcb4 (the probe counting each condition): the 263 nobf calls
+  are mode 0 with 1,082 faces** (a mode out of 1..7: refused anyway), the car proper mode 6 with 1,792 faces. The nobf
+  mesh is mode 0, the shadow's class, not a mirrored car: the guess was wrong. A4_CARNOBF reverted (c114 discarded).
+  So a garage render: the car's shadow drawn face by face (its first face draws the list), then the car, refused
+  as after the list.
+- **rcw (c113w, a race 90 s, the probe): 5,716 car calls, 0 after the list; modes 1 and 2 only.** A car after the
+  list is a garage thing.
+- **A4_CARPOST**: a car after the list, in a frame whose 3D is offscreen (A4_GL_BB not the screen the last present
+  showed: CARPOST_SCR, the context's target at the present), is taken and drawn at once on its own -- gcar_flush
+  made gcar_flush_i(s, gctx, i0) (the draw loop and the rows from i0; gcar_flush its i0 = 0 wrapper; C112's bytes
+  unchanged, GCF_I0 0u). gcp (c115 first form): posted 0; gcp2: refused_drawn 0 but **refused_class 258**. gcp3 (the
+  class probe, CVT [40..43]): **w1 0x5000** -- mode 6's class: 0x4000 with bit 12, the near-clip variant (round 18's
+  face flags: 0x1000 "clip in 3D", nothing else). **A4_CARCLIPCLS**: the bake takes 0x5000 as the plain class (the GPU
+  clips; a mesh reaching the near plane is refused by gcar_box_near). c115 = C113 + A4_CARPOST + A4_CARCLIPCLS.
+- **gcp4 (c115): built 3, taken 36 -- refused_near 244.** gcp5 (+ an exact nearest-vertex test, offscreen only): still
+  244. **gcp6 (the probe): the garage car's nearest vertex is 85 to 166 from the eye** (the box's nearest -78): inside
+  the GPU's near plane at ZK = 128, which a whole car would be cut at, where the face path clamps (depth min(ZK/ZW, 1)).
+  The vertex test removed. **A4_ZKVAR**: ZK a value per frame -- 128 as ever, 32 (ZK_OFF) in a frame whose 3D is
+  offscreen (carpost_ok), set at the frame's first triangle before the list, 128 again after the present's flush; a
+  tagged CVT word (0x41213C, 0x5A4B in its high half; anything else reads 128). Every use of ZK in the code is a depth
+  of the frame (the table's ZK << shift, the list's / cars' / cover redraw's P[14], the shadow's nudges, the sprites'
+  qz) or a near test: one value a frame keeps them consistent. The per-face shift is 26 - bitlen(screen) -
+  bitlen(ZW), positive here, so ZK 32 loses no depth bits. **gcp7 (c115 = C113 + A4_CARPOST + A4_CARCLIPCLS +
+  A4_ZKVAR, 1caa72f3..., 1,039,412 bytes): taken 322 in 322 frames, refused_near 0** (refused_mode 308: the shadow
+  mesh, mode 0, the game's). C112 rebuilt fb706bcb. Next: every garage car at full size against C113 (gpic2), then
+  the timing.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
