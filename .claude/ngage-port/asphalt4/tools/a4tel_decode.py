@@ -83,6 +83,11 @@ for fn in sys.argv[1:]:
                     lab = ['<60'] + ['%d' % (60 + 5*i) for i in range(14)] + ['130+']
                     print('     render-to-render ms (%d): ' % nh + ' '.join('%s:%d' % (l, c) for l, c in zip(lab, hist) if c)
                           + '  | >=90 ms: %.0f%%' % (100.0 * over / nh))
+            if fw == 0x41473334:   # round 89: slot 3 holds the draws [1+s] and binds [4+s] each slot s added
+                x = ag[sg*128 + 96: sg*128 + 128]
+                for s_ in range(3):
+                    r_ = ag[sg*128 + s_*32]
+                    if r_: print('  AGG seg%d slot %d: %.1f draws and %.1f binds added a render (%d, %d)' % (sg, s_, x[1+s_]/r_, x[4+s_]/r_, x[1+s_], x[4+s_]))
     if fpsb>=560:
         fs=struct.unpack('<140I', d[hb:hb+560])
         disp,min_dt,max_dt,sum_dt=fs[5],fs[6],fs[7],fs[8]; ring_pos=fs[11]; ring=fs[12:140]

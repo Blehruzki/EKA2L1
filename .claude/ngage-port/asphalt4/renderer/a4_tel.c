@@ -441,8 +441,18 @@ void a4_tel_tick(uint32_t had)
             a[5] += pf[PF_READ]; a[6] += pf[PF_DRAW]; a[7] += pf[PF_T2D]; a[8] += pf[PF_TPRES];
             a[9] += pf[PF_REO]; a[10] += pf[PF_CALLS]; a[11] += pf[PF_RUNS0]; a[12] += pf[PF_TRIS];
             a[13] += pf[PF_NPRES]; a[14] += pf[PF_SKIPPED]; a[15]++;
+#if defined(A4_ABCYCLE18)
+            {   /* round 89: the window's added draws and binds (a4_gl.c DSPLIT_ND / _NB, CVT words 17-18) into slot 3,
+                 * unused by the cycle: [1 + s] draws, [4 + s] binds for slot s -- the phone's own count to price them */
+                volatile const uint32_t *cv = (volatile const uint32_t *)0x00412100u;
+                volatile uint32_t *x = (volatile uint32_t *)0x00421000u + 3u * 32u;
+                const uint32_t sl = (m >> 22) & 3u;
+                if (sl < 3u) { x[1u + sl] += cv[17] - cv[19]; x[4u + sl] += cv[18] - cv[20]; } }
+#endif
         }
 #if defined(A4_ABCYCLE18)
+        {   volatile uint32_t *cv = (volatile uint32_t *)0x00412100u;   /* the next window's draws counted from here (words 19-20) */
+            cv[19] = cv[17]; cv[20] = cv[18]; }
         *(volatile uint32_t *)0x00421600u = 0x41473334u;   /* 'AG34': slot = the draw split (0 whole, 1 halves, 2 halves + a bind) */
 #elif defined(A4_ABCYCLE17)
         *(volatile uint32_t *)0x00421600u = 0x41473333u;   /* 'AG33': slot = the mask skip (AB_MSKIP) */
