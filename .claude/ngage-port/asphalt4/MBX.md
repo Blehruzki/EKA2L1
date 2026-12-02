@@ -16504,6 +16504,9 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
   depth test (the garage car has no blended class: its groups are 0x5000 / 0x4000 only), checked by the pictures.
   **Candidate r91q: a4_r91q_cand.exe = c115, unbaked, 1caa72f33f69465dad33974d3f83bbb5d3b98f232704459b0cbe19554fcc7912, 1039412 bytes.** Rule 2: not a repeat of r91p (C112) -- the
   garage's convert, its car on the GPU and the near plane per frame are new. Not sent; asking the owner.
+- **r91q sent** (the owner: "send it"): a4_r91q_cand.exe = c115, unbaked,
+  1caa72f33f69465dad33974d3f83bbb5d3b98f232704459b0cbe19554fcc7912, 1,039,412 bytes. Asked of the phone: the garage
+  scrolled (the 350Z especially) against r91p, with a capture there; races as before. Awaiting.
 
 ## Round 89: toward 30 fps (the owner: "So what's left to get 30 fps?" ... "go with that plan" -- the fused copy and convert, then texture sheets, then a profile of the game's own unnamed work; pipelining not taken)
 - **The fused copy and convert, dropped before coding (worked out from the two loops and the frame's order).** The
