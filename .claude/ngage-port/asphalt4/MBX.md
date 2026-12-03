@@ -16740,3 +16740,21 @@ at the rest over the builds since.
 - **A4_PROFREST** (bench, new): EKA2L1_PCPROF's gate opened at the present of a render that drew 3D (CVT word 21) and
   closed at the next first triangle -- the rest alone, every thread's blocks in it. prr116 (C115 + A4_PROFREST,
   Instant Play 240 s, 6e8 gated instructions skipped, 3e9 credited, cycles at the N95 model): running.
+- prr116 (3e9 gated instructions asked): nothing written -- the rest never ran that many. **prr116b** (1e9 after 3e8;
+  written at framestat 1,613, the gate opened 1,117 times -- one a race render): **3.09e9 modelled cycles, 2.77M a
+  rest, 8.4 ms at 330 MHz, against FRC4's rest of 21.0 ms on the same bench (prr116's own rings, 1,325 race
+  renders: dt 41.3, 3D 7.6, composite 8.9, 2D 1.7, present 2.1, rest 21.0 -- ds115's 19.9).** Of the 8.4 ms: our
+  present convert a4_cvt565_run 2.82 (it runs at the runtime's post, after the game's present returns), the game's
+  own code 1.61, euser's memcpy (0x803A27BC) 0.71, a4_shadow_insert 0.62, the lifted engine ~1.6 (engi_349F8 0.46,
+  349B0 0.14, 141B0 0.08, 0CE8C 0.07, ...), gcd_hash 0.37 (A4_CARDEFORM), gitem_box 0.18, memclr 0.15, gca_refresh
+  0.12, a4_mesh_insert 0.10. **~12.6 ms of the bench's rest credits no guest cycle**: time the emulator charges
+  without running guest code -- the GPU model's stretches (its post 2.3 ms a post among them) and host-side services.
+  Round 57's census (no idle: the yield spins) stands for the guest; the bench's own non-cycle time is the question.
+- The phone's A4_RESTTIME (r91r, frec3.py timers, by window): **the post 2.76-4.93 ms (1.00-1.23 a scene), our
+  convert 2.35-2.50 ms of it (the window-size calls 0.07-0.16)**; the reflection's capture 1.11-1.22 ms a scene.
+- The GPU model's own stats line (prr116b, the race's last 40): **15.6 ms charged a frame** -- draw 4.27, tile render
+  3.99, readback 1.54, texture 0.97, post 2.26, other calls 2.54. The 3D pass is 7.6 ms with our hook's CPU in it, and
+  our flush timers (objects 1.67, cars 1.48, shadow draws 3.44, batch 3.85, list 0.50) sum past the hook (7.7): some
+  of the draws are charged outside the 3D pass. **Emulator, new: with EKA2L1_PCPROF_ON the GPU model also sums what it
+  charges while the gate is open ("gate open" line; EMU_PATCHES.md)** -- prr116c (the same race, the profile's length
+  past the run so the gate toggles to the end): running.
