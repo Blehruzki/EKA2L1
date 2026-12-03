@@ -16805,3 +16805,17 @@ at the rest over the builds since.
   ~13-15 ms, is named: the post ~3-5 (our convert 2.4 of it), the logic ~3.5, the walk ~1.9, +31A26/50 ~1.7, the
   shadow insert ~1.4, the cars ~0.8. **Nothing large is unnamed.** frec3.py's phase split and tools/resthist.py
   inherit FRC4's PF_COMP; read their "rest" as "rest + the flush's non-composite work".
+- **pff116 (A4_PROFFLUSH, bench: the gate from the flush's start to its end; 954 openings, 1e9 credited after 2e8)**:
+  the flush's guest work **~7.1 ms a render at 330 MHz** -- a4_gl_flush's own code (its inlined helpers) 3.65, the
+  composite's rows a4_comp_row 2.39, batch_draw 0.55, the game's code 0.23, cvr_redraw_f 0.08. In a4_gl_flush the
+  hottest blocks are spread: m1s_capture's row conversion before its texture upload (a4_gl.c ~9031, 0.50 ms: the
+  live reflection, every render), the span shadow's raster (shw_left / shw_right and the 1/w min loop, ~11344,
+  ~0.5 ms), the rest under 0.15 ms each. The GPU model's gated lines (before the profile's write stopped the gate):
+  **every GL call of a frame is made in the flush** (372-393 calls, 77-83 draws, all 15 reads, the texture bytes) and
+  charged ~12.3 ms there: draw 3.2-3.4, tile render 4.8, readback 1.5, texture 1.0, other 1.7-1.8.
+- The flush's order: batch_draw, cvr_redraw (the covers), shs_draw (the shadow's raster, then its draws),
+  shl_replay (the sprites over it), [AB_FLUSH: glFlush, off in the build's mode], composite_rows (the reads and the
+  rows), m1s_capture. The MBX starts its tile render at the first read; no CPU work sits between the last draw and
+  the read for it to overlap, so moving work there is not an exact cut of the ~5-6 ms wait (a glFlush mid-frame
+  starts a second render, each with its fixed fill cost). Overlapping that wait needs the next frame's work, i.e.
+  pipelining -- round 10's one-frame-old composite misplaced the software-drawn parts; pinned since round 89.
