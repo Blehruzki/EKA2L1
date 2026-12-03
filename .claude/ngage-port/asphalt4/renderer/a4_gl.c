@@ -653,10 +653,10 @@ _Static_assert(CRK_N * 4u <= 256u, "CRK1 within the 256 bytes the telemetry writ
 #define DFC_N 256u
 static void dfc_reset(uint32_t fr) { DFC[0] = fr; DFC[1] = 0; for (uint32_t k = 2; k < 10u; k++) DFC[k] = 0; }
 #endif
-#if defined(A4_PROFREST) && (defined(A4_PROFSEG) || defined(A4_PROF2D))
-#error "A4_PROFREST, A4_PROF2D and A4_PROFSEG drive the same gate"
+#if (defined(A4_PROFREST) + defined(A4_PROFSEG) + defined(A4_PROF2D) + defined(A4_PROFFLUSH)) > 1
+#error "A4_PROFREST, A4_PROFFLUSH, A4_PROF2D and A4_PROFSEG drive the same gate"
 #endif
-#if defined(A4_PROFSEG) || defined(A4_PROF2D) || defined(A4_PROFREST)
+#if defined(A4_PROFSEG) || defined(A4_PROF2D) || defined(A4_PROFREST) || defined(A4_PROFFLUSH)
 /* bench: the profile gate's two marks, distinct bodies so they stay two functions */
 __attribute__((noinline)) void a4_pg_on(void) { ((volatile uint32_t *)0x00412D00u)[60] = 1u; }
 __attribute__((noinline)) void a4_pg_off(void) { ((volatile uint32_t *)0x00412D00u)[61] = 2u; }
@@ -16160,6 +16160,9 @@ void a4_gl_flush(void)
     s->last_prims = s->prims;                            /* frame's prim count (device probe) */
     uint32_t tf0 = a4_ntick();
     A4_PERF[PF_T3D] += tf0 - A4_PERF[PF_MFIRST];
+#ifdef A4_PROFFLUSH
+    a4_pg_on();                                         /* bench (round 89): the frame's flush, to its end (PF_TFLUSH) */
+#endif
 
     /* PIPELINED (no A4_IMM): this frame's primitives are drawn now, at the frame's end,
      * and read back at the NEXT frame's first primitive (composite_prev) -- one frame of
@@ -16294,6 +16297,9 @@ void a4_gl_flush(void)
     A4_PERF[PF_RENDERS]++;
     { uint32_t e = gl_geterror(); if (s->errc == 0) s->errc = e; }  /* catch a draw GL error */
     { uint32_t tf1 = a4_ntick(); A4_PERF[PF_TFLUSH] += tf1 - tf0; A4_PERF[PF_MFLEND] = tf1; A4_PERF[PF_FLAGS] |= PFF_2D; }
+#ifdef A4_PROFFLUSH
+    a4_pg_off();
+#endif
 
 #ifdef A4_ATLAS
     atl_flush_pending(s);                           /* round 25: the atlas copies, after the readback */
