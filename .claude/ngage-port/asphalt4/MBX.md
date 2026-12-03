@@ -16688,3 +16688,24 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
 - **r91r sent** (the owner: "yes"): a4_r91r_cand.exe = c116, unbaked,
   b573e90a8f245fc8e5cb857010c7dfd35c0184a96e77a99f8d9a08865821e760, 1,040,148 bytes. Asked of the phone: one race of
   5 minutes or more, the a4tel*.dat files. Awaiting.
+- **Phone round r91r (C116, the draw-call price) -- the owner sent a4tel0-7.dat** (one session; capidx 6-13, the
+  windows' modes 0 1 2 0 1 2 0 1 in turn as built; file 4 a screen outside the race, ~20 draws a render). AGG (13
+  windows): slot 0 999 renders 56.5 ms, slot 1 1,242 renders 57.6 ms, slot 2 1,151 renders 55.1 ms -- the means are
+  the scenes' (slot 2's 269 triangles a render against slot 0's 322); **the phone's own counts: mode 1 127.5 draws
+  added a render, mode 2 112.5 draws and 112.5 binds** (two bind calls each: FRC4 counts 409 binds a render against
+  139).
+  - The price, from FRC4's per-render rings (tools/dsfit.py; 1,882 race renders, each one's mode by its binds/draws
+    signature -- 1,330 of 1,330 after a window's write agree with its file): least squares of each phase on the
+    scene's corners and objects and the mode. **Our GL phases (batch draw, objects', cars', shadow's and list's
+    draws): mode 1 +1.22 ms (se 0.13) for ~145 draws, mode 2 +3.23 (se 0.15) -- ~8 us a draw call, ~7.4 us a bind
+    call.** The whole render: mode 1 +0.49 (se 0.33), mode 2 +2.19 (se 0.37); the same by 2,000-corner bins without
+    the model: +0.19 / +1.50 (GL phases +1.20 / +3.10). The readback's wait (the GPU's tile render) does not move
+    (-0.07 / -0.11): the MBX's own time follows pixels and triangles, not calls. Window changes in the rings
+    (tools/dsprice.py; four in the race, two at a load dropped) say the same within their 1 ms ticks.
+  - **Round 18's ~30 us and r87a's fit ~47 us a draw were the scenes': a draw call alone costs ~8 us of CPU on the
+    phone and less of the render.** A texture sheet saves at most ~59 draws (round 89's census) and the binds between
+    them (~135 bind calls a render now): **<= ~1.2 ms a render (~2% of ~59 ms) before its own costs** (the remap per
+    corner, the sheet's upload -- round 25's ~100 ms rewrites -- and one big texture in the MBX's cache). **Not
+    built; step 3 closed.** Where a render's ~59 ms go (the same renders): the 3D pass 16.1 (our hook 11.2), the
+    composite 10.9 (the readback's wait 8.3), 2D 4.6, the present 1.2, the rest 26.8 (the game's logic and the
+    batch's draw among it).
