@@ -16758,3 +16758,16 @@ at the rest over the builds since.
   of the draws are charged outside the 3D pass. **Emulator, new: with EKA2L1_PCPROF_ON the GPU model also sums what it
   charges while the gate is open ("gate open" line; EMU_PATCHES.md)** -- prr116c (the same race, the profile's length
   past the run so the gate toggles to the end): running.
+- prr116c (the gated GPU-model tally): **while the gate is open the model charges no GL call at all** (0 calls, draws,
+  binds, reads a frame) and a fraction of a post -- the GL and the post fall outside the rest (the post's charge is
+  in the game's present call). prr116d (emulator, new: the scheduler's idle -- no guest thread ready -- timed and
+  reported with the stats line, gate split too): **0 us a frame in every race line** (929 ms a frame once, at boot:
+  the timer works). The guest never idles in a race (round 57 again, by another instrument). So the bench rest's
+  ~12.6 ms with no guest cycles is host time inside the emulator's services. Emulator, new: **EKA2L1_SVCTIME** (each
+  system call's host time inside the gate, by call): prr116e running.
+- The race loop (rounds 56, 88) for where the rest lies: the framework's post (+606: our convert and
+  CFbsScreenDevice::Update; CRK1 [12] on the phone, 2.8-4.9 ms), the race update (+1670E: the step count, n logic
+  steps, m-n slow-motion updates +1300C, +12D5A, then the render +12992: walk, cars, shadow insert, +31A26/50 and the
+  game's own work before the first triangle), the yield (+9A6, FRC4's "present"). FRC4's rest = render start to the
+  next render's first triangle less nothing else: post + race update outside the render + the render's head. The
+  phone's rest less its named blocks and the post: **~13.7 ms unaccounted for** (r91r).
