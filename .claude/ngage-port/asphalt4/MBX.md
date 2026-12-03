@@ -16860,3 +16860,14 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   1,048,844 bytes, scratch 0x1D0000); dk117 = c117's flags + A4_BLDEFERCHK, no A4_BBPROBE (scratch 0x247000).**
   sk116 (the sky skip's put check, its mutant, the read watch, on night Paris and every destination; then C115
   against c116s on hcm's drive): running.
+- **sk116 (A4_SKYSTORESKIP on C115, round 89's C98 checks again)**: the put check pc116 (night Paris 150 s): 483 GPU-
+  backdrop frames, **0 pixels differing**; its mutant pm116: 2,346 pixels in 8 frames (the check sees one); pc116at
+  (the six destinations, 45 s each): 378-892 frames each, **0 differing**, the boot fault only. The gated read watch
+  rg116 (night Paris): six readers, the same as round 89's -- the alpha span +33F2A (rows 0-239), the additive span
+  +33D94, the anti-aliased line +2C07A / +2C09A / +2BE4C, and bb_row2 (now 0x700FC518) -- every one a blend that
+  writes back the pixel it read, in rows the composite overwrites; rg116at (six destinations, 60 s): **no read**.
+- **ab_c115 / ab_c116s (hcm's drive, 240 s each; tools/abfit.py: race renders, least squares on corners and objects
+  with the build as a term, and by 2,000-corner bins)**: 1,391 / 1,368 renders, 44.8 / 39.8 ms (the C115 run met
+  busier scenes, 17.3k against 13.9k corners); **at the same scene -3.33 ms a render (se 0.20), binned -2.98** --
+  the 3D pass -1.52, the rest -1.87, the composite, 2D and present unchanged. ~7% of the bench's render; round 89
+  measured 1.7-1.9 ms for C98 against C97.
