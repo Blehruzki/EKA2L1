@@ -16880,3 +16880,15 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   or breaks what the check assumes. Not taken on as is: **the deferral leaves this step**; c117 dropped, its battery
   stopped before it ran. The sky skip goes on alone: **C116s = C115 + A4_SKYSTORESKIP** (3124f5e0); bat116s (bat115's
   battery on it): running.
+- **bat116s (bat115's battery on C116s, every run under the pointer watch)**: the six destinations 45 s (framestat
+  5,766), night Paris marks 300 s (2,387, 7 marks), Paris 400 s (3,563), the Mini reversing (2,113; 340 GPU-backdrop
+  frames, the screen-table bake's put 0 times -- not reached, as on C98), the garage 60 s (1,134; C115's 1,132): **the
+  boot fault only and the watch's two arming lines in every run**. Pictures at full size against bat115's: every
+  destination's sky and backdrop as C115's (g30 shots), the reversing shots as rv115's.
+- **C118.flags = C115.flags + -DA4_SKYSTORESKIP** (= c116s's bytes, 3124f5e0). Rule 4: the switch's code is round 89's,
+  reviewed then; what is new is everything since C98 around it -- read back by the put check (0 pixels on night Paris
+  and six destinations, the mutant seen), the read watch (round 89's readers only, none on the destinations) and the
+  battery. **Candidate r91s: a4_r91s_cand.exe = C118, unbaked, 3124f5e07456a76c0b3473ab4e72a005da1cb65b6cf03cf09146705723e385d0,
+  1,040,320 bytes.** Rule 2: not a repeat -- C98's skip never ran on the phone (pinned at r91f), and never on C99-C115's
+  features. Asked of the phone: races as usual (frame rate felt; the sky on each destination; reversing), the
+  a4tel*.dat. Not sent; asking the owner.

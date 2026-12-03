@@ -324,3 +324,10 @@ C116.flags = C115.flags with `-DA4_ABCYCLE18` (round 89, a probe: the price of a
 sheets). By telemetry window each GL_TRIANGLES draw whole, in two halves, or in halves with a bind away and back; the
 picture the same. The added draws and binds per mode in AGG slot 3. ds116: 116 draws added a render in mode 1, 123
 draws and 123 binds in mode 2. sha256 b573e90a8f245fc8..., 1040148 bytes. Not a base.
+
+C118.flags = C115.flags with `-DA4_SKYSTORESKIP` (round 89 step 5, the owner: "grind our CPU pieces"): C98's sky-band skip,
+pinned at r91f and never carried past C96, brought onto C115. Its checks again on C115: the put check 0 pixels (night
+Paris, six destinations; the mutant 2,346), the read watch round 89's readers only (none on the destinations); hcm's drive
+-3.0 to -3.3 ms a render at the same scene (tools/abfit.py). Scratch as C112 (0x1C8000). sha256 3124f5e07456a76c...,
+1040320 bytes. C116s in the log. (A4_DEFMOVE, new with it: A4_BLDEFER's state moved off the blur table and SHADLATE's
+list, A4_SCRATCH_SIZE 0x1D0000; the deferral's check failed on C115, dk117, and it is not in C118.)
