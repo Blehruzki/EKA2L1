@@ -16778,3 +16778,30 @@ at the rest over the builds since.
   openings are ~859 of 1,117 -- **~3.6M cycles, ~10.9 ms a rest** at 330 MHz, not 8.4 (the shares above stand).
   Still ~10 ms of FRC4's 21 ms rest unexplained on the bench: no idle, no GPU-model charge, no service time.
   Next, the gate's own span on the guest clock (A4_PROFRESTT, bench: CVT 22-23, 49), to check it is FRC4's rest.
+- **prt116 (A4_PROFRESTT): the gate's span is 11.05 ms a render on the guest clock** (1,122 spans in the race) --
+  the ~10.9 ms of cycles credited inside it. So inside the gate everything is guest work; the bench's "missing"
+  ~10 ms was never in the gate. **FRC4's rest is not the gate's span: FRC4 takes its "composite" from PF_COMP, which
+  times composite_rows / composite_prev only, not the frame's whole flush (PF_TFLUSH: the batch's draw, the shadow's
+  draws, the list, the reflection's capture, the cover redraw and the composite).** The flush's other work fell into
+  FRC4's rest -- and grew there as the shadow (A4_SHADLATE, r91j), the cover redraw (r91o) and the redraws moved
+  draws out of the 3D pass into the flush, which is the table above (3D down, "unnamed" up). Round 88's ceilings
+  table used the same FRC4 split; its "~6 unnamed" was this too.
+- **The phone's frame, r91r (a4tel_decode's window line times the whole flush), by window:**
+
+| window (mode) | 3D (hook) | flush | of it composite (read) | batch draw | rest outside the flush |
+|---|---|---|---|---|---|
+| a4tel6 (0) | 14.1 (10.1) | 20.2 | 10.86 (8.27) | 4.29 | 13.9 |
+| a4tel7 (1) | 17.5 (13.0) | 22.9 | 10.88 (8.35) | 5.03 | 17.9 |
+| a4tel0 (2) | 13.7 (10.0) | 23.8 | 10.19 (7.67) | 7.95 | 13.3 |
+| a4tel1 (0) | 14.6 (9.8) | 20.9 | 10.60 (7.93) | 4.53 | 15.5 |
+| a4tel2 (1) | 16.3 (11.2) | 25.6 | 11.61 (9.05) | 6.23 | 15.8 |
+| a4tel3 (2) | 14.3 (10.6) | 20.3 | 10.54 (7.98) | 4.43 | 14.3 |
+| a4tel4 (0) | 14.0 (8.8) | 22.3 | 11.14 (8.54) | 3.90 | 12.6 |
+| a4tel5 (1) | 15.3 (11.0) | 22.5 | 10.45 (7.90) | 6.35 | 12.1 |
+
+  (2D 2.2-6.5, the yield 0.2-2.4.) **The flush is the frame's biggest block, ~21 ms in mode 0: the composite ~10.9
+  (the GPU's tile render waited for ~5-6 of its read), the batch's draw ~4.2, and ~5-7 more -- the shadow's draws
+  (FRC4 ~3.6), the reflection's capture (~1.1, A4_RESTTIME), the list (~0.4), the cover redraw.** The rest outside it,
+  ~13-15 ms, is named: the post ~3-5 (our convert 2.4 of it), the logic ~3.5, the walk ~1.9, +31A26/50 ~1.7, the
+  shadow insert ~1.4, the cars ~0.8. **Nothing large is unnamed.** frec3.py's phase split and tools/resthist.py
+  inherit FRC4's PF_COMP; read their "rest" as "rest + the flush's non-composite work".
