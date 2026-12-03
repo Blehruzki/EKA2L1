@@ -16709,3 +16709,34 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
     built; step 3 closed.** Where a render's ~59 ms go (the same renders): the 3D pass 16.1 (our hook 11.2), the
     composite 10.9 (the readback's wait 8.3), 2D 4.6, the present 1.2, the rest 26.8 (the game's logic and the
     batch's draw among it).
+
+## Round 89, step 4: the render's rest (the owner: "continue", after the texture sheet was dropped)
+Rule 2: round 88's ceilings named the rest on r91c (19.3 ms: logic 3.3, walk 2.9, cars 0.8, shadow insert 1.5,
++31A26/50 1.6, the post ~2.8, ~6 unnamed); round 89's pf96 profiled the whole frame, not the rest alone. Neither looked
+at the rest over the builds since.
+- **The rest by phone round** (tools/resthist.py over frec3.py phase, each round's own uploads; race renders: 60+ draws,
+  under 150 ms, no capture write; "unnamed" = the rest less FRC4's logic, walk, cars, shadow insert and +31A26/50):
+
+| round (uploaded) | renders | ms a render | 3D | composite | 2D | present | rest | of it unnamed | corners |
+|---|---|---|---|---|---|---|---|---|---|
+| r91c (11-21) | 2,681 | 60.5 | 22.2 | 11.1 | 6.1 | 2.5 | 18.6 | 9.2 | 13,642 |
+| (11-22) | 1,315 | 50.2 | 18.5 | 10.7 | 3.2 | 2.7 | 15.1 | 6.9 | 11,552 |
+| r91h (11-27) | 1,789 | 60.6 | 21.9 | 10.7 | 3.5 | 0.9 | 23.5 | 8.0 | 13,473 |
+| r91i (11-28) | 1,799 | 62.3 | 24.0 | 10.6 | 4.1 | 1.0 | 22.6 | 6.9 | 15,998 |
+| r91j (11-29) | 1,180 | 59.4 | 20.0 | 10.6 | 3.4 | 2.2 | 23.2 | 8.8 | 16,692 |
+| r91k (11-29) | 1,665 | 48.0 | 13.2 | 10.0 | 2.2 | 2.5 | 20.2 | 9.2 | 9,249 |
+| r91l (11-30) | 1,318 | 61.4 | 24.0 | 10.7 | 3.6 | 2.5 | 20.5 | 9.8 | 18,074 |
+| r91m (11-30) | 412 | 68.4 | 32.8 | 11.4 | 2.2 | 2.4 | 19.6 | 10.3 | 30,278 |
+| r91n (12-01) | 1,138 | 68.6 | 30.0 | 11.4 | 3.5 | 0.7 | 23.1 | 13.2 | 26,025 |
+| r91o (12-01) | 773 | 72.4 | 30.7 | 11.1 | 4.6 | 2.4 | 23.5 | 13.6 | 28,532 |
+| r91p (12-01) | 980 | 60.3 | 16.0 | 11.0 | 3.5 | 2.4 | 27.4 | 17.9 | 20,658 |
+| r91r (12-03) | 1,777 | 59.6 | 16.0 | 10.9 | 4.6 | 1.3 | 26.8 | 17.6 | 12,788 |
+| bench ds115 (C115) | 1,816 | 41.1 | 8.0 | 8.7 | 1.7 | 2.8 | 19.9 | 15.2 | 13,128 |
+
+- r91r against r91c, scenes of a size (12.8k against 13.6k corners): the render the same (59.6 / 60.5 ms), but ~6 ms
+  out of the 3D pass and ~8 ms more in the rest's unnamed part -- work moved between FRC4's phases, not grown. The 3D
+  pass starts at the first triangle (PF_MFIRST), so anything now done before it falls in the rest. The bench shows the
+  same (15.2 of 41.1 ms unnamed), so a bench profile can name it.
+- **A4_PROFREST** (bench, new): EKA2L1_PCPROF's gate opened at the present of a render that drew 3D (CVT word 21) and
+  closed at the next first triangle -- the rest alone, every thread's blocks in it. prr116 (C115 + A4_PROFREST,
+  Instant Play 240 s, 6e8 gated instructions skipped, 3e9 credited, cycles at the N95 model): running.
