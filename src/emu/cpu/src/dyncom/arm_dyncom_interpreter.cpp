@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <bit>
 #include <cinttypes>
+#include <common/gpumodel.h>
 #include <common/log.h>
 #include <common/pchook.h>
 #include <common/types.h>
@@ -287,8 +288,8 @@ struct pc_prof {
             }
         }
         if (gated) {
-            if (!open && std::find(on_pcs.begin(), on_pcs.end(), pc) != on_pcs.end()) { open = true; opened++; }
-            else if (open && std::find(off_pcs.begin(), off_pcs.end(), pc) != off_pcs.end()) open = false;
+            if (!open && std::find(on_pcs.begin(), on_pcs.end(), pc) != on_pcs.end()) { open = true; opened++; eka2l1::common::gpumodel::set_gate_open(true); }
+            else if (open && std::find(off_pcs.begin(), off_pcs.end(), pc) != off_pcs.end()) { open = false; eka2l1::common::gpumodel::set_gate_open(false); }
         }
         open_prev = open;
         prev_pc = pc;

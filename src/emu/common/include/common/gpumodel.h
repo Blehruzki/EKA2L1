@@ -46,4 +46,8 @@ namespace eka2l1::common::gpumodel {
     double screen_post_us();
     // charge a call that cost the host host_ns as costing the guest us
     void pay_us(const double us, const std::uint64_t host_ns);
+    // EKA2L1_PCPROF's gate (EKA2L1_PCPROF_ON / _OFF), open or closed: while it is open the charges are also
+    // summed apart, and the stats line gives them as a second line ("gate open"), so a gated stretch of a frame
+    // says how much of its time is the model's (ngage-port, Asphalt 4 round 89: the render's rest)
+    void set_gate_open(const bool open);
 }

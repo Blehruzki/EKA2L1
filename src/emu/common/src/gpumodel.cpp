@@ -38,6 +38,18 @@ namespace eka2l1::common::gpumodel {
         double us_draw = 0, us_frame = 0, us_read = 0, us_tex = 0, us_post = 0, us_other = 0;
     };
     static counters g_n;
+    static counters g_g;                  // the charges made while EKA2L1_PCPROF's gate is open (set_gate_open)
+    static bool g_gate = false, g_gated = false;
+    void set_gate_open(const bool open) { g_gate = open; g_gated = true; }
+    // the charges a call made, added to g_g when the gate is open
+    static void gate_add(const counters &before) {
+        if (!g_gate) return;
+        g_g.calls += g_n.calls - before.calls; g_g.draws += g_n.draws - before.draws; g_g.binds += g_n.binds - before.binds;
+        g_g.posts += g_n.posts - before.posts; g_g.reads += g_n.reads - before.reads;
+        g_g.us_draw += g_n.us_draw - before.us_draw; g_g.us_frame += g_n.us_frame - before.us_frame;
+        g_g.us_read += g_n.us_read - before.us_read; g_g.us_tex += g_n.us_tex - before.us_tex;
+        g_g.us_post += g_n.us_post - before.us_post; g_g.us_other += g_n.us_other - before.us_other;
+    }
 
     // EKA2L1_GPUMODEL_CALLS=1: every call counted by ordinal, and the state sets that set what was
     // already set (a bind of the bound texture, an enable of an enabled cap, the same colour, blend,
@@ -197,6 +209,11 @@ namespace eka2l1::common::gpumodel {
             (unsigned long long)g_n.frames, (unsigned long long)g_n.posts, g_n.calls / f, g_n.draws / f, g_n.verts / f, g_n.binds / f,
             g_n.tex_bytes / f, g_n.reads / f, g_n.read_bytes / f, g_n.us_draw / f, g_n.us_frame / f, g_n.us_read / f, g_n.us_tex / f,
             g_n.us_post / f, g_n.us_other / f);
+        if (g_gated)
+            std::fprintf(stderr, "EKA2L1_GPUMODEL: gate open, a frame: %.0f calls, %.1f draws, %.1f binds, %.2f reads, %.2f posts; us a frame: draw %.0f, "
+                                 "tile render %.0f, readback %.0f, texture %.0f, post %.0f, other %.0f\n",
+                g_g.calls / f, g_g.draws / f, g_g.binds / f, g_g.reads / f, g_g.posts / f, g_g.us_draw / f, g_g.us_frame / f,
+                g_g.us_read / f, g_g.us_tex / f, g_g.us_post / f, g_g.us_other / f);
         if (census())
             census_report(f);
         g_n = counters{};
@@ -270,6 +287,7 @@ namespace eka2l1::common::gpumodel {
         if (!enabled())
             return 0;
         const params &p = g_params;
+        const counters before = g_n;
         double us = p.call_us;
         g_n.calls++;
         if (census())
@@ -334,6 +352,7 @@ namespace eka2l1::common::gpumodel {
         default:
             break;
         }
+        gate_add(before);
         report();
         return us;
     }
@@ -341,8 +360,10 @@ namespace eka2l1::common::gpumodel {
     double screen_post_us() {
         if (!enabled())
             return 0;
+        const counters before = g_n;
         g_n.posts++;
         g_n.us_post += g_params.post_us;
+        gate_add(before);
         return g_params.post_us;
     }
 }
