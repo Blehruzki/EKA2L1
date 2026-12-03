@@ -16841,3 +16841,22 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   GL_FIXED positions and GL_FIXED texture coordinates, the meshes' as GL_SHORT.
 - Next, the copies and clears (euser's memcpy 3.77%, our memclr 1.00%): mct115, a register trace at their entries
   from the first race render (r2 the length, lr the caller): running.
+- **mct115 (registers at euser's memcpy entries and our __aeabi_memclr, from the first race render; 200k entries)**:
+  by bytes, the copies from the sky routine's band (+36124 640-byte rows 45.6%, +3615E 5.6%, +36152 3.3% + 0.6%) --
+  **round 88's band memmoves, which A4_SKYSTORESKIP (C98) stops: C98 and C97 (A4_BLDEFER) were pinned at the owner's
+  r91f bug report and every build since (C99-C115) went on C96 without them.** STATUS has them as bench wins never
+  sent: C97 ~1.4 ms a render in night scenes, C98 ~1.7-1.9 ms everywhere. The clears are many small ones (64-812
+  bytes; the most from 0x700F1358, 70k calls of 64 bytes).
+- **C97's deferral would not go onto C115 as it was**: its state at 0x460000-0x463C80 lies over the nitro blur's
+  distance table (A4_NITROBLUR, 0x460000-0x464000 -- in C96, so C97 / C98 had both, unguarded: the deferral's
+  def_init and hit map against the blur's header and table), and its entries at 0x5C4000-0x5C8C28 over the sprites
+  A4_SHADLATE (r91j) holds back -- which a guard of SHADLATE's already refused. **A4_DEFMOVE** (new): the deferral's
+  state past the scratch's old end, 0x5C9000-0x5D0480 (header, entries, bands, the copy and band rows, hit map, row),
+  A4_SCRATCH_SIZE 0x1D0000 (injector.py refuses less); A4_BLDEFERCHK's screens and logs 0x8000 higher (scratch
+  0x247000); without A4_DEFMOVE the old addresses stand (C97 / C98 keep their bytes) and A4_BLDEFER with A4_SHADLATE
+  is an #error. Every other user of 0x460000-0x464000 and 0x5C4000-0x5C9000 is a bench switch.
+- Rebuilds (rbchk25): C90-C112 to their bytes; C113 e059ac0f, C115 1caa72f3 (as sent). **c116s = C115 +
+  A4_SKYSTORESKIP (3124f5e0, 1,040,320 bytes); c117 = C115 + A4_SKYSTORESKIP + A4_BLDEFER + A4_DEFMOVE (30ea2d02,
+  1,048,844 bytes, scratch 0x1D0000); dk117 = c117's flags + A4_BLDEFERCHK, no A4_BBPROBE (scratch 0x247000).**
+  sk116 (the sky skip's put check, its mutant, the read watch, on night Paris and every destination; then C115
+  against c116s on hcm's drive): running.

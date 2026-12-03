@@ -822,8 +822,8 @@ _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C8100u && 0x005C8100u + 4u
 static void quad_push(volatile struct glr *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1,
                       int32_t S0, int32_t T0, int32_t S1, int32_t T1, uint32_t id, int32_t zw);
 _Static_assert(A4_GL_SHL + sizeof(struct shl) <= 0x005C9000u, "the held-back sprites within A4_SCRATCH_SIZE 0x1C8000");
-#if defined(A4_BLDEFER) || defined(A4_BLURCHECK) || defined(A4_SNOWCHECK)
-#error "A4_SHADLATE keeps its list at 0x5C4000, where A4_BLDEFER, A4_BLURCHECK and A4_SNOWCHECK keep theirs"
+#if (defined(A4_BLDEFER) && !defined(A4_DEFMOVE)) || defined(A4_BLURCHECK) || defined(A4_SNOWCHECK)
+#error "A4_SHADLATE keeps its list at 0x5C4000, where A4_BLDEFER (unless A4_DEFMOVE), A4_BLURCHECK and A4_SNOWCHECK keep theirs"
 #endif
 #if !defined(A4_SHADSPAN) || !defined(A4_SHADSPANCEN)
 #error "A4_SHADLATE: the span shadow's (A4_SHADSPAN) sprites, counted in its census (A4_SHADSPANCEN)"
@@ -5909,20 +5909,41 @@ static void sky_check_expect(int32_t y0, int32_t y1)
     || defined(A4_FLAGHIST) || defined(A4_SWHIST) || defined(A4_REMADEPROBE))
 #error "A4_BLDEFERCHK keeps screens at 0x5C4000 and its notes in 0x412D00's table (build it without A4_BBPROBE)"
 #endif
-#define DEF ((volatile uint32_t *)0x00460000u)
 #define DEF_MAGIC 0x31464544u
 #define DEF_N 128u
 #define DEF_W 36u
+#define DEF_BN 127u
+#ifdef A4_DEFMOVE
+/* Round 89 step 5 (C97's deferral brought onto C115): its state moved past the scratch's old end, 0x5C9000-0x5D0480
+ * (A4_SCRATCH_SIZE 0x1D0000) -- at 0x460000-0x463C80 it lay over the nitro blur's distance table (A4_NITROBLUR,
+ * 0x460000-0x464000, C96 on: C97 / C98 had both and no guard), and its entries at 0x5C4000-0x5C8C28 over the
+ * sprites A4_SHADLATE holds back (0x5C4000, r91j on) */
+#define DEF_BASE 0x005C9000u
+#define DEF ((volatile uint32_t *)DEF_BASE)
+#define DEF_E(k) ((volatile uint32_t *)(DEF_BASE + 0x40u) + (uint32_t)(k) * DEF_W)
+#define DEF_BAND ((volatile uint32_t *)(DEF_BASE + 0x4840u))   /* [0] bands, then (y0 | y1 << 16, entries listed then) */
+#define DEF_DR ((volatile uint32_t *)(DEF_BASE + 0x4C40u))     /* the copy being drawn: its rows drawn already, by a band */
+#define DEF_BR ((volatile uint32_t *)(DEF_BASE + 0x4C60u))     /* a band's rows, for the span calls: [0] y0, [1] y1 */
+#define DEF_HM(y) ((volatile uint32_t *)(DEF_BASE + 0x4C80u) + (uint32_t)(y) * (VP_W / 32u))
+#define DEF_ROW ((volatile uint16_t *)(DEF_BASE + 0x7200u))
+_Static_assert(0x40u + DEF_N * DEF_W * 4u <= 0x4840u && 0x4840u + (1u + DEF_BN * 2u) * 4u <= 0x4C40u && 0x4C60u + 8u <= 0x4C80u
+               && 0x4C80u + VP_H * (VP_W / 32u) * 4u <= 0x7200u && DEF_BASE + 0x7200u + VP_W * 2u <= 0x005D1000u,
+               "the deferral's state at 0x5C9000-0x5D1000 (A4_SCRATCH_SIZE 0x1D0000)");
+#else
+#ifdef A4_SHADLATE
+#error "A4_BLDEFER's entries at 0x5C4000 lie over A4_SHADLATE's held-back sprites: build it with A4_DEFMOVE"
+#endif
+#define DEF ((volatile uint32_t *)0x00460000u)
 #define DEF_E(k) ((volatile uint32_t *)0x005C4000u + (uint32_t)(k) * DEF_W)
 #define DEF_HM(y) ((volatile uint32_t *)0x00461400u + (uint32_t)(y) * (VP_W / 32u))
 #define DEF_ROW ((volatile uint16_t *)0x00463A00u)
 #define DEF_BAND ((volatile uint32_t *)0x005C8800u)   /* [0] bands, then (y0 | y1 << 16, entries listed then) */
-#define DEF_BN 127u
 #define DEF_DR ((volatile uint32_t *)0x005C8C00u)     /* the copy being drawn: its rows drawn already, by a band */
 #define DEF_BR ((volatile uint32_t *)0x005C8C20u)     /* a band's rows, for the span calls: [0] y0, [1] y1 */
 _Static_assert(0x005C8800u + (1u + DEF_BN * 2u) * 4u <= 0x005C8C00u && 0x005C8C20u + 8u <= 0x005C9000u, "the bands");
 _Static_assert(0x005C4000u + DEF_N * DEF_W * 4u <= 0x005C8800u && 0x00461400u + VP_H * (VP_W / 32u) * 4u <= 0x00463A00u
                && 0x00463A00u + VP_W * 2u <= 0x00463C80u, "the deferral's state: below GOBJ_BASE 0x464000, the entries to 0x5C9000");
+#endif
 extern const int32_t a4_dprim, a4_spana, a4_spand;   /* a4_gl.s: target - (the word), patched by the injector */
 typedef int (*def_prim_fn)(uint32_t *, uint32_t *, uint32_t);
 typedef uint32_t (*def_span_fn)(uint32_t, uint32_t, uint32_t, uint32_t);
@@ -5944,18 +5965,23 @@ static inline def_prim_fn def_dp(void) { return (def_prim_fn)((uint32_t)(uintptr
  * before one noted, 7 words each from [102] (2 kept, to [115]); [119] hole pixels the composite or the fill wrote (must
  * be 0), [120] undrawn pixels taken as filled but left as they were (a fill of an equal colour, else a fault), [121]
  * span writes outside the columns kept (must be 0). A4_SCRATCH_SIZE 0x23F000 or more (injector.py). */
-#define DFK_SCR ((volatile uint16_t *)0x005C9000u)
-#define DFK_SNAP ((volatile uint16_t *)0x005EE800u)
-#define DFK_CHG(y) ((volatile uint32_t *)0x00614000u + (uint32_t)(y) * (VP_W / 32u))
-#define DFK_H ((volatile uint32_t *)0x00616600u)
-#define DFK_B ((volatile uint32_t *)0x00616800u)
+#ifdef A4_DEFMOVE
+#define DFK_OFS 0x8000u                               /* past the deferral's moved state */
+#else
+#define DFK_OFS 0u
+#endif
+#define DFK_SCR ((volatile uint16_t *)(0x005C9000u + DFK_OFS))
+#define DFK_SNAP ((volatile uint16_t *)(0x005EE800u + DFK_OFS))
+#define DFK_CHG(y) ((volatile uint32_t *)(0x00614000u + DFK_OFS) + (uint32_t)(y) * (VP_W / 32u))
+#define DFK_H ((volatile uint32_t *)(0x00616600u + DFK_OFS))
+#define DFK_B ((volatile uint32_t *)(0x00616800u + DFK_OFS))
 #define DFK_NOTE ((volatile uint32_t *)0x00412D00u)
-#define DFK_BBL ((volatile uint32_t *)0x00616A00u)   /* [0] n, then (the hook's call, x0 | y0 << 16, x1 | y1 << 16) */
-#define DFK_WL ((volatile uint32_t *)0x0063F000u)    /* the lines' and billboards' writes since the list began: [0] n,
+#define DFK_BBL ((volatile uint32_t *)(0x00616A00u + DFK_OFS))   /* [0] n, then (the hook's call, x0 | y0 << 16, x1 | y1 << 16) */
+#define DFK_WL ((volatile uint32_t *)(0x0063F000u + DFK_OFS))    /* the lines' and billboards' writes since the list began: [0] n,
                                                       * then (the hook's call then, x0 | y0 << 16, x1 | y1 << 16 incl.) */
 #define DFK_WN 256u
-#define DFK_PRE ((volatile uint16_t *)0x00617000u)   /* the screen before the composite */
-#define DFK_HM0 ((volatile uint32_t *)0x0063C800u)   /* the undrawn masks before the fill's pixels are taken out */
+#define DFK_PRE ((volatile uint16_t *)(0x00617000u + DFK_OFS))   /* the screen before the composite */
+#define DFK_HM0 ((volatile uint32_t *)(0x0063C800u + DFK_OFS))   /* the undrawn masks before the fill's pixels are taken out */
 _Static_assert(0x00617000u + VP_H * FB_STRIDE * 2u <= 0x0063C800u && 0x0063C800u + VP_H * (VP_W / 32u) * 4u <= 0x0063F000u
                && 0x0063F000u + (1u + DFK_WN * 3u) * 4u <= 0x00640000u, "the check's screen before the composite, masks, log");
 /* a software write into the screen while copies are listed (a line's or a billboard's), logged with the hook's call:
