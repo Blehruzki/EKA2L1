@@ -16685,3 +16685,6 @@ Readers in the scratchpad: py/wds.py, py/cml.py, py/crkw.py, py/wcring.py.
     (slot 1 - slot 0) ms / draws added, (slot 2 - slot 1) ms / binds added. A sheet saves at most ~59 draws a frame
     (round 89's census, 135.5 -> 76.1) and the binds between them: worth building only if that is several ms. Not sent;
     asking the owner.
+- **r91r sent** (the owner: "yes"): a4_r91r_cand.exe = c116, unbaked,
+  b573e90a8f245fc8e5cb857010c7dfd35c0184a96e77a99f8d9a08865821e760, 1,040,148 bytes. Asked of the phone: one race of
+  5 minutes or more, the a4tel*.dat files. Awaiting.
