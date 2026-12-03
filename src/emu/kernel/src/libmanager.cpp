@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <chrono>
+#include <common/gpumodel.h>
 #include <common/algorithm.h>
 #include <common/armemitter.h>
 #include <common/cvt.h>
@@ -1184,7 +1186,13 @@ namespace eka2l1::hle {
             LOG_TRACE(KERNEL, "Calling SVC 0x{:x} {}", svcnum, func.name);
         }
 
-        func.func(kern_, kern_->crr_process(), kern_->get_cpu());
+        if (common::gpumodel::svc_time_on()) {   // bench: EKA2L1_SVCTIME, the call's host time (gpumodel's stats line)
+            const auto t0 = std::chrono::steady_clock::now();
+            func.func(kern_, kern_->crr_process(), kern_->get_cpu());
+            common::gpumodel::add_svc_ns(svcnum, res->second.name.c_str(),
+                std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count());
+        } else
+            func.func(kern_, kern_->crr_process(), kern_->get_cpu());
 
         kern_->unlock();
         return true;

@@ -53,4 +53,8 @@ namespace eka2l1::common::gpumodel {
     // host nanoseconds the emulated core spent with no guest thread ready (the scheduler's idle), for the same stats
     // line ("idle": the guest's wait, which credits no cycles) -- summed apart while the gate is open
     void add_idle_ns(const std::uint64_t ns);
+    // EKA2L1_SVCTIME=1 (with the GPU model): host nanoseconds each guest system call took, by number, summed while the
+    // profile gate is open and listed (the top 12 a frame) under the stats line -- the gated stretch's service time
+    bool svc_time_on();
+    void add_svc_ns(const std::uint32_t svc, const char *name, const std::uint64_t ns);
 }

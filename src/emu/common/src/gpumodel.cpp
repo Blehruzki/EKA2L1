@@ -23,6 +23,10 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <unordered_map>
+#include <vector>
+#include <string>
+#include <algorithm>
 #include <cstring>
 
 namespace eka2l1::common::gpumodel {
@@ -42,6 +46,17 @@ namespace eka2l1::common::gpumodel {
     static counters g_g;                  // the charges made while EKA2L1_PCPROF's gate is open (set_gate_open)
     static bool g_gate = false, g_gated = false;
     void set_gate_open(const bool open) { g_gate = open; g_gated = true; }
+    struct svc_tally { std::uint64_t n = 0; double ns = 0; const char *name = nullptr; };
+    static std::unordered_map<std::uint32_t, svc_tally> g_svc;   // gate open, since the last stats line
+    static int g_svc_on = -1;
+    bool svc_time_on() {
+        if (g_svc_on < 0) { const char *w = std::getenv("EKA2L1_SVCTIME"); g_svc_on = (w && *w == '1') ? 1 : 0; }
+        return g_svc_on == 1 && g_on;
+    }
+    void add_svc_ns(const std::uint32_t svc, const char *name, const std::uint64_t ns) {
+        if (!g_gate) return;
+        svc_tally &t = g_svc[svc]; t.n++; t.ns += static_cast<double>(ns); t.name = name;
+    }
     void add_idle_ns(const std::uint64_t ns) { g_n.idle_ns += static_cast<double>(ns); if (g_gate) g_g.idle_ns += static_cast<double>(ns); }
     // the charges a call made, added to g_g when the gate is open
     static void gate_add(const counters &before) {
@@ -219,6 +234,21 @@ namespace eka2l1::common::gpumodel {
                 g_g.us_read / f, g_g.us_tex / f, g_g.us_post / f, g_g.us_other / f);
         if (g_gated)
             std::fprintf(stderr, "EKA2L1_GPUMODEL: gate open, idle (no guest thread ready) %.0f us of host time a frame\n", g_g.idle_ns / 1000.0 / f);
+        if (!g_svc.empty()) {
+            std::vector<std::pair<std::uint32_t, svc_tally>> v(g_svc.begin(), g_svc.end());
+            std::sort(v.begin(), v.end(), [](const auto &x, const auto &y) { return x.second.ns > y.second.ns; });
+            double tot = 0;
+            for (const auto &e : v) tot += e.second.ns;
+            std::string line;
+            char b[160];
+            for (std::size_t i = 0; i < v.size() && i < 12; i++) {
+                std::snprintf(b, sizeof(b), " 0x%X %s %.1f/%.0fus", v[i].first, v[i].second.name ? v[i].second.name : "?",
+                    v[i].second.n / f, v[i].second.ns / 1000.0 / f);
+                line += b;
+            }
+            std::fprintf(stderr, "EKA2L1_GPUMODEL: gate open, system calls %.0f us of host time a frame (calls a frame/us a frame):%s\n", tot / 1000.0 / f, line.c_str());
+            g_svc.clear();
+        }
         if (census())
             census_report(f);
         g_n = counters{};
