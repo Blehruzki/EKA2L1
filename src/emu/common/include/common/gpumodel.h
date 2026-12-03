@@ -50,4 +50,7 @@ namespace eka2l1::common::gpumodel {
     // summed apart, and the stats line gives them as a second line ("gate open"), so a gated stretch of a frame
     // says how much of its time is the model's (ngage-port, Asphalt 4 round 89: the render's rest)
     void set_gate_open(const bool open);
+    // host nanoseconds the emulated core spent with no guest thread ready (the scheduler's idle), for the same stats
+    // line ("idle": the guest's wait, which credits no cycles) -- summed apart while the gate is open
+    void add_idle_ns(const std::uint64_t ns);
 }

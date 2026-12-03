@@ -36,11 +36,13 @@ namespace eka2l1::common::gpumodel {
     struct counters {
         std::uint64_t calls = 0, draws = 0, verts = 0, binds = 0, tex_bytes = 0, reads = 0, read_bytes = 0, frames = 0, posts = 0;
         double us_draw = 0, us_frame = 0, us_read = 0, us_tex = 0, us_post = 0, us_other = 0;
+        double idle_ns = 0;   // host time with no guest thread ready (add_idle_ns)
     };
     static counters g_n;
     static counters g_g;                  // the charges made while EKA2L1_PCPROF's gate is open (set_gate_open)
     static bool g_gate = false, g_gated = false;
     void set_gate_open(const bool open) { g_gate = open; g_gated = true; }
+    void add_idle_ns(const std::uint64_t ns) { g_n.idle_ns += static_cast<double>(ns); if (g_gate) g_g.idle_ns += static_cast<double>(ns); }
     // the charges a call made, added to g_g when the gate is open
     static void gate_add(const counters &before) {
         if (!g_gate) return;
@@ -209,14 +211,18 @@ namespace eka2l1::common::gpumodel {
             (unsigned long long)g_n.frames, (unsigned long long)g_n.posts, g_n.calls / f, g_n.draws / f, g_n.verts / f, g_n.binds / f,
             g_n.tex_bytes / f, g_n.reads / f, g_n.read_bytes / f, g_n.us_draw / f, g_n.us_frame / f, g_n.us_read / f, g_n.us_tex / f,
             g_n.us_post / f, g_n.us_other / f);
+        std::fprintf(stderr, "EKA2L1_GPUMODEL: idle (no guest thread ready) %.0f us of host time a frame\n", g_n.idle_ns / 1000.0 / f);
         if (g_gated)
             std::fprintf(stderr, "EKA2L1_GPUMODEL: gate open, a frame: %.0f calls, %.1f draws, %.1f binds, %.2f reads, %.2f posts; us a frame: draw %.0f, "
                                  "tile render %.0f, readback %.0f, texture %.0f, post %.0f, other %.0f\n",
                 g_g.calls / f, g_g.draws / f, g_g.binds / f, g_g.reads / f, g_g.posts / f, g_g.us_draw / f, g_g.us_frame / f,
                 g_g.us_read / f, g_g.us_tex / f, g_g.us_post / f, g_g.us_other / f);
+        if (g_gated)
+            std::fprintf(stderr, "EKA2L1_GPUMODEL: gate open, idle (no guest thread ready) %.0f us of host time a frame\n", g_g.idle_ns / 1000.0 / f);
         if (census())
             census_report(f);
         g_n = counters{};
+        g_g = counters{};
     }
 
     static void init() {

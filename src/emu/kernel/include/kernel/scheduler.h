@@ -72,6 +72,7 @@ namespace eka2l1 {
             std::uint32_t ticks_yield;
 
             common::event idle_event;
+            std::uint64_t idle_since_ns_ = 0;   // host time the core last found no thread ready (0: running)
 
         protected:
             kernel::thread *next_ready_thread();

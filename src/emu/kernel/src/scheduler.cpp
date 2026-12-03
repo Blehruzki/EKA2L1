@@ -22,6 +22,8 @@
 
 #include <common/algorithm.h>
 #include <common/configure.h>
+#include <common/gpumodel.h>
+#include <chrono>
 #include <common/log.h>
 
 #include <functional>
@@ -94,6 +96,11 @@ namespace eka2l1::kernel {
         }
 
         if (newt) {
+            if (idle_since_ns_) {   // the idle that ends here, to the GPU model's stats line (bench)
+                const std::uint64_t now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                common::gpumodel::add_idle_ns(now_ns - idle_since_ns_);
+                idle_since_ns_ = 0;
+            }
             // cancel wake up
             // timing->unschedule_event(wakeup_evt, newt->unique_id());
             crr_thread = newt;
@@ -130,6 +137,8 @@ namespace eka2l1::kernel {
         } else {
             // No current thread is eligible to run. Let the core that this scheduler currently handle sleeps.
             crr_thread = nullptr;
+            if (!idle_since_ns_ && common::gpumodel::enabled())
+                idle_since_ns_ = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
             // Let free access to kernel now
             if (kern->should_core_idle_when_inactive()) {
