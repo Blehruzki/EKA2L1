@@ -16871,3 +16871,12 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   busier scenes, 17.3k against 13.9k corners); **at the same scene -3.33 ms a render (se 0.20), binned -2.98** --
   the 3D pass -1.52, the rest -1.87, the composite, 2D and present unchanged. ~7% of the bench's render; round 89
   measured 1.7-1.9 ms for C98 against C97.
+- **dk117 (c117's flags + A4_BLDEFERCHK, no A4_BBPROBE; Instant Play night Paris 400 s, nitro every 4 s, marks 60-360;
+  framestat 2,436, the boot fault only): the deferral's check FAILS on C115** -- copies listed 24,071, drawn again
+  after the composite 112,975 (20,300 rows), drawn whole early 54,052, in bands 624; **inputs compared 22,181,
+  differing 127; hole pixels changed under a listed copy 20,054,068; pixels changed before an early draw 8,732**
+  (round 89's bk97r on C97: all three 0). Something since C97 -- the span shadow and its late sprites (A4_SHADLATE's
+  replay), the cover redraws, BBREDRAWFIRST / BBLATE, the flare work -- either changes the screen under a listed copy
+  or breaks what the check assumes. Not taken on as is: **the deferral leaves this step**; c117 dropped, its battery
+  stopped before it ran. The sky skip goes on alone: **C116s = C115 + A4_SKYSTORESKIP** (3124f5e0); bat116s (bat115's
+  battery on it): running.
