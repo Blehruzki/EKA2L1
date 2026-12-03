@@ -16819,3 +16819,8 @@ at the rest over the builds since.
   the read for it to overlap, so moving work there is not an exact cut of the ~5-6 ms wait (a glFlush mid-frame
   starts a second render, each with its fixed fill cost). Overlapping that wait needs the next frame's work, i.e.
   pipelining -- round 10's one-frame-old composite misplaced the software-drawn parts; pinned since round 89.
+
+## Round 89, step 5: our CPU pieces (the owner, offered pipelining, a grind of our code, or bugs: "Grind our CPU pieces")
+Rule 2: pf96 (C96) and pf98-pf107 (to C104) profiled whole frames before the span shadow, the cover redraw, the
+flare and garage work (C105-C115). pf115 (C115 + A4_PROFSEG 0..4095, the gate from the first race render; Instant
+Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
