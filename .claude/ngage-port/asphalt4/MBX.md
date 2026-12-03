@@ -16824,3 +16824,20 @@ at the rest over the builds since.
 Rule 2: pf96 (C96) and pf98-pf107 (to C104) profiled whole frames before the span shadow, the cover redraw, the
 flare and garage work (C105-C115). pf115 (C115 + A4_PROFSEG 0..4095, the gate from the first race render; Instant
 Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
+- **pf115 (whole race frames, 3e9 credited, 7.12e9 modelled cycles):** ours (the blob) 67.0%, the game's own code
+  21.1%, the lifted engine 6.6%, ROM 5.1%. By function: a4_gl_flush (its inlined helpers) 14.56, a4_cvt565_run (the
+  present's convert) 14.52, a4_comp_row 10.16, euser's memcpy (0x803A27Bx) 3.77, a4_shadow_insert 3.55, pf_pal8_fwd
+  2.50 and pf_apl_fwd 2.49 (the HUD painter, round 88's loops), engi_349F8 2.29, lean_tail_cv 2.06, gcd_hash 1.55,
+  batch_draw 1.53, tex_index 1.30, a4_gobj_copy 1.09, __aeabi_memclr8 1.00, gitem_box 0.95, lean_tail 0.86, shb_draw
+  0.84, engi_349B0 0.73, gca_refresh 0.68, gobj_flush 0.65, mesh_draw 0.62, draw_prim_take 0.57. The bench model
+  overstates the streaming loops ~3x (round 88: the convert 2.4 ms measured on the phone), so their phone cost is
+  read from the phone's timers (the convert 2.40-2.50, the composite's rows ~2.6), not these shares.
+- The convert (a4_px.s a4_cvt565_run): 16 instructions for four pixels, a four-word STM -- already the store-bound
+  shape; its PLD twin (AB_PXPLD) was round 50's A/B and is not in the mode. No cut there without fewer bytes.
+- The phone's GL phases (r91r, 671 mode-0 race renders), fitted on draws and corners across scenes (not a price:
+  bigger scenes bring our own per-triangle work too): batch 25.5 us a draw + 39 us per 1,000 corners; objects'
+  flush 9.1 + 101; cars' 147 per 1,000 corners; the shadow's draws 2.05 ms fixed + 348 per 1,000 corners; all five
+  4.2 ms + 16.6 us a draw + 648 us per 1,000 corners (12,805 corners a render). The batch's corners go as 4 x
+  GL_FIXED positions and GL_FIXED texture coordinates, the meshes' as GL_SHORT.
+- Next, the copies and clears (euser's memcpy 3.77%, our memclr 1.00%): mct115, a register trace at their entries
+  from the first race render (r2 the length, lr the caller): running.
