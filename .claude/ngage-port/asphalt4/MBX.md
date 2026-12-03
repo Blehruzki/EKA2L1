@@ -16771,3 +16771,10 @@ at the rest over the builds since.
   game's own work before the first triangle), the yield (+9A6, FRC4's "present"). FRC4's rest = render start to the
   next render's first triangle less nothing else: post + race update outside the render + the render's head. The
   phone's rest less its named blocks and the post: **~13.7 ms unaccounted for** (r91r).
+- prr116e (EKA2L1_SVCTIME): **the system calls inside the gate take ~35 us of host time a frame** (session_send_sync
+  5.3 calls, 13 us; ntick_count 34-38 calls; dll_tls 9; time_now 5; mutex 5; wait_for_any_request 6; the GL
+  dispatcher 0.1 calls a frame in two windows only, 0.5-0.7 ms). Not the services either.
+- Correction to prr116b's figure: the gate also opened during the 3e8 skipped instructions, so the credited
+  openings are ~859 of 1,117 -- **~3.6M cycles, ~10.9 ms a rest** at 330 MHz, not 8.4 (the shares above stand).
+  Still ~10 ms of FRC4's 21 ms rest unexplained on the bench: no idle, no GPU-model charge, no service time.
+  Next, the gate's own span on the guest clock (A4_PROFRESTT, bench: CVT 22-23, 49), to check it is FRC4's rest.

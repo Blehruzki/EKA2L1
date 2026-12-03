@@ -12970,6 +12970,10 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
 #ifdef A4_PROFREST
         a4_pg_off();                                    /* bench (round 89): the rest's profile gate closed at the 3D pass */
         *(volatile uint32_t *)0x00412154u = 1u;         /* CVT word 21: this render drew 3D (the gate opens at its present) */
+#ifdef A4_PROFRESTT
+        {   volatile uint32_t *cv = (volatile uint32_t *)0x00412100u;   /* bench: the gate's span on the guest clock, CVT 22-23, 49 */
+            if (cv[22]) { cv[23] += a4_ntick() - cv[22]; cv[49]++; cv[22] = 0u; } }
+#endif
 #endif
 #ifdef A4_AGG
         agg_render(A4_PERF[PF_MFIRST]);
@@ -17531,7 +17535,11 @@ void a4_gl_presented(void)
 #ifdef A4_PROFREST
         /* bench (round 89): the rest (FRC4's dt less 3D, composite, 2D, present) from here to the next first triangle --
          * only after a render that drew 3D, so a menu's presents leave the gate closed */
-        if (*(volatile uint32_t *)0x00412154u) { *(volatile uint32_t *)0x00412154u = 0u; a4_pg_on(); }
+        if (*(volatile uint32_t *)0x00412154u) { *(volatile uint32_t *)0x00412154u = 0u; a4_pg_on();
+#ifdef A4_PROFRESTT
+            ((volatile uint32_t *)0x00412100u)[22] = a4_ntick() | 0u;
+#endif
+        }
 #endif
 #ifdef A4_IDLECEN
         if (IDL_LIVE()) {
