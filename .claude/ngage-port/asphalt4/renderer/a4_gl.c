@@ -653,7 +653,10 @@ _Static_assert(CRK_N * 4u <= 256u, "CRK1 within the 256 bytes the telemetry writ
 #define DFC_N 256u
 static void dfc_reset(uint32_t fr) { DFC[0] = fr; DFC[1] = 0; for (uint32_t k = 2; k < 10u; k++) DFC[k] = 0; }
 #endif
-#if defined(A4_PROFSEG) || defined(A4_PROF2D)
+#if defined(A4_PROFREST) && (defined(A4_PROFSEG) || defined(A4_PROF2D))
+#error "A4_PROFREST, A4_PROF2D and A4_PROFSEG drive the same gate"
+#endif
+#if defined(A4_PROFSEG) || defined(A4_PROF2D) || defined(A4_PROFREST)
 /* bench: the profile gate's two marks, distinct bodies so they stay two functions */
 __attribute__((noinline)) void a4_pg_on(void) { ((volatile uint32_t *)0x00412D00u)[60] = 1u; }
 __attribute__((noinline)) void a4_pg_off(void) { ((volatile uint32_t *)0x00412D00u)[61] = 2u; }
@@ -12964,6 +12967,10 @@ static int draw_prim_take(uint32_t *gctx, uint32_t *desc, uint32_t flags)
         blend_reset();                                  /* bench: a frame with no composite leaves nothing behind */
 #endif
         A4_PERF[PF_MFIRST] = a4_ntick();                /* the 3D pass begins */
+#ifdef A4_PROFREST
+        a4_pg_off();                                    /* bench (round 89): the rest's profile gate closed at the 3D pass */
+        *(volatile uint32_t *)0x00412154u = 1u;         /* CVT word 21: this render drew 3D (the gate opens at its present) */
+#endif
 #ifdef A4_AGG
         agg_render(A4_PERF[PF_MFIRST]);
 #endif
@@ -17521,6 +17528,11 @@ void a4_gl_presented(void)
 {
     if (A4_PERF[PF_FLAGS] & PFF_PRES) {
         A4_PERF[PF_TPRES] += a4_ntick() - A4_PERF[PF_MPRES]; A4_PERF[PF_FLAGS] &= ~PFF_PRES;
+#ifdef A4_PROFREST
+        /* bench (round 89): the rest (FRC4's dt less 3D, composite, 2D, present) from here to the next first triangle --
+         * only after a render that drew 3D, so a menu's presents leave the gate closed */
+        if (*(volatile uint32_t *)0x00412154u) { *(volatile uint32_t *)0x00412154u = 0u; a4_pg_on(); }
+#endif
 #ifdef A4_IDLECEN
         if (IDL_LIVE()) {
             volatile struct idl *I = IDL;
