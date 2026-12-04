@@ -16892,3 +16892,6 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   1,040,320 bytes.** Rule 2: not a repeat -- C98's skip never ran on the phone (pinned at r91f), and never on C99-C115's
   features. Asked of the phone: races as usual (frame rate felt; the sky on each destination; reversing), the
   a4tel*.dat. Not sent; asking the owner.
+- **r91s sent** (the owner: "send it"): a4_r91s_cand.exe = C118, unbaked,
+  3124f5e07456a76c0b3473ab4e72a005da1cb65b6cf03cf09146705723e385d0, 1,040,320 bytes. Asked of the phone: races as
+  usual (the frame rate as felt, the sky on each destination, reversing) and the a4tel*.dat. Awaiting.
