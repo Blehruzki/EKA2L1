@@ -111,6 +111,91 @@ static int efs_flush(void *rfile) {
     return ((int (*)(void *))EF(3))(rfile);
 }
 
+#ifdef A4_TELSPREAD
+/* Round 89 step 5 (phone round r91s, the owner: "some particular moments where the game would seem to freeze for just
+ * one frame"): those were the captures -- 8 of the 9 slowest race renders, 136-158 ms, each a window's ~225 KB written
+ * and flushed in one render. Here a ring capture's pieces are copied into an image (the same bytes, the same file
+ * offsets) and written TEL_CHUNK bytes a present, the file flushed after the last; a mark's capture (the C key) is
+ * still written at once. The pump's cost goes into the next capture at 0x421610 (the aggregates' block, after the
+ * format word): 'TSP1', the last image's write ticks, its flush ticks, its chunks | its longest call << 16, its bytes. */
+#if !defined(A4_TEL) || defined(A4_DUALCAP) || defined(A4_BLDEFERCHK) || defined(A4_SNOWCHECK) || defined(A4_BLURCHECK)
+#error "A4_TELSPREAD keeps its image at 0x5D0E00-0x609000 (A4_SCRATCH_SIZE 0x208000), where those bench checks keep theirs"
+#endif
+#ifndef TEL_CHUNK
+#define TEL_CHUNK 4096u
+#endif
+#define TSP_ST   ((volatile uint32_t *)0x005D0E00u)   /* [0] 'TSP1' [1] an image pending [2] its file [3] pieces [4] the piece
+                                                       * [5] the offset in it [6] write ticks [7] flush ticks [8] chunks
+                                                       * [9] the longest call [10] a capture going into the image [11] its slot */
+#define TSP_PC   ((volatile uint32_t *)0x005D0F00u)   /* the pieces: offset, length (TSP_NP of them) */
+#define TSP_NP   32u
+#define TSP_IMG  ((uint8_t *)0x005D1000u)
+#define TSP_IMGN 0x38000u
+#define TSP_OUT  ((volatile uint32_t *)0x00421610u)
+#define TSP_MAGIC 0x31505354u
+#ifdef A4_TELSPREADCHK
+/* bench: every ring capture also written at once, as without the switch, into a twin file C:\a4tdN.dat -- the two
+ * compared on the host once the image is out (scratchpad py/tspchk.py) */
+#define TSP_TWIN(k) ((void *)(0x005D0D00u + 32u * (uint32_t)(k)))
+_Static_assert(TEL_RING <= 8, "the twins' RFiles at 0x5D0D00-0x5D0E00");
+#endif
+/* a ring capture's write: into the image while one is being made (else, or when it does not fit, written at once) */
+static int tsp_w(void *f, int pos, const void *des8)
+{
+    volatile uint32_t *S = TSP_ST;
+    const struct des *d = (const struct des *)des8;
+    const uint32_t len = d->tl & 0x0FFFFFFFu;
+    if (S[10] && pos >= 0 && (uint32_t)pos + len <= TSP_IMGN && S[3] < TSP_NP) {
+        const uint8_t *src = (const uint8_t *)d->ptr;
+        uint8_t *dst = TSP_IMG + pos;
+        if ((((uintptr_t)src | (uintptr_t)dst | len) & 3u) == 0) {
+            const uint32_t *s4 = (const uint32_t *)src; uint32_t *d4 = (uint32_t *)dst;
+            for (uint32_t k = 0; k < len / 4u; k++) d4[k] = ((const volatile uint32_t *)s4)[k];
+        } else {
+            for (uint32_t k = 0; k < len; k++) dst[k] = ((const volatile uint8_t *)src)[k];
+        }
+        TSP_PC[2u * S[3]] = (uint32_t)pos; TSP_PC[2u * S[3] + 1u] = len; S[3]++;
+#ifdef A4_TELSPREADCHK
+        efs_writep(TSP_TWIN(S[11]), pos, des8);
+#endif
+        return 0;
+    }
+    return efs_writep(f, pos, des8);
+}
+/* the pending image: up to budget bytes written, the file flushed after its last piece */
+static void tsp_pump(uint32_t budget)
+{
+    volatile uint32_t *S = TSP_ST;
+    if (S[0] != TSP_MAGIC || !S[1]) return;
+    void *f = (void *)(uintptr_t)S[2];
+    while (budget && S[4] < S[3]) {
+        const uint32_t pos = TSP_PC[2u * S[4]], len = TSP_PC[2u * S[4] + 1u], off = S[5];
+        uint32_t n = len - off;
+        if (n > budget) n = budget;
+        struct des d = { DES(n), TSP_IMG + pos + off };
+        const uint32_t t0 = a4_ntick();
+        efs_writep(f, (int)(pos + off), &d);
+        const uint32_t dt = a4_ntick() - t0;
+        S[6] += dt; if (dt > S[9]) S[9] = dt; S[8]++;
+        budget -= n;
+        if (off + n >= len) { S[4]++; S[5] = 0; } else S[5] = off + n;
+    }
+    if (S[4] >= S[3]) {
+        const uint32_t t0 = a4_ntick();
+        efs_flush(f);
+        S[7] = a4_ntick() - t0;
+        uint32_t bytes = 0;
+        for (uint32_t k = 0; k < S[3]; k++) bytes += TSP_PC[2u * k + 1u];
+        TSP_OUT[0] = TSP_MAGIC; TSP_OUT[1] = S[6]; TSP_OUT[2] = S[7];
+        TSP_OUT[3] = (S[8] & 0xFFFFu) | (S[9] > 0xFFFFu ? 0xFFFFu : S[9]) << 16; TSP_OUT[4] = bytes;
+        S[1] = 0;
+    }
+}
+#define TW tsp_w
+#else
+#define TW efs_writep
+#endif
+
 #ifdef A4_DUALCAP
 /* a4_gl_dumpgpu's writer: into the capture being written (caps not yet advanced) */
 static void dual_wr(int pos, const void *p, int len)
@@ -129,6 +214,9 @@ void a4_tel_tick(uint32_t had)
     t->dbg_iat0 = a4_efs_iat_ptr()[0];
     if (a4_efs_iat_ptr()[0] < 0x10000u) return;      /* efsrv not linked */
     if (t->inited == 2) return;
+#ifdef A4_TELSPREAD
+    tsp_pump(TEL_CHUNK);                             /* round 89: the last capture's image, a chunk a present */
+#endif
 
     if (t->inited == 0) {
         /* filename "C:\\a4telN.dat" as UTF-16, built on the stack (no relocated
@@ -142,6 +230,11 @@ void a4_tel_tick(uint32_t had)
             if (k == 0) { t->dbg_crc = efs_connect(t->rfs, -1); if (t->dbg_crc != 0) { t->inited = 2; return; } }
             t->dbg_rrc = efs_replace(&t->rfile[k], t->rfs, &nd, EFILE_WRITE);
             if (t->dbg_rrc != 0) { t->inited = 2; return; }
+#ifdef A4_TELSPREADCHK
+            fn[6] = 'd'; fn[7] = (uint16_t)('0' + k); fn[8] = '.'; fn[9] = 'd'; fn[10] = 'a'; fn[11] = 't';   /* C:\a4tdN.dat */
+            {   struct des nd2 = { DES(12), fn };
+                if (efs_replace(TSP_TWIN(k), t->rfs, &nd2, EFILE_WRITE) != 0) { t->inited = 2; return; } }
+#endif
         }
         t->inited = 1;
 #ifdef A4_IDLECEN
@@ -359,21 +452,31 @@ void a4_tel_tick(uint32_t had)
 #ifdef A4_TELMARK
     if (mark) f = mf;
 #endif
+#ifdef A4_TELSPREAD
+    {   volatile uint32_t *S = TSP_ST;
+        if (S[0] == TSP_MAGIC && S[1]) tsp_pump(0xFFFFFFFFu);   /* the image before still pending: finished first */
+#ifdef A4_TELMARK
+        if (!mark)
+#endif
+        {   S[0] = TSP_MAGIC; S[1] = 0; S[2] = (uint32_t)(uintptr_t)f; for (uint32_t k = 3; k < 10u; k++) S[k] = 0; S[10] = 1;
+            S[11] = t->caps % TEL_RING; }
+    }
+#endif
     struct des hd = { DES(sizeof h), h };
-    t->dbg_wrc = efs_writep(f, 0, &hd);
+    t->dbg_wrc = TW(f, 0, &hd);
     /* a4_fps_state block (fps + the 128-frame delta ring): quantifies choppiness
      * over the preceding ~128 frames, even when the framebuffer is a paused one. */
     struct des pd = { DES(FPS_BYTES), (const void *)A4_FPS_SCRATCH };
-    efs_writep(f, (int)sizeof h, &pd);
+    TW(f, (int)sizeof h, &pd);
     if (bb >= 0x00080000u && bb < 0x80000000u) {
         struct des fd = { DES(FB_BYTES), (const void *)bb };
-        efs_writep(f, (int)sizeof h + (int)FPS_BYTES, &fd);
+        TW(f, (int)sizeof h + (int)FPS_BYTES, &fd);
     }
 #ifdef A4_DUALCAP
     a4_gl_dumpgpu(dual_wr, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES);
 #ifdef A4_BBRECTS
     {   struct des rd = { DES(125u * 4u), (const void *)0x00412E00u };   /* after the GPU picture */
-        efs_writep(f, (int)sizeof h + (int)FPS_BYTES + 2 * (int)FB_BYTES, &rd); }
+        TW(f, (int)sizeof h + (int)FPS_BYTES + 2 * (int)FB_BYTES, &rd); }
 #endif
 #if defined(A4_MESHDUMP)
     {   extern void a4_gl_meshdump(void (*wr)(int, const void *, int), int base);
@@ -381,21 +484,21 @@ void a4_tel_tick(uint32_t had)
 #endif
 #if defined(A4_MESHSTATE) || defined(A4_BBSINK) || defined(A4_SHADSINK)
     {   struct des sd = { DES(128u * 4u), (const void *)0x00454000u };   /* a4_gl.c MESH_SC and the sink counters, after the rectangles */
-        efs_writep(f, (int)sizeof h + (int)FPS_BYTES + 2 * (int)FB_BYTES + 125 * 4, &sd); }
+        TW(f, (int)sizeof h + (int)FPS_BYTES + 2 * (int)FB_BYTES + 125 * 4, &sd); }
 #endif
 #endif
 #ifdef A4_ALPHAHIST
     {   struct des ad = { DES(33u * 4u), (const void *)0x00412D00u };
-        efs_writep(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES, &ad); }
+        TW(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES, &ad); }
 #endif
 #ifdef A4_M1PROBE
     {   struct des md = { DES(33u * 4u), (const void *)0x00412E00u };
-        efs_writep(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES, &md); }
+        TW(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES, &md); }
 #endif
 #if defined(A4_FLAGHIST) || defined(A4_SWHIST) || defined(A4_BBPROBE) || defined(A4_REMADEPROBE) || defined(A4_BLDEFERCHK)
     {   /* the (flags, mode) census, a4_gl.c 0x412D00, 122 words, after the framebuffer */
         struct des cd = { DES(122u * 4u), (const void *)0x00412D00u };
-        efs_writep(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES, &cd);
+        TW(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES, &cd);
     }
 #endif
 #ifdef A4_AGG
@@ -489,17 +592,17 @@ void a4_tel_tick(uint32_t had)
 #else
         struct des ad = { DES(3u * 4u * 32u * 4u + 4u), (const void *)0x00421000u };
 #endif
-        efs_writep(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4, &ad);
+        TW(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4, &ad);
 #if defined(A4_SLOWREC) && defined(A4_STEPTIME)
         {   /* round 34: the slowest frames and the lossy ones (a4_gl.c A4_GL_SLOW), after the step block */
             struct des sd = { DES(0x680u), (const void *)0x00455800u };
-            efs_writep(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4, &sd);
+            TW(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4, &sd);
         }
 #endif
 #if defined(A4_FRAMEREC) && defined(A4_SLOWREC) && defined(A4_STEPTIME)
         {   /* round 41: the frame record (a4_gl.c A4_GL_FREC, 0x456000), after the slow block */
             struct des rd = { DES(16u + 256u * 32u), (const void *)0x00456000u };
-            efs_writep(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4 + 0x680, &rd);
+            TW(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4 + 0x680, &rd);
         }
 #ifdef A4_FRC3
         {   /* round 76: FRC3 (a4_gl.c A4_GL_FREC3, 36 words a render) right after FRC1; then the last render's sprite list
@@ -509,28 +612,28 @@ void a4_tel_tick(uint32_t had)
             const int o3 = (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4 + 0x680 + 16 + 256 * 32;
             const int n3 = 16 + (int)(A4_FREC3_N * A4_FREC3_W * 4u);
             struct des r3 = { DES((uint32_t)n3), (const void *)A4_GL_FREC3 };
-            efs_writep(f, o3, &r3);
+            TW(f, o3, &r3);
             struct des rs = { DES(32u + 16u * 16u), (const void *)A4_GL_SPL };
-            efs_writep(f, o3 + n3, &rs);
+            TW(f, o3 + n3, &rs);
             const void *gp = 0;
             const uint32_t gn = a4_frc3_gobj(&gp);
             uint32_t gh[4] = { 0x31424F47u, gn, ((volatile uint32_t *)A4_GL_SCRATCH)[1], 0u };   /* 'GOB1', size, frames */
             struct des rgh = { DES(16u), gh };
-            efs_writep(f, o3 + n3 + 32 + 16 * 16, &rgh);
+            TW(f, o3 + n3 + 32 + 16 * 16, &rgh);
             struct des rg = { DES(gn), gp };
-            efs_writep(f, o3 + n3 + 32 + 16 * 16 + 16, &rg);
+            TW(f, o3 + n3 + 32 + 16 * 16 + 16, &rg);
             /* the list's tiles before the GPU's objects joined them ('GRD1', 16 + 600 bytes), then the merged grid */
             extern uint32_t a4_frc3_grid(const void **p);
             const void *mp = 0;
             const uint32_t mn = a4_frc3_grid(&mp);
             struct des rl = { DES(16u + mn), (const void *)A4_GL_GRD };
-            efs_writep(f, o3 + n3 + 32 + 16 * 16 + 16 + (int)gn, &rl);
+            TW(f, o3 + n3 + 32 + 16 * 16 + 16 + (int)gn, &rl);
             struct des rm = { DES(mn), mp };
-            efs_writep(f, o3 + n3 + 32 + 16 * 16 + 16 + (int)gn + 16 + (int)mn, &rm);
+            TW(f, o3 + n3 + 32 + 16 * 16 + 16 + (int)gn + 16 + (int)mn, &rm);
 #ifdef A4_LINEREC
             /* round 77: the grey lines' ring (a4_gl.c A4_GL_LINREC, 'LIN1', 16 + 8 x 114 words), after the merged grid */
             struct des rl2 = { DES(16u + 8u * 114u * 4u), (const void *)0x005BA000u };
-            efs_writep(f, o3 + n3 + 32 + 16 * 16 + 16 + (int)gn + 16 + 2 * (int)mn, &rl2);
+            TW(f, o3 + n3 + 32 + 16 * 16 + 16 + (int)gn + 16 + 2 * (int)mn, &rl2);
 #endif
 #ifdef A4_COVREDRAW
             /* round 78: the cover redraw's counters after the line ring: 'CVR1' and CVR->k's 8 words (a4_gl.c, +44) */
@@ -540,7 +643,7 @@ void a4_tel_tick(uint32_t had)
                                + 16 + 8 * 114 * 4
 #endif
                                ;
-                efs_writep(f, oc, &rc);
+                TW(f, oc, &rc);
             }
 #endif
 #ifdef A4_LINEFILL
@@ -551,19 +654,19 @@ void a4_tel_tick(uint32_t had)
                                + 36
 #endif
                                ;
-                efs_writep(f, ok, &rk);
+                TW(f, ok, &rk);
 #ifdef A4_CLIPG
                 /* round 82f: 'CUT1', the last 16 triangles cut (a4_gl.c A4_GL_CUT: 8 + 16 x 24 words), after CRK1 */
                 struct des ru = { DES(8u + 16u * 24u * 4u), (const void *)0x005C0900u };
-                efs_writep(f, ok + 256, &ru);
+                TW(f, ok + 256, &ru);
 #ifdef A4_PHTIMERS
                 /* round 86: 'TIM2' (a4_gl.c A4_GL_TIM2, 60 words: the GL calls by class, by block) after CUT1 */
                 struct des rt = { DES(240u), (const void *)0x005C0F10u };
-                efs_writep(f, ok + 256 + 8 + 16 * 24 * 4, &rt);
+                TW(f, ok + 256 + 8 + 16 * 24 * 4, &rt);
 #ifdef A4_FRC4
                 /* round 87: 'FRC4' (a4_gl.c A4_GL_FRC4: 16 + 256 x 8 words, each render's split) after TIM2 */
                 struct des rf = { DES(16u + 256u * 32u), (const void *)0x005C1000u };
-                efs_writep(f, ok + 256 + 8 + 16 * 24 * 4 + 240, &rf);
+                TW(f, ok + 256 + 8 + 16 * 24 * 4 + 240, &rf);
 #endif
 #endif
 #endif
@@ -574,7 +677,7 @@ void a4_tel_tick(uint32_t had)
 #if defined(A4_KINEDRAW) && !defined(A4_INTERP)
         {   /* engine map 1: FRC2, the heights (a4_gl.c A4_GL_FREC2, 0x45C000), after the frame record */
             struct des r2 = { DES(16u + 255u * 16u), (const void *)0x0045C000u };
-            efs_writep(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4 + 0x680
+            TW(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4 + 0x680
                           + 16 + 256 * 32, &r2);
         }
 #endif
@@ -586,7 +689,7 @@ void a4_tel_tick(uint32_t had)
         {   /* round 57: the CPU-idle census (a4_gl.c IDL, 0x412A00, 'IDL1'), after FRC2 where route B's probe put its own */
             *(volatile uint32_t *)0x00412A24u = a4_ntick();   /* struct idl's tsnap (word 9): the tick of this write */
             struct des bd = { DES(0x200u), (const void *)0x00412A00u };
-            efs_writep(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4 + 0x680
+            TW(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4 + 0x680
                           + 16 + 256 * 32 + 16 + 255 * 16, &bd);
         }
 #endif
@@ -596,12 +699,20 @@ void a4_tel_tick(uint32_t had)
 #endif
         {   /* round 55: route B's probe (a4_gl.c RBP, 0x412A00, 'RBP1'), after FRC2 */
             struct des bd = { DES(0x200u), (const void *)0x00412A00u };
-            efs_writep(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4 + 0x680
+            TW(f, (int)sizeof h + (int)FPS_BYTES + (int)FB_BYTES + 122 * 4 + 0x700 + 3 * 32 * 4 + 0x680
                           + 16 + 256 * 32 + 16 + 255 * 16, &bd);
         }
 #endif
         pf[PF_FLAGS] |= 4u;                       /* PFF_WROTE: the next render interval holds this write */
     }
+#endif
+#ifdef A4_TELSPREAD
+    if (TSP_ST[10]) { TSP_ST[10] = 0; TSP_ST[1] = 1;   /* the image written from the next present on */
+#ifdef A4_TELSPREADCHK
+        efs_flush(TSP_TWIN(TSP_ST[11]));
+#endif
+    }
+    else
 #endif
     efs_flush(f);
 #ifdef A4_TELMARK

@@ -16913,3 +16913,14 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
 - **The turbo moments are the nitro blur**: 15 runs of 3+ renders with the 2D phase >= 8 ms (median 3), most 41-51
   renders long (~3 s of nitro): 2D 10.5-11.6 ms there, the render 63-74 ms against ~58 -- the blur ~8 ms a render on
   the phone (A4_NITROBLUR, round 88's exact routine), plus a busier 3D at speed.
+- **A4_TELSPREAD** (new; the freezes): a ring capture's 26 writes go through TW, which copies each piece into an
+  image (0x5D1000-0x609000, the pieces' offsets and lengths at 0x5D0F00, state at 0x5D0E00; A4_SCRATCH_SIZE 0x208000,
+  injector.py refuses less) instead of the file; the capture's flush is deferred; a4_tel_tick writes TEL_CHUNK
+  (4,096) bytes of the image a present at the same offsets and flushes after the last piece (an image still pending
+  at the next capture is finished first). A mark's capture (the C key) is written at once as before. Its cost on the
+  phone lands in the next capture at 0x421610 (in the aggregates' block the capture writes, after the format word):
+  'TSP1', the last image's write ticks, flush ticks, chunks | longest call << 16, bytes -- so the phone says whether
+  the ~95 ms was the writes or the flush. Without the switch TW is efs_writep (C112 / C115 / C118 keep their bytes).
+  **C119 = C118 + A4_TELSPREAD** (ae753ca6, 1,042,480 bytes, scratch 0x208000). Bench check A4_TELSPREADCHK
+  (tc119): every ring capture also written at once into a twin C:\a4tdN.dat, compared byte for byte on the host
+  (py/tspchk.py): tsc119 (night Paris 300 s) running.

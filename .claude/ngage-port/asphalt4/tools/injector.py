@@ -139,6 +139,8 @@ assert '-DA4_LINEREC' not in _xf or ('-DA4_FRC3' in _xf and GL_SCRATCH + GL_SCRA
     'A4_LINEREC: written with FRC3\'s blocks, its ring at 0x5BA000, the stream\'s row edges at 0x5BB000-0x5C0280 -- A4_SCRATCH_SIZE must be 0x1C0000 or more'
 assert '-DA4_BLDEFER' not in _xf or GL_SCRATCH + GL_SCRATCH_SIZE >= 0x5C9000, \
     'A4_BLDEFER: its list at 0x5C4000-0x5C8800 -- A4_SCRATCH_SIZE must be 0x1C8000 or more'
+assert '-DA4_TELSPREAD' not in _xf or GL_SCRATCH + GL_SCRATCH_SIZE >= 0x609000, \
+    'A4_TELSPREAD: the capture image at 0x5D0E00-0x609000 -- A4_SCRATCH_SIZE must be 0x208000 or more'
 assert '-DA4_DEFMOVE' not in _xf or ('-DA4_BLDEFER' in _xf and GL_SCRATCH + GL_SCRATCH_SIZE >= 0x5D1000), \
     'A4_DEFMOVE: the state of the deferral at 0x5C9000-0x5D0480 -- A4_SCRATCH_SIZE must be 0x1D0000 or more'
 assert '-DA4_SHADLATE' not in _xf or GL_SCRATCH + GL_SCRATCH_SIZE >= 0x5C9000, \
