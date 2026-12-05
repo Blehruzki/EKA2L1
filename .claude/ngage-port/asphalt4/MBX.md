@@ -16921,7 +16921,7 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   phone lands in the next capture at 0x421610 (in the aggregates' block the capture writes, after the format word):
   'TSP1', the last image's write ticks, flush ticks, chunks | longest call << 16, bytes -- so the phone says whether
   the ~95 ms was the writes or the flush. Without the switch TW is efs_writep (C112 / C115 / C118 keep their bytes).
-  **C119 = C118 + A4_TELSPREAD** (ae753ca6, 1,042,480 bytes, scratch 0x208000). Bench check A4_TELSPREADCHK
+  **C119 = C118 + A4_TELSPREAD** (ae753ca6, 1,042,496 bytes -- the 1,042,480 was its first build, before the slot store; scratch 0x208000). Bench check A4_TELSPREADCHK
   (tc119): every ring capture also written at once into a twin C:\a4tdN.dat, compared byte for byte on the host
   (py/tspchk.py): tsc119 (night Paris 300 s) running.
 - **tsc119 (tc119 = C119 + A4_TELSPREADCHK; night Paris 300 s, marks 60-240; framestat 2,271, the boot fault only):
@@ -16929,4 +16929,8 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   slots 0-6 IDENTICAL, 225,636 bytes each; slot 7 never filled). The pump's own record in each (a4tel_decode.py now
   prints it): 63-72 chunks a capture, 5-21 ms of writes in all on the bench (its file system is the host's), the
   longest call 2-3 ms, the flush 0; 221,972 bytes in pieces (the rest of the 225,636 the regions no capture writes).
-  at119 (the plain C119 on the six destinations under the pointer watch): running.
+  **at119 (the plain C119 on the six destinations, 45 s each, under the pointer watch): all six alive, the boot
+  fault only (framestat 5,701)**; the eight ring captures (capidx 4-11, the ring wrapped) all decode, each with the
+  pump's line for the capture before it: 72 chunks, 0-24 ms of writes in all, the longest call 2-3 ms, flush 0 (the
+  tick's step is coarser than a 4 KB write here, so the totals count step crossings; capidx 8 reads 0). Ready as
+  r91t. C118 and C119 rebuilt from the tree: 3124f5e0... and ae753ca6..., their bytes.

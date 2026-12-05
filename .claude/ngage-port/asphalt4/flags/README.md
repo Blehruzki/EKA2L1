@@ -331,3 +331,10 @@ Paris, six destinations; the mutant 2,346), the read watch round 89's readers on
 -3.0 to -3.3 ms a render at the same scene (tools/abfit.py). Scratch as C112 (0x1C8000). sha256 3124f5e07456a76c...,
 1040320 bytes. C116s in the log. (A4_DEFMOVE, new with it: A4_BLDEFER's state moved off the blur table and SHADLATE's
 list, A4_SCRATCH_SIZE 0x1D0000; the deferral's check failed on C115, dk117, and it is not in C118.)
+
+C119.flags = C118.flags with `-DA4_TELSPREAD` (round 89, the owner's one-frame freezes on r91s: our capture's 225,636-byte
+write in one render, 136-158 ms on the phone). A ring capture's pieces go into an image at 0x5D1000-0x609000 and are
+written 4,096 bytes a present at their own offsets, the flush after the last; a mark's capture (the C key) is written
+at once as before. The pump's own cost lands in the next capture at 0x421610. Scratch 0x208000 (injector.py refuses
+less). The check (A4_TELSPREADCHK, tc119; tools/tspchk.py): the spread captures byte for byte the twins written at
+once. sha256 ae753ca6bfb279ec..., 1042496 bytes. Candidate r91t.
