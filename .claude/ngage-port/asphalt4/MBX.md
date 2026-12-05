@@ -16900,3 +16900,16 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   normal to me. Don't really know what was I supposed to look at. Reversing also looked normal."** Eight a4tel*.dat
   uploaded (a4tel0-121 .. a4tel7-63). To read: the gain against r91r's mode-0 windows at the same scene; the one-frame
   freezes (render-to-render spikes) and the nitro-blur renders.
+- **r91s's telemetry** (capidx 28-35; FRC4: 1,866 renders, 1,834 race renders): windows 3D 15.6-17.1 ms (our hook
+  7.7-10.4), the whole flush 22.2-24.6 (its composite 10.4-11.5, read 7.8-8.8; batch 4.0-5.3), 2D 4.1-5.8, the yield
+  0.2, the rest outside the flush 13.9-15.5; AGG 59.4 ms a render over 2,458 (scenes busier than r91r's: 382-469
+  triangles a render against ~320). **Against r91r's mode-0 renders at the same scene** (least squares on corners and
+  objects, and by 2,000-corner bins): **-1.36 ms (se 0.32) / -2.99 ms a render** -- 2-5%, the owner's "slightly
+  smoother". By phase: the yield -1.44, the composite -0.24, 3D -0.18, the rest +0.68 (different routes; the bench's
+  split was 3D -1.5, rest -1.9).
+- **The one-frame freezes are our telemetry's captures**: of the 9 race renders at 1.6x the median (58 ms) or more,
+  8 are a capture's render (BACK: 136-158 ms, all of it outside the phases -- the capture's 225,636-byte write), one a
+  heavy 3D frame (93 ms). One every window (230 renders, ~13 s), in every build since the telemetry (r76).
+- **The turbo moments are the nitro blur**: 15 runs of 3+ renders with the 2D phase >= 8 ms (median 3), most 41-51
+  renders long (~3 s of nitro): 2D 10.5-11.6 ms there, the render 63-74 ms against ~58 -- the blur ~8 ms a render on
+  the phone (A4_NITROBLUR, round 88's exact routine), plus a busier 3D at speed.
