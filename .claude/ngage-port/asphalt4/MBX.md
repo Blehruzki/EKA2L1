@@ -16936,3 +16936,33 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   r91t. C118 and C119 rebuilt from the tree: 3124f5e0... and ae753ca6..., their bytes.
 - **r91t not sent -- the owner: "no. provide a build once we have a substantially bigger change."** C119 stays on
   the bench as the base for the next cuts; the next phone build carries them together with A4_TELSPREAD.
+- **The C for ARMv6** (A4_ARMV6, injector only, tried and dropped): every phone this port targets is an ARM1136, the
+  blob's C is built for ARMv5TE. Built as armv6 / arm1136j-s, C119's C is 1,532 bytes (0.55%) smaller; the hot
+  functions within +-1% (a4_gl_flush -124 bytes, lean_tail_cv -100, mesh_draw -68; gcd_hash +16, engi_349F8 +36).
+  Too small to measure against the run-to-run spread: not built further, the switch not kept. Rule 2: no earlier test
+  of the target (MBX, NOTES, PATCHING searched).
+- **The phone's span census (r91s's eight captures, CRK1 [40..47], [63])**: 306 shadow faces every render (the player
+  car's shadow mesh), ~2,742 pixels darkened, ~41.9 runs -- about one run a row -- and the shadow's draws 3.53 ms a
+  render (phone ticks [63] over 1,610 shadow renders).
+- **pf119** (C119 + A4_PROFSEG 0..4095 + A4_PROFSYM, pf115's drive and gate, the boot fault only; 3e9 credited): the
+  flush's 14.6% of pf115 split -- **the span shadow 12.5% of the frame: shs_raster_walk 6.51, shb_take (the insert)
+  3.03, shs_draw's own 2.25, shb_draw 0.72**; bb_row2 (the game's additive billboard row, by hand) 8.29 (night Paris's
+  lights; pf115 had it inlined), a4_cvt565_run 12.49, a4_comp_row 8.73, composite_rows 2.49, a4_gl_flush's own 2.53,
+  engi_349F8 2.95, the painters 4.10 (pf_apl_fwd 2.14, pf_pal8_fwd 1.96), batch_draw 2.00, gcd_hash 1.64. Inside the
+  raster: the per-pixel depth fill (ldrh / cmp / strhlo, 6 instructions a pixel) 1.92%, the bounds' walk and the faces'
+  set-up the rest; inside shs_draw the box pass and the run scan. The faces overlap heavily (306 of them over ~2,740
+  pixels). bb_row2's loop: ~10 instructions a texel skipped, ~25 a texel added (the saturating 565 add), 4.5% of the
+  frame in the add.
+- **A4_SHADROWS** (new; a4_gl.c shr_walk / shr_set / shr_any / shr_piece, shs_draw): the same runs as the band map's
+  from a bit a pixel and a depth a row. Each face's rows come from the same walk (shs_raster_walk's bounds) and set that
+  stretch's bits (word masks, 10 words a row) and lower the row's depth to the face's. A row whose bits are one run and
+  that no sprite quad cuts is that run at the row's depth -- the map's run there (its depth is the least of its
+  pixels', each pixel's the least of the faces' over it, and every face the row meets lies in its one run). A row of
+  two runs or more, or one a sprite quad (h->ex) meets, goes through the map as before, in bands of such rows (the
+  masks sit above the bands, 0xC000 - 11,520 bytes into GOBJ_STAGE's area); all rows do when a face is past the walk's
+  range. The runs come out in the same order, so the same quads and draws. **c120 = C119 + A4_SHADROWS** (ae553ce7,
+  1,045,828 bytes); C119 rebuilt to ae753ca6. Check A4_SHADROWSCHK (rc120): after the rows' runs are drawn the band
+  loop runs as before with its runs hashed, not drawn; both sequences hashed in order (columns, row, depth) and
+  counted, at 0x421640 ('SRC1', in the aggregates' block every capture writes; py/srchk.py); A4_SHADROWSMUT (rm120)
+  its test (the first one-run row's depth off by one in the hash). src120 (night Paris 300 s, the six destinations,
+  the mutant): running.

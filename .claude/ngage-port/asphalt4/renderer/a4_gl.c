@@ -11381,6 +11381,121 @@ PROF_NI static void shs_raster_walk(const struct shbf *f, int32_t bx0, int32_t b
 #endif
 }
 #endif
+#ifdef A4_SHADROWS
+/* Round 89 step 5 (the grind; pf119, C119's race frames: the span shadow's raster 6.5% of the bench frame, its depth
+ * fill a pixel at a time ~2% of it, shs_draw's map and run scan ~1.5%; the phone's census: 306 faces a render, ~2,740
+ * pixels, ~42 runs -- about one run a row). The same runs as the band map's, from a bit a pixel and a depth a row: each
+ * face's rows from the same walk (the bounds of shs_raster_walk) set that stretch's bits and lower the row's depth to
+ * the face's. A row whose bits make one run, and which no sprite quad cuts, is that run at the row's depth -- what the
+ * map gives there: the run's depth is the least of its pixels', each pixel's the least of the faces' over it, and every
+ * face the row meets lies in its one run. A row of two runs or more, or one a sprite quad cuts, is made by the map as
+ * before, in bands of such rows; every row is, when a face is past the walk's range (shs_raster's faces). The runs come
+ * out in the same order (row by row, left to right), so the quads and the draws are the same. */
+#if defined(A4_SHADSPANCHK) || defined(A4_SHADSPANVIS) || defined(A4_SHADSPANVIS2) || defined(A4_SHADSPANSTAT) \
+    || !defined(A4_SHADSPANWALK) || defined(A4_SHADSPANTIM)
+#error "A4_SHADROWS: the walk's bounds (A4_SHADSPANWALK), not the bench's map variants"
+#endif
+#define SHR_W     10u                                  /* a row's mask: 320 bits */
+#define SHR_BYTES (VP_H * SHR_W * 4u + 2u * VP_H * 4u)
+#define SHR_OFS   ((0xC000u - SHR_BYTES) & ~7u)
+#define SHR_MASK  ((uint32_t *)(GOBJ_STAGE + SHR_OFS))
+#define SHR_ROW   ((uint32_t *)(GOBJ_STAGE + SHR_OFS + VP_H * SHR_W * 4u))            /* the row's depth | 1 << 31: by the map */
+#define SHR_AB    ((uint32_t *)(GOBJ_STAGE + SHR_OFS + VP_H * SHR_W * 4u + VP_H * 4u)) /* its one run: first | last << 16 */
+#define SHR_BANDPX (SHR_OFS / 2u)                      /* the map's bands, below them */
+_Static_assert(VP_W <= 32u * SHR_W && SHR_OFS + SHR_BYTES <= 0xC000u && SHR_BANDPX >= 2u * VP_W, "the rows' masks above the map");
+static inline void shr_set(uint32_t *m, uint32_t a, uint32_t b)   /* bits a..b (a <= b) */
+{
+    const uint32_t wa = a >> 5, wb = b >> 5;
+    const uint32_t ma = 0xFFFFFFFFu << (a & 31u), mb = 0xFFFFFFFFu >> (31u - (b & 31u));
+    if (wa == wb) { m[wa] |= ma & mb; return; }
+    m[wa] |= ma;
+    for (uint32_t k = wa + 1u; k < wb; k++) m[k] = 0xFFFFFFFFu;
+    m[wb] |= mb;
+}
+static inline int shr_any(const uint32_t *m, uint32_t a, uint32_t b)   /* a bit in a..b (a <= b) */
+{
+    const uint32_t wa = a >> 5, wb = b >> 5;
+    const uint32_t ma = 0xFFFFFFFFu << (a & 31u), mb = 0xFFFFFFFFu >> (31u - (b & 31u));
+    if (wa == wb) return (m[wa] & ma & mb) != 0;
+    if (m[wa] & ma) return 1;
+    for (uint32_t k = wa + 1u; k < wb; k++) if (m[k]) return 1;
+    return (m[wb] & mb) != 0;
+}
+static inline uint32_t shr_ctz(uint32_t v) { return 31u - (uint32_t)__builtin_clz(v & (0u - v)); }   /* v != 0 */
+/* the row's runs: 0 none, 1 one ([*pa, *pb]), 2 more than one */
+static uint32_t shr_piece(const uint32_t *m, uint32_t nw, uint32_t *pa, uint32_t *pb)
+{
+    uint32_t k = 0;
+    while (k < nw && !m[k]) k++;
+    if (k == nw) return 0;
+    const uint32_t a = 32u * k + shr_ctz(m[k]);
+    uint32_t z = ~m[k] & (0xFFFFFFFFu << (a & 31u));  /* the first clear bit past a */
+    while (!z) {
+        if (++k == nw) { *pa = a; *pb = 32u * nw - 1u; return 1; }
+        z = ~m[k];
+    }
+    const uint32_t e = 32u * k + shr_ctz(z);          /* the run's end + 1, in word k */
+    if (m[k] & (0xFFFFFFFFu << (e & 31u))) return 2;
+    for (k++; k < nw; k++) if (m[k]) return 2;
+    *pa = a; *pb = e - 1u; return 1;
+}
+/* shs_raster_walk's rows of one face into the masks and the rows' depths (by0..by1: the box); 1: a face past the walk's
+ * range (shs_raster's), which the masks cannot take */
+PROF_NI static int shr_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1)
+{
+    int32_t X[3], Y[3];
+    for (int i = 0; i < 3; i++) { X[i] = 2 * (int16_t)(f->xy[i] & 0xFFFFu); Y[i] = 2 * (int16_t)(f->xy[i] >> 16); }
+    for (int i = 0; i < 3; i++)
+        if (X[i] < -8192 || X[i] > 8192 || Y[i] < -8192 || Y[i] > 8192) return 1;
+    if ((X[1] - X[0]) * (Y[2] - Y[0]) - (Y[1] - Y[0]) * (X[2] - X[0]) == 0) return 0;
+    int t = 0, m = 1, b = 2;
+    if (Y[m] < Y[t]) { int q = t; t = m; m = q; }
+    if (Y[b] < Y[m]) { int q = m; m = b; b = q; }
+    if (Y[m] < Y[t]) { int q = t; t = m; m = q; }
+    const int32_t x0 = X[t], y0 = Y[t], x1 = X[m], y1 = Y[m], x2 = X[b], y2 = Y[b];
+    int32_t xlo = x0 < x1 ? x0 : x1, xhi = x0 > x1 ? x0 : x1;
+    if (x2 < xlo) xlo = x2;
+    if (x2 > xhi) xhi = x2;
+    int32_t px0 = xlo >> 1, px1 = (xhi - 1) >> 1, py0 = y0 >> 1, py1 = (y2 - 1) >> 1;
+    if (px0 < bx0) px0 = bx0;
+    if (px1 > bx1) px1 = bx1;
+    if (py0 < by0) py0 = by0;
+    if (py1 > by1) py1 = by1;
+    if (px0 > px1 || py0 > py1) return 0;
+    uint32_t w = (uint32_t)f->w[0];
+    if ((uint32_t)f->w[1] < w) w = (uint32_t)f->w[1];
+    if ((uint32_t)f->w[2] < w) w = (uint32_t)f->w[2];
+    if (w > 0xFFFEu) w = 0xFFFEu;
+    if (w < 1u) w = 1u;
+    const int lleft = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) > 0;
+    const int32_t ymid = y1 >> 1;
+    struct shw lg, sh;
+    shw_set(&lg, x0, y0, x2, y2, py0, lleft ? px0 : px1, lleft ? 1 : -1);
+    int32_t y = py0;
+    uint32_t *mrow = SHR_MASK + (uint32_t)(py0 - by0) * SHR_W, *rrow = SHR_ROW + (uint32_t)(py0 - by0);
+    for (int part = 0; part < 2; part++) {
+        const int32_t yend = part == 0 ? (ymid - 1 < py1 ? ymid - 1 : py1) : py1;
+        if (y > yend) continue;
+        if (part == 0) shw_set(&sh, x0, y0, x1, y1, y, lleft ? px1 : px0, lleft ? -1 : 1);
+        else shw_set(&sh, x1, y1, x2, y2, y, lleft ? px1 : px0, lleft ? -1 : 1);
+        for (; y <= yend; y++, mrow += SHR_W, rrow++) {
+            int32_t L, U;
+            if (lleft) { L = shw_left(&lg, px0, px1); U = shw_right(&sh, px0, px1); }
+            else { L = shw_left(&sh, px0, px1); U = shw_right(&lg, px0, px1); }
+            if (U >= L) { shr_set(mrow, (uint32_t)(L - bx0), (uint32_t)(U - bx0)); if (w < *rrow) *rrow = w; }
+        }
+    }
+    return 0;
+}
+#ifdef A4_SHADROWSCHK
+/* bench: every run both ways, hashed in order -- at 0x421640 (the aggregates' block every capture writes, past
+ * A4_TELSPREAD's words): [0] 'SRC1', [1] frames, [2] runs the rows made, [3] runs the map made, [4] frames whose runs
+ * differ, [5] rows by the map, [6] rows of one run, [7] frames all by the map, [8] the first differing frame
+ * (A4_SHADROWSMUT: the first one-run row's depth off by one in the hash, the check's own test) */
+#define SHR_CK ((volatile uint32_t *)0x00421640u)
+static inline uint32_t shr_mix(uint32_t h, uint32_t v) { h ^= v; h *= 0x01000193u; return h ^ (h >> 13); }
+#endif
+#endif
 /* Round 89 (the owner's r91i captures: the shadow in pieces "pretty much anywhere", and two shades -- road 232, one layer
  * 176, two 128: the dst-alpha stamp does not hold on the MBX). The frame's deferred shadow drawn once, after the cover
  * redraw: its faces rasterised into a map of their box (a band of rows at a time), each pixel once whatever overlaps,
@@ -11453,6 +11568,131 @@ PROF_NI static void shs_draw(volatile struct glr *s)
     gl_enable(GL_DEPTH_TEST); gl_depthfunc(GL_GEQUAL); gl_depthmask(0); gl_disable(GL_CULL_FACE);
     gl_vertexptr(4, GL_FIXED, 0, (const void *)A4_GL_POS);
     gl_texcoordptr((int)UVC, GL_FIXED, 0, (const void *)A4_GL_UV);
+#ifdef A4_SHADROWS
+#ifndef A4_SHADROWSCHK
+    (void)rows;                                     /* the band loop's, not built */
+#endif
+    /* round 89 (the grind): a run's quad, as the band loop below makes it */
+#ifdef A4_SHADROWSCHK
+    uint32_t chn = 0x811C9DC5u, cho = 0x811C9DC5u, ccn = 0, cco = 0, cmap = 0, cone = 0, call = 0;
+#ifdef A4_SHADROWSMUT
+    uint32_t cmut = 1u;
+#define SHR_MUTW(fast_, w_) ((fast_) && cmut ? (cmut = 0u, (w_) + 1u) : (w_))
+#else
+#define SHR_MUTW(fast_, w_) (w_)
+#endif
+#define SHR_CHKN(XA, XE, YY, WW, FAST) do { chn = shr_mix(shr_mix(chn, (uint32_t)(XA) | (uint32_t)(XE) << 16), \
+                                             (uint32_t)(YY) | SHR_MUTW(FAST, (uint32_t)(WW)) << 16); ccn++; } while (0)
+#else
+#define SHR_CHKN(XA, XE, YY, WW, FAST) ((void)0)
+#endif
+#define SHR_RUN(XA, XE, YY, WW, FAST) do { \
+        const uint32_t xa_ = (XA), xe_ = (XE), w_ = (WW); \
+        const int32_t X0 = bx0 + (int32_t)xa_, X1 = bx0 + (int32_t)xe_, Y0 = (YY), Y1 = (YY) + 1; \
+        SHR_CHKN(X0, X1, Y0, w_, FAST); \
+        int32_t mm = X1 > Y1 ? X1 : Y1; \
+        if (mm < 1) mm = 1; \
+        const int sh = (26 - bitlen((uint32_t)mm)) - bitlen(w_); \
+        int32_t W = (int32_t)(sh >= 0 ? (w_ << sh) : (w_ >> -sh)), zq = sh >= 0 ? (zk << sh) : (zk >> -sh); \
+        if (W < 1) W = 1; \
+        const int32_t z = -(zq < W ? zq : W); \
+        if (nt + 2u > MAXT) { SHS_DRAWN(nt); nt = 0; } \
+        int32_t *p = pos + nt * 12u; \
+        p[0] = X0 * W; p[1] = Y0 * W; p[2] = z; p[3] = W;   p[4] = X1 * W; p[5] = Y0 * W; p[6] = z; p[7] = W; \
+        p[8] = X0 * W; p[9] = Y1 * W; p[10] = z; p[11] = W; \
+        p[12] = X1 * W; p[13] = Y0 * W; p[14] = z; p[15] = W; p[16] = X1 * W; p[17] = Y1 * W; p[18] = z; p[19] = W; \
+        p[20] = X0 * W; p[21] = Y1 * W; p[22] = z; p[23] = W; \
+        nt += 2u; spans++; px += xe_ - xa_; \
+    } while (0)
+    {   /* the rows' masks and depths, then each row in order: its one run at the row's depth, or the map's bands */
+        const uint32_t nrow = (uint32_t)(by1 - by0 + 1), nwd = (mw + 31u) >> 5;
+        uint32_t *const M = SHR_MASK, *const R = SHR_ROW, *const AB = SHR_AB;
+        for (uint32_t r = 0; r < nrow; r++) { R[r] = 0xFFFFu; for (uint32_t k = 0; k < nwd; k++) M[r * SHR_W + k] = 0; }
+        int all = 0;
+        for (uint32_t gi = 0; gi < ng && !all; gi++) {
+            if (!(h->sdef[gi >> 5] & (1u << (gi & 31u)))) continue;
+            for (uint32_t k = h->g[gi].head; k != SHB_END && k < SHB_NF; k = h->f[k].next)
+                if (shr_walk(&h->f[k], bx0, bx1, by0, by1)) { all = 1; break; }
+        }
+        if (all) for (uint32_t r = 0; r < nrow; r++) R[r] |= 0x80000000u;
+        else {
+            for (uint32_t e = 0; e < h->nex && e < 32u; e++) {   /* a sprite quad over a row's bits: that row by the map */
+                const int16_t *q = h->ex[e];
+                const int32_t qx0 = q[0] < bx0 ? bx0 : q[0], qx1 = q[2] > bx1 ? bx1 : q[2];
+                const int32_t qy0 = q[1] < by0 ? by0 : q[1], qy1 = q[3] > by1 ? by1 : q[3];
+                if (qx0 > qx1) continue;
+                for (int32_t y = qy0; y <= qy1; y++)
+                    if (shr_any(M + (uint32_t)(y - by0) * SHR_W, (uint32_t)(qx0 - bx0), (uint32_t)(qx1 - bx0)))
+                        R[y - by0] |= 0x80000000u;
+            }
+            for (uint32_t r = 0; r < nrow; r++) {
+                if (R[r] >> 31) continue;
+                uint32_t a = 0, b = 0;
+                const uint32_t pc = shr_piece(M + r * SHR_W, nwd, &a, &b);
+                if (pc == 2u) R[r] |= 0x80000000u;
+                else AB[r] = pc ? a | b << 16 : 0xFFFFFFFFu;
+            }
+        }
+#ifdef A4_SHADROWSCHK
+        call = (uint32_t)all;
+#endif
+        for (int32_t y = by0; y <= by1; ) {
+            if (R[y - by0] >> 31) {                 /* such rows by the map, in bands, as below */
+                int32_t ye = y;
+                while (ye < by1 && (R[ye + 1 - by0] >> 31)) ye++;
+                uint32_t brows = 1u;
+                while ((mw * brows * 2u) <= SHR_BANDPX && brows < 256u) brows <<= 1;
+                for (int32_t r0 = y; r0 <= ye; r0 += (int32_t)brows) {
+                    const int32_t r1 = r0 + (int32_t)brows - 1 > ye ? ye : r0 + (int32_t)brows - 1;
+                    const uint32_t n = (uint32_t)(r1 - r0 + 1) * mw;
+                    {   typedef uint32_t __attribute__((may_alias)) u32a;
+                        u32a *m32 = (u32a *)SHS_MAP;
+                        for (uint32_t i = 0; i < (n >> 1); i++) m32[i] = 0xFFFFFFFFu;
+                        if (n & 1u) SHS_MAP[n - 1u] = 0xFFFFu;
+                    }
+                    bands++;
+                    for (uint32_t gi = 0; gi < ng; gi++) {
+                        if (!(h->sdef[gi >> 5] & (1u << (gi & 31u)))) continue;
+                        for (uint32_t k = h->g[gi].head; k != SHB_END && k < SHB_NF; k = h->f[k].next)
+                            shs_raster_walk(&h->f[k], bx0, bx1, r0, r1, mw, SHS_MAP);
+                    }
+                    for (uint32_t e = 0; e < h->nex && e < 32u; e++) {
+                        const int16_t *q = h->ex[e];
+                        int32_t qx0 = q[0] < bx0 ? bx0 : q[0], qx1 = q[2] > bx1 ? bx1 : q[2];
+                        int32_t qy0 = q[1] < r0 ? r0 : q[1], qy1 = q[3] > r1 ? r1 : q[3];
+                        for (int32_t yy = qy0; yy <= qy1; yy++)
+                            for (int32_t x = qx0; x <= qx1; x++) SHS_MAP[(uint32_t)(yy - r0) * mw + (uint32_t)(x - bx0)] = 0xFFFFu;
+                    }
+                    for (int32_t yy = r0; yy <= r1; yy++) {
+                        const uint16_t *m = SHS_MAP + (uint32_t)(yy - r0) * mw;
+                        uint32_t x = 0;
+                        while (x < mw) {
+                            if (m[x] == 0xFFFFu) { x++; continue; }
+                            uint32_t xa = x, w = m[x];
+                            while (x < mw && m[x] != 0xFFFFu) { if (m[x] < w) w = m[x]; x++; }
+                            SHR_RUN(xa, x, yy, w, 0);
+                        }
+                    }
+                }
+#ifdef A4_SHADROWSCHK
+                cmap += (uint32_t)(ye - y + 1);
+#endif
+                y = ye + 1;
+                continue;
+            }
+            const uint32_t ab = AB[y - by0];
+            if (ab != 0xFFFFFFFFu) SHR_RUN(ab & 0xFFFFu, (ab >> 16) + 1u, y, R[y - by0] & 0xFFFFu, 1);
+#ifdef A4_SHADROWSCHK
+            cone += ab != 0xFFFFFFFFu;
+#endif
+            y++;
+        }
+    }
+#undef SHR_RUN
+#undef SHR_CHKN
+#undef SHR_MUTW
+#endif
+#if !defined(A4_SHADROWS) || defined(A4_SHADROWSCHK)
     for (int32_t r0 = by0; r0 <= by1; r0 += (int32_t)rows) {
         const int32_t r1 = r0 + (int32_t)rows - 1 > by1 ? by1 : r0 + (int32_t)rows - 1;
         const uint32_t n = (uint32_t)(r1 - r0 + 1) * mw;
@@ -11507,6 +11747,11 @@ PROF_NI static void shs_draw(volatile struct glr *s)
                 if (m[x] == 0xFFFFu) { x++; continue; }
                 uint32_t xa = x, w = m[x];
                 while (x < mw && m[x] != 0xFFFFu) { if (m[x] < w) w = m[x]; x++; }
+#ifdef A4_SHADROWSCHK
+                cho = shr_mix(shr_mix(cho, (uint32_t)(bx0 + (int32_t)xa) | (uint32_t)(bx0 + (int32_t)x) << 16), (uint32_t)y | w << 16);
+                cco++;
+                continue;                           /* bench: the map's runs hashed, not drawn again */
+#endif
                 /* the run's quad [xa, x) x [y, y + 1), its depth the run's nearest w, nudged: as tri_conv, one W */
                 const int32_t X0 = bx0 + (int32_t)xa, X1 = bx0 + (int32_t)x, Y0 = y, Y1 = y + 1;
                 int32_t mm = X1 > Y1 ? X1 : Y1;
@@ -11527,7 +11772,15 @@ PROF_NI static void shs_draw(volatile struct glr *s)
             }
         }
     }
+#endif
     if (nt) SHS_DRAWN(nt);
+#ifdef A4_SHADROWSCHK
+    {   volatile uint32_t *C = SHR_CK;
+        if (C[0] != 0x31435253u) { for (uint32_t k = 1; k < 9u; k++) C[k] = 0; C[0] = 0x31435253u; }   /* 'SRC1' */
+        C[1]++; C[2] += ccn; C[3] += cco; C[5] += cmap; C[6] += cone; C[7] += call;
+        if (chn != cho || ccn != cco) { if (!C[4]) C[8] = s->frames; C[4]++; }
+    }
+#endif
     (void)bands; (void)spans; (void)nf; (void)px;   /* the census's, when built */
     gl_depthmask(1); gl_disable(GL_DEPTH_TEST); gl_disable(GL_BLEND); gl_enable(GL_TEXTURE_2D); gl_color4x(FX, FX, FX, FX);
     if ((uint32_t)by0 < s->miny) s->miny = (uint32_t)by0;   /* the composite reads these rows */
