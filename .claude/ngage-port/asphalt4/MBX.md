@@ -17012,4 +17012,11 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   the carries out of bits 5, 11, 16 taken off and each channel filled: bb_row2's arithmetic), a texel of 0 not stored
   (it adds nothing). Check A4_SPANDCHK ('SPD1' at 0x4216C0, rows at 0x5CA000), A4_SPANDMUT. **c122 = C119 + A4_SHADROWS +
   A4_SPANAFAST + A4_SPANDFAST** (f222d7c0). sd122 (its check on the same drives, then c122 timed against ab_c119):
-  queued after spk121.
+  
+  **sd122m (night Paris 300 s; framestat 2,362, the boot fault only): 142,937 additive span calls, 532,719 pixels, 0
+  differing. sd122a (the six destinations; the boot fault only): 17,618 calls, 70,162 pixels, 0 differing** -- the
+  additive span runs on the day tracks too (the alpha one does not). sdm122m (the mutant): 50,426 of 50,426 flagged.
+  **ab_c122 (c122 = C119 + A4_SHADROWS + A4_SPANAFAST + A4_SPANDFAST, hcm's drive 240 s, framestat 2,054, the boot fault
+  only) against ab_c119: -0.59 ms a render at the same scene (se 0.20)**, binned -0.22; the rest -0.55 (se 0.14: the
+  shadow's -0.41 in it), the 3D pass -0.19 (se 0.11: the spans), the composite +0.08, the present +0.11 -- ~1.5% of the
+  bench's 40 ms. pfa122 (c122 + the profile gate on the six destinations): running.
