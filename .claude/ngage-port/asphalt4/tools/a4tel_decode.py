@@ -62,6 +62,11 @@ for fn in sys.argv[1:]:
     if len(d) >= ao + 384*4:
         ag = struct.unpack('<384I', d[ao:ao+384*4])
         fw = struct.unpack('<I', d[ao+384*4:ao+385*4])[0] if len(d) >= ao + 385*4 else 0
+        if len(d) >= ao + 0x624:   # round 89 (A4_TELSPREAD): the last capture image's pump, after the format word
+            tw = struct.unpack('<5I', d[ao+0x610:ao+0x624])
+            if tw[0] == 0x31505354:
+                print('  TELSPREAD: the last capture written in %d chunks, %d ms of writes (longest %d), flush %d ms, %d bytes'
+                      % (tw[3] & 0xFFFF, tw[1], tw[3] >> 16, tw[2], tw[4]))
         ag20 = fw in (0x41473230, 0x41473231, 0x41473232, 0x41473233, 0x41473234, 0x41473235)
         b1, b0 = {0x41473231: ('lean', 'old'), 0x41473232: ('deferred', 'lean')}.get(fw, ('indexed', 'copy'))
         for sg in range(3):

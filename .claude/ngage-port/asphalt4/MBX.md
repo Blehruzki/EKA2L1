@@ -16924,3 +16924,9 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   **C119 = C118 + A4_TELSPREAD** (ae753ca6, 1,042,480 bytes, scratch 0x208000). Bench check A4_TELSPREADCHK
   (tc119): every ring capture also written at once into a twin C:\a4tdN.dat, compared byte for byte on the host
   (py/tspchk.py): tsc119 (night Paris 300 s) running.
+- **tsc119 (tc119 = C119 + A4_TELSPREADCHK; night Paris 300 s, marks 60-240; framestat 2,271, the boot fault only):
+  the seven ring captures written a chunk a present are byte for byte the twins written at once** (tools/tspchk.py:
+  slots 0-6 IDENTICAL, 225,636 bytes each; slot 7 never filled). The pump's own record in each (a4tel_decode.py now
+  prints it): 63-72 chunks a capture, 5-21 ms of writes in all on the bench (its file system is the host's), the
+  longest call 2-3 ms, the flush 0; 221,972 bytes in pieces (the rest of the 225,636 the regions no capture writes).
+  at119 (the plain C119 on the six destinations under the pointer watch): running.
