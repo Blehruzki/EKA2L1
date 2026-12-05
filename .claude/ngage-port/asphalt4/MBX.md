@@ -16966,3 +16966,9 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   counted, at 0x421640 ('SRC1', in the aggregates' block every capture writes; py/srchk.py); A4_SHADROWSMUT (rm120)
   its test (the first one-run row's depth off by one in the hash). src120 (night Paris 300 s, the six destinations,
   the mutant): running.
+- **src120: the rows' runs are the map's, run for run.** rc120m (night Paris 300 s, 4 marks; framestat 2,286, the boot
+  fault only): 1,675 shadow frames, **100,079 runs both ways, 0 frames differing**; 100,021 rows of one run, 29 rows by
+  the map, no frame all by the map. rc120a (the six destinations 45 s, the pointer watch; framestat 5,711, the boot
+  fault only): 1,979 frames, **103,900 runs both ways, 0 differing**; 103,377 one-run rows, 203 by the map. rm120m (the
+  mutant, night Paris 120 s): 709 of 735 frames flagged (the rest with no one-run row). ab120 (C119 against c120,
+  hcm's drive 240 s each, abfit at the same scene): running.
