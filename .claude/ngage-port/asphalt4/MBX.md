@@ -16895,3 +16895,8 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
 - **r91s sent** (the owner: "send it"): a4_r91s_cand.exe = C118, unbaked,
   3124f5e07456a76c0b3473ab4e72a005da1cb65b6cf03cf09146705723e385d0, 1,040,320 bytes. Asked of the phone: races as
   usual (the frame rate as felt, the sky on each destination, reversing) and the a4tel*.dat. Awaiting.
+- **Phone round r91s (C118) -- the owner: "It feels slightly smoother, save for a few moments such as peak turbo use
+  with the blur and some particular moments where the game would seem to freeze for just one frame. Sky looked
+  normal to me. Don't really know what was I supposed to look at. Reversing also looked normal."** Eight a4tel*.dat
+  uploaded (a4tel0-121 .. a4tel7-63). To read: the gain against r91r's mode-0 windows at the same scene; the one-frame
+  freezes (render-to-render spikes) and the nitro-blur renders.
