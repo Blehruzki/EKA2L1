@@ -16998,7 +16998,15 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   the same memory). Check A4_SPANACHK (a4_spana_chk): each call's pixels kept, ours run, kept, put back, the game's run
   (its result left), compared ('SPK1' at 0x421660; rows at 0x5C9000, A4_BLDEFER's place); A4_SPANAMUT its test.
   **c121 = C119 + A4_SPANAFAST** (2fafaeef, 1,042,772 bytes); C119 rebuilt to ae753ca6. spk121 (night Paris 300 s, six
-  destinations, the mutant; then c121 timed against ab_c119): running.
+  destinations, the mutant; then c121 timed against ab_c119):
+  **sk121m (night Paris 300 s, 4 marks; framestat 2,333, the boot fault only): 65,837 span calls, 2,616,596 pixels
+  compared, 0 differing.** sk121a (the six destinations, the pointer watch; 5,764, the boot fault only): **no alpha span
+  call at all** (no 'SPK1' in any capture) -- on the career's day tracks nothing reaches +33EA8, so the lift is a night
+  Paris (Instant Play) gain only, and pf115 / pf119's ranking (Instant Play's drive) overstates it for the career.
+  sm121m (the mutant): 52,510 of 52,510 calls flagged. ab_c121 against ab_c119 (abfit): whole render +0.41 (se 0.18),
+  the 3D pass (where the span runs) -0.16 (se 0.11), the present +0.20 and the rest +0.42 -- the drives part (sub-ms
+  effects are under the route noise of two separate runs). The line's measure from here: a profile of the current line
+  on the six destinations (pfa122, after sd122), per present.
 - **A4_SPANDFAST** (new; a4_spand_fast; A4_BLDEFER's four additive sites +2F612 / +2F65C / +2F6A4 / +2F6D6, bl +33D18):
   the additive class's span (pf119 1.1%), the same set-up, no alpha plane, the pixel the saturating 565 add (s = t + d,
   the carries out of bits 5, 11, 16 taken off and each channel filled: bb_row2's arithmetic), a texel of 0 not stored
