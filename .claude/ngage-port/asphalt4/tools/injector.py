@@ -452,6 +452,10 @@ def main(src_exe, out_exe, measure_only=False, gl=False, clean=False, capture=Fa
             and '-DA4_BLDEFER' not in os.environ.get('A4_EXTRA_CFLAGS', '').split():
         ph_link = syms['a4_spana']                      # bench: the game's alpha span beside ours
         struct.pack_into('<I', blob, ph_link - blob_base, ((LINK_BASE + BLDEFER_PLACEHOLDERS['a4_spana']) - ph_link) & 0xFFFFFFFF)
+    if '-DA4_SPANDCHK' in os.environ.get('A4_EXTRA_CFLAGS', '').split() and gl \
+            and '-DA4_BLDEFER' not in os.environ.get('A4_EXTRA_CFLAGS', '').split():
+        ph_link = syms['a4_spand']                      # bench: the game's additive span beside ours
+        struct.pack_into('<I', blob, ph_link - blob_base, ((LINK_BASE + BLDEFER_PLACEHOLDERS['a4_spand']) - ph_link) & 0xFFFFFFFF)
     if '-DA4_BLDEFER' in os.environ.get('A4_EXTRA_CFLAGS', '').split() and gl:
         for sym, off in BLDEFER_PLACEHOLDERS.items():
             ph_link = syms[sym]
@@ -559,6 +563,16 @@ def main(src_exe, out_exe, measure_only=False, gl=False, clean=False, capture=Fa
             assert have == want, 'span hook +%06X: displaced %04x %04x, expected %04x %04x' % ((off,) + have + want)
             blx_insert(code, off, syms[tgt])
             print('span   +%06X -> %s +%06X (4-byte BLX for the bl +33EA8)' % (off, tgt, syms[tgt] - LINK_BASE))
+    # round 89 step 5 (A4_SPANDFAST): the additive rasterizer's four span calls (+2F358's bl +33D18) -> a4_spand_fast
+    if gl and '-DA4_SPANDFAST' in _xf2:
+        assert '-DA4_BLDEFER' not in _xf2, 'A4_SPANDFAST takes the additive span calls A4_BLDEFER filters'
+        tgt = 'a4_spand_chk' if '-DA4_SPANDCHK' in _xf2 else 'a4_spand_fast'
+        for off, (sym, want) in BLDEFER_HOOKS.items():
+            if sym != 'a4_span_d': continue
+            have = struct.unpack_from('<HH', code, off)
+            assert have == want, 'span hook +%06X: displaced %04x %04x, expected %04x %04x' % ((off,) + have + want)
+            blx_insert(code, off, syms[tgt])
+            print('span   +%06X -> %s +%06X (4-byte BLX for the bl +33D18)' % (off, tgt, syms[tgt] - LINK_BASE))
     if gl and '-DA4_BLURFORCE' in _xf2:                 # with or without the hook: the game's blur's cost, or ours
         for off, want in ((0x129D6, 0xD01E), (0x129E2, 0xD018), (0x129E8, 0xD115)):
             have = struct.unpack_from('<H', code, off)[0]

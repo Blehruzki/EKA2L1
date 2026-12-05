@@ -16986,3 +16986,22 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   so nothing before it is hidden; abfit's whole render (-0.02, se 0.20) holds a 0.4 ms gain at two errors, its "rest"
   (+0.08, se 0.12) less well (the drives part after the skip). Kept for the line: c120's flags = C119 + A4_SHADROWS.
   On the phone (3.53 ms a render in r91s) the same share would be ~0.44 ms.
+- **A4_SPANAFAST** (new; a4_gl.s a4_spana_fast; injector: A4_BLDEFER's four alpha sites +2E826 / +2E870 / +2E8B8 / +2E8EA,
+  bl +33EA8 -> BLX): the game's biggest block (+33F10, the alpha-mapped span's pixel loop; pf115 / pf119 4-5% of the
+  frame in night Paris) in ARM. Read from the code (c119's code section, llvm-objdump as Thumb): the row [ctx+0x4C] + 2 y
+  [[ctx+0x40100+0x10]]; the end +50FEE: row + 2 min(W, xe), W = [[ctx+0x40100+0xC]+0x1104], signed; xs = (e[0] +
+  0x7FFF) asr 16 (the constant at +33F7C); u = e[2], v = e[3], du / dv at ctx+0x7C / +0x80, advanced by -xs when xs < 0;
+  the texture at ctx+0x54 (texels +0x10, masks +4 / +8, v shift +0x1C, alpha bytes +0x2C); a pixel: i = (u asr 16 & um) |
+  (v asr 16 & vm) << vs, a = alpha[i] >> 4, T and D split at 0x7E0 << 16, r = (T - D) a + (D << 4), the pixel ((r &
+  0xF81F0) >> 4) | ((r & 0x7E000000) >> 20); a do-while (the first pixel drawn before the end is tested). Thumb ~42
+  instructions a pixel, six stack loads; ARM ~30, and **a pixel of alpha 0 is not stored** (r = D << 4 stores d back:
+  the same memory). Check A4_SPANACHK (a4_spana_chk): each call's pixels kept, ours run, kept, put back, the game's run
+  (its result left), compared ('SPK1' at 0x421660; rows at 0x5C9000, A4_BLDEFER's place); A4_SPANAMUT its test.
+  **c121 = C119 + A4_SPANAFAST** (2fafaeef, 1,042,772 bytes); C119 rebuilt to ae753ca6. spk121 (night Paris 300 s, six
+  destinations, the mutant; then c121 timed against ab_c119): running.
+- **A4_SPANDFAST** (new; a4_spand_fast; A4_BLDEFER's four additive sites +2F612 / +2F65C / +2F6A4 / +2F6D6, bl +33D18):
+  the additive class's span (pf119 1.1%), the same set-up, no alpha plane, the pixel the saturating 565 add (s = t + d,
+  the carries out of bits 5, 11, 16 taken off and each channel filled: bb_row2's arithmetic), a texel of 0 not stored
+  (it adds nothing). Check A4_SPANDCHK ('SPD1' at 0x4216C0, rows at 0x5CA000), A4_SPANDMUT. **c122 = C119 + A4_SHADROWS +
+  A4_SPANAFAST + A4_SPANDFAST** (f222d7c0). sd122 (its check on the same drives, then c122 timed against ab_c119):
+  queued after spk121.

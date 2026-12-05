@@ -297,6 +297,90 @@ a4_spana_fast:
 5:      add     sp, sp, #8
         pop     {r4-r11, pc}
 #endif
+#if defined(A4_SPANDCHK) && !defined(A4_BLDEFER)
+@ bench (round 89, A4_SPANDCHK): the game's own additive span -- patched to (+33D18 | 1) - (this word)
+        .global a4_spand
+        .align  2
+a4_spand:
+        .word   0xDEADBEEF
+#endif
+#ifdef A4_SPANDFAST
+@ Round 89 step 5: void a4_spand_fast(ctx, y, e, xe) -- +33D18, the additive class's span (pf119 1.1% of the frame), in ARM
+@ at its four call sites in +2F358. Its row, end, xs, u, v and texel index as +33EA8's (a4_spana_fast above); no alpha
+@ plane. A pixel: s = t + d, xx = t ^ d; c = (s ^ xx) & 0x20, s -= c; c2 = (s ^ xx) & 0x800, s -= c2; C = c | c2 |
+@ (s & 0x10000); the pixel s | (C - (C asr 4)) -- each 565 channel saturating, as the game computes it (bb_row2's add).
+@ One difference, not seen: a texel of 0 is not stored (s = d, no carry: d stored back unchanged).
+        .global a4_spand_fast
+        .align  2
+a4_spand_fast:
+        push    {r4-r11, lr}
+        sub     sp, sp, #8
+        mov     r10, r0
+        add     r12, r10, #0x40000
+        add     r12, r12, #0x100
+        ldr     r4, [r10, #0x4C]
+        ldr     r5, [r12, #0x10]
+        ldr     r5, [r5]
+        mul     r6, r5, r1
+        add     r4, r4, r6, lsl #1          @ the row
+        ldr     r5, [r12, #0xC]
+        add     r5, r5, #0x1100
+        ldr     r5, [r5, #4]                @ W
+        cmp     r5, r3
+        movge   r5, r3
+        add     r5, r4, r5, lsl #1          @ the end
+        str     r5, [sp]
+        ldr     r6, [r2]
+        ldr     r0, [r2, #8]                @ u
+        ldr     r1, [r2, #0xC]              @ v
+        add     r6, r6, #0x7F00
+        add     r6, r6, #0xFF
+        movs    r6, r6, asr #16             @ xs
+        ldr     r2, [r10, #0x7C]            @ du
+        ldr     r3, [r10, #0x80]            @ dv
+        bpl     1f
+        rsb     r6, r6, #0
+        mla     r0, r2, r6, r0
+        mla     r1, r3, r6, r1
+        b       2f
+1:      add     r4, r4, r6, lsl #1
+2:      ldr     r12, [r10, #0x54]
+        ldr     r5, [r12, #0x10]            @ texels
+        ldr     r7, [r12, #4]               @ u mask
+        ldr     r8, [r12, #8]               @ v mask
+        ldr     r9, [r12, #0x1C]            @ v shift
+3:      and     r10, r7, r0, asr #16
+        and     r11, r8, r1, asr #16
+        orr     r10, r10, r11, lsl r9
+        add     r10, r5, r10, lsl #1
+        ldrh    r10, [r10]                  @ t
+        cmp     r10, #0
+        beq     4f
+        ldrh    r11, [r4]                   @ d
+        eor     r12, r11, r10               @ xx
+        add     r10, r11, r10               @ s
+        eor     r11, r10, r12
+        and     r11, r11, #0x20             @ c
+        sub     r10, r10, r11
+        eor     lr, r10, r12
+        and     lr, lr, #0x800              @ c2
+        sub     r10, r10, lr
+        orr     r11, r11, lr
+        and     lr, r10, #0x10000
+        orr     r11, r11, lr                @ C
+        sub     r11, r11, r11, asr #4
+        orr     r10, r10, r11
+        strh    r10, [r4]
+4:      add     r4, r4, #2
+        ldr     r12, [sp]
+        cmp     r4, r12
+        bhs     5f
+        add     r0, r0, r2
+        add     r1, r1, r3
+        b       3b
+5:      add     sp, sp, #8
+        pop     {r4-r11, pc}
+#endif
 #if defined(A4_IDLECEN) || defined(A4_GLDYN)
 @ Round 57 (a4_gl.c A4_IDLECEN; round 89, A4_GLDYN: libgles_cm loaded at run time): the game's own import slots for RLibrary::Load (euser 1308, code+0x50FA8) and
 @ RLibrary::Lookup (euser 1838, code+0x50FB8), patched by the injector to (the slot) - (this word): the census

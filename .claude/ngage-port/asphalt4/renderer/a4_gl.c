@@ -11506,6 +11506,9 @@ static inline uint32_t shr_mix(uint32_t h, uint32_t v) { h ^= v; h *= 0x01000193
 #if !defined(A4_SPANAFAST) || defined(A4_BLDEFER)
 #error "A4_SPANACHK checks A4_SPANAFAST (not with A4_BLDEFER, which takes the same call sites)"
 #endif
+#ifdef A4_SHADROWSCHK
+#error "A4_SPANACHK's words at 0x421660 meet A4_SHADROWSCHK's (0x421640, nine words)"
+#endif
 extern const int32_t a4_spana;
 void a4_spana_fast(uint32_t ctx, uint32_t y, uint32_t e, uint32_t xe);
 typedef uint32_t (*spa_fn)(uint32_t, uint32_t, uint32_t, uint32_t);
@@ -11537,6 +11540,48 @@ uint32_t a4_spana_chk(uint32_t ctx, uint32_t y, uint32_t e, uint32_t xe)
     const uint32_t r = orig(ctx, y, e, xe);
     uint32_t dif = 0;
     for (uint32_t k = 0; k < n; k++) dif += px[k] != SPK_B[k];
+    K[2] += n; K[3] += dif;
+    if (dif) { if (!K[4]) K[5] = K[1]; K[4]++; }
+    return r;
+}
+#endif
+#ifdef A4_SPANDCHK
+/* bench: A4_SPANDFAST's additive span against the game's, as A4_SPANACHK does the alpha one -- at 0x4216C0 ('SPD1', the
+ * same words); the rows kept at 0x5CA000 */
+#if !defined(A4_SPANDFAST) || defined(A4_BLDEFER)
+#error "A4_SPANDCHK checks A4_SPANDFAST (not with A4_BLDEFER, which takes the same call sites)"
+#endif
+extern const int32_t a4_spand;
+void a4_spand_fast(uint32_t ctx, uint32_t y, uint32_t e, uint32_t xe);
+typedef uint32_t (*spd_fn)(uint32_t, uint32_t, uint32_t, uint32_t);
+#define SPD   ((volatile uint32_t *)0x004216C0u)
+#define SPD_A ((uint16_t *)0x005CA000u)
+#define SPD_B ((uint16_t *)0x005CA800u)
+uint32_t a4_spand_chk(uint32_t ctx, uint32_t y, uint32_t e, uint32_t xe)
+{
+    volatile uint32_t *K = SPD;
+    if (K[0] != 0x31445053u) { for (uint32_t k = 1; k < 8u; k++) K[k] = 0; K[0] = 0x31445053u; }   /* 'SPD1' */
+    const spd_fn orig = (spd_fn)((uint32_t)(uintptr_t)&a4_spand + (uint32_t)a4_spand);
+    const uint32_t c40 = ctx + 0x40100u;
+    const uint32_t row = GO32(ctx + 0x4Cu) + 2u * (y * GO32(GO32(c40 + 0x10u)));
+    const int32_t W = (int32_t)GO32(GO32(c40 + 0xCu) + 0x1104u);
+    const uint32_t end = row + 2u * (uint32_t)(W < (int32_t)xe ? W : (int32_t)xe);
+    const int32_t xs = (int32_t)(GO32(e) + 0x7FFFu) >> 16;
+    const uint32_t d0 = xs < 0 ? row : row + 2u * (uint32_t)xs;
+    const uint32_t hi = end > d0 ? end : d0 + 2u;
+    const uint32_t n = (hi - d0) >> 1;
+    K[1]++;
+    if (n > 1024u) { K[6]++; return orig(ctx, y, e, xe); }
+    volatile uint16_t *px = (volatile uint16_t *)(uintptr_t)d0;
+    for (uint32_t k = 0; k < n; k++) SPD_A[k] = px[k];
+    a4_spand_fast(ctx, y, e, xe);
+    for (uint32_t k = 0; k < n; k++) { SPD_B[k] = px[k]; px[k] = SPD_A[k]; }
+#ifdef A4_SPANDMUT
+    SPD_B[0] ^= 0x20u;                              /* the check's own test */
+#endif
+    const uint32_t r = orig(ctx, y, e, xe);
+    uint32_t dif = 0;
+    for (uint32_t k = 0; k < n; k++) dif += px[k] != SPD_B[k];
     K[2] += n; K[3] += dif;
     if (dif) { if (!K[4]) K[5] = K[1]; K[4]++; }
     return r;
