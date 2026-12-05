@@ -204,6 +204,99 @@ a4_spand:
         .word   0xDEADBEEF          @ patched: (code+0x33D18 | 1) - (this word): the additive class's span
 #endif
 
+#if defined(A4_SPANACHK) && !defined(A4_BLDEFER)
+@ bench (round 89, A4_SPANACHK): the game's own alpha span, to run beside a4_spana_fast -- patched to (+33EA8 | 1) - (this word)
+        .global a4_spana
+        .align  2
+a4_spana:
+        .word   0xDEADBEEF
+#endif
+#ifdef A4_SPANAFAST
+@ Round 89 step 5 (the grind; pf115 / pf119: the game's biggest block is +33F10, the alpha-mapped span's pixel loop, 4-5%
+@ of the frame in night Paris; Thumb, ~42 instructions a pixel, six of them stack loads).
+@ void a4_spana_fast(uint32_t ctx, int32_t y, const int32_t *e, int32_t xe) -- +33EA8 in ARM, called at its four call
+@ sites in +2E56C (the injector's BLX). The same reads and the same arithmetic, in the game's order:
+@   the row: [ctx+0x4C] + 2 y [[ctx+0x40100+0x10]]; the end (+50FEE): row + 2 min(W, xe), W = [[ctx+0x40100+0xC]+0x1104]
+@   (signed); xs = (e[0] + 0x7FFF) asr 16, u = e[2], v = e[3], du = [ctx+0x7C], dv = [ctx+0x80]; xs < 0: u += du (-xs),
+@   v += dv (-xs), from the row's start, else from row + 2 xs. The texture [ctx+0x54]: texels +0x10, u mask +4, v mask +8,
+@   v shift +0x1C, alpha bytes +0x2C. A pixel: i = (u asr 16 & um) | (v asr 16 & vm) << vs (a shift of 32 or more is 0,
+@   as Thumb's LSL by a register), a = alpha[i] >> 4, t = texels[i], d the pixel; T = (t & 0xF81F) | (t & 0x7E0) << 16,
+@   D likewise, r = (T - D) a + (D << 4), the pixel ((r & 0xF81F0) >> 4) | ((r & 0x7E000000) >> 20). The first pixel is
+@   drawn before the end is tested (a do-while), then u += du, v += dv. One difference, not seen: a pixel whose alpha is
+@   0 is not stored -- its r is D << 4, which stores d back unchanged.
+        .global a4_spana_fast
+        .align  2
+a4_spana_fast:
+        push    {r4-r11, lr}
+        sub     sp, sp, #8
+        mov     r10, r0                     @ ctx
+        add     r12, r10, #0x40000
+        add     r12, r12, #0x100            @ ctx + 0x40100
+        ldr     r4, [r10, #0x4C]            @ the frame
+        ldr     r5, [r12, #0x10]
+        ldr     r5, [r5]                    @ its row, in pixels
+        mul     r6, r5, r1
+        add     r4, r4, r6, lsl #1          @ the row
+        ldr     r5, [r12, #0xC]
+        add     r5, r5, #0x1100
+        ldr     r5, [r5, #4]                @ W
+        cmp     r5, r3
+        movge   r5, r3                      @ W >= xe: xe
+        add     r5, r4, r5, lsl #1          @ the end
+        str     r5, [sp]
+        ldr     r6, [r2]                    @ e[0]
+        ldr     r0, [r2, #8]                @ u
+        ldr     r1, [r2, #0xC]              @ v
+        add     r6, r6, #0x7F00
+        add     r6, r6, #0xFF
+        movs    r6, r6, asr #16             @ xs
+        ldr     r2, [r10, #0x7C]            @ du
+        ldr     r3, [r10, #0x80]            @ dv
+        bpl     1f
+        rsb     r6, r6, #0
+        mla     r0, r2, r6, r0              @ u += du (-xs)
+        mla     r1, r3, r6, r1              @ v += dv (-xs)
+        b       2f
+1:      add     r4, r4, r6, lsl #1          @ from row + 2 xs
+2:      ldr     r12, [r10, #0x54]           @ the texture
+        ldr     r5, [r12, #0x10]            @ texels
+        ldr     r7, [r12, #4]               @ u mask
+        ldr     r8, [r12, #8]               @ v mask
+        ldr     r9, [r12, #0x1C]            @ v shift
+        ldr     r6, [r12, #0x2C]            @ alpha bytes
+3:      and     r10, r7, r0, asr #16
+        and     r11, r8, r1, asr #16
+        orr     r10, r10, r11, lsl r9       @ the texel
+        ldrb    r11, [r6, r10]
+        movs    r11, r11, lsr #4            @ its alpha
+        beq     4f
+        add     r10, r5, r10, lsl #1
+        ldrh    r10, [r10]                  @ t
+        ldrh    r12, [r4]                   @ d
+        and     lr, r10, #0x7E0
+        bic     r10, r10, #0x7E0
+        orr     r10, r10, lr, lsl #16       @ T
+        and     lr, r12, #0x7E0
+        bic     r12, r12, #0x7E0
+        orr     r12, r12, lr, lsl #16       @ D
+        sub     r10, r10, r12
+        mov     r12, r12, lsl #4
+        mla     r10, r11, r10, r12          @ r = (T - D) a + (D << 4)
+        mov     r12, r10, lsr #4
+        bic     r12, r12, #0x7E0            @ (r & 0xF81F0) >> 4 in the halfword stored
+        and     r10, r10, #0x7E000000
+        orr     r12, r12, r10, lsr #20
+        strh    r12, [r4]
+4:      add     r4, r4, #2
+        ldr     r12, [sp]
+        cmp     r4, r12
+        bhs     5f
+        add     r0, r0, r2
+        add     r1, r1, r3
+        b       3b
+5:      add     sp, sp, #8
+        pop     {r4-r11, pc}
+#endif
 #if defined(A4_IDLECEN) || defined(A4_GLDYN)
 @ Round 57 (a4_gl.c A4_IDLECEN; round 89, A4_GLDYN: libgles_cm loaded at run time): the game's own import slots for RLibrary::Load (euser 1308, code+0x50FA8) and
 @ RLibrary::Lookup (euser 1838, code+0x50FB8), patched by the injector to (the slot) - (this word): the census

@@ -11496,6 +11496,52 @@ PROF_NI static int shr_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int3
 static inline uint32_t shr_mix(uint32_t h, uint32_t v) { h ^= v; h *= 0x01000193u; return h ^ (h >> 13); }
 #endif
 #endif
+#ifdef A4_SPANACHK
+/* bench (round 89 step 5): A4_SPANAFAST's span against the game's, call by call. The row's pixels the span can touch
+ * (from its first pixel to the end, at least the one pixel the do-while draws) kept; ours run and its result kept; the
+ * pixels put back and the game's span run, its result left in the frame; the two compared. At 0x421660 (the aggregates'
+ * block every capture writes): [0] 'SPK1', [1] calls, [2] pixels compared, [3] pixels differing, [4] calls differing,
+ * [5] the first differing call, [6] calls too long to compare (past 1,024 pixels). The rows kept at 0x5C9000 (A4_BLDEFER's
+ * state, not in this build). */
+#if !defined(A4_SPANAFAST) || defined(A4_BLDEFER)
+#error "A4_SPANACHK checks A4_SPANAFAST (not with A4_BLDEFER, which takes the same call sites)"
+#endif
+extern const int32_t a4_spana;
+void a4_spana_fast(uint32_t ctx, uint32_t y, uint32_t e, uint32_t xe);
+typedef uint32_t (*spa_fn)(uint32_t, uint32_t, uint32_t, uint32_t);
+#define SPK   ((volatile uint32_t *)0x00421660u)
+#define SPK_A ((uint16_t *)0x005C9000u)
+#define SPK_B ((uint16_t *)0x005C9800u)
+uint32_t a4_spana_chk(uint32_t ctx, uint32_t y, uint32_t e, uint32_t xe)
+{
+    volatile uint32_t *K = SPK;
+    if (K[0] != 0x314B5053u) { for (uint32_t k = 1; k < 8u; k++) K[k] = 0; K[0] = 0x314B5053u; }   /* 'SPK1' */
+    const spa_fn orig = (spa_fn)((uint32_t)(uintptr_t)&a4_spana + (uint32_t)a4_spana);
+    const uint32_t c40 = ctx + 0x40100u;
+    const uint32_t row = GO32(ctx + 0x4Cu) + 2u * (y * GO32(GO32(c40 + 0x10u)));
+    const int32_t W = (int32_t)GO32(GO32(c40 + 0xCu) + 0x1104u);
+    const uint32_t end = row + 2u * (uint32_t)(W < (int32_t)xe ? W : (int32_t)xe);
+    const int32_t xs = (int32_t)(GO32(e) + 0x7FFFu) >> 16;
+    const uint32_t d0 = xs < 0 ? row : row + 2u * (uint32_t)xs;
+    const uint32_t hi = end > d0 ? end : d0 + 2u;
+    const uint32_t n = (hi - d0) >> 1;
+    K[1]++;
+    if (n > 1024u) { K[6]++; return orig(ctx, y, e, xe); }
+    volatile uint16_t *px = (volatile uint16_t *)(uintptr_t)d0;
+    for (uint32_t k = 0; k < n; k++) SPK_A[k] = px[k];
+    a4_spana_fast(ctx, y, e, xe);
+    for (uint32_t k = 0; k < n; k++) { SPK_B[k] = px[k]; px[k] = SPK_A[k]; }
+#ifdef A4_SPANAMUT
+    SPK_B[0] ^= 0x20u;                              /* the check's own test: one pixel wrong a call */
+#endif
+    const uint32_t r = orig(ctx, y, e, xe);
+    uint32_t dif = 0;
+    for (uint32_t k = 0; k < n; k++) dif += px[k] != SPK_B[k];
+    K[2] += n; K[3] += dif;
+    if (dif) { if (!K[4]) K[5] = K[1]; K[4]++; }
+    return r;
+}
+#endif
 /* Round 89 (the owner's r91i captures: the shadow in pieces "pretty much anywhere", and two shades -- road 232, one layer
  * 176, two 128: the dst-alpha stamp does not hold on the MBX). The frame's deferred shadow drawn once, after the cover
  * redraw: its faces rasterised into a map of their box (a band of rows at a time), each pixel once whatever overlaps,

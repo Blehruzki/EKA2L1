@@ -16971,4 +16971,18 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   the map, no frame all by the map. rc120a (the six destinations 45 s, the pointer watch; framestat 5,711, the boot
   fault only): 1,979 frames, **103,900 runs both ways, 0 differing**; 103,377 one-run rows, 203 by the map. rm120m (the
   mutant, night Paris 120 s): 709 of 735 frames flagged (the rest with no one-run row). ab120 (C119 against c120,
-  hcm's drive 240 s each, abfit at the same scene): running.
+  hcm's drive 240 s each, abfit at the same scene):
+  **no gain measured: -0.02 ms a render at the same scene (se 0.20)**, binned +0.08; 692 / 740 race renders, 40.0 /
+  40.8 ms (the boot fault only in each). The flush's own work sits in FRC4's "rest" (+0.08, se 0.12). The per-pixel fill
+  it removes was ~1.9% of the frame and the run scan less; the masks' own work (a word or two a face's row, the pieces
+  a row) takes much of it back -- the faces' rows are short. pf120 (c120 + A4_PROFSYM, pf119's drive) to see the
+  shadow's own cycles: running.
+- **pf120 / the shadow's own timer: A4_SHADROWS is -12.5% of the shadow, ~0.4 ms a render.** pf120 (c120 + A4_PROFSYM,
+  pf119's drive, the boot fault only): shr_walk 5.93%, shs_draw's own 0.98% (pf119: shs_raster_walk 6.51, shs_draw 2.25);
+  per present (the convert's cycles, once a present: 13.36% / 12.49%) the raster and draw **0.52 of a convert against
+  0.70** (-26%); the insert (shb_take 3.23) and shb_draw (0.77) as before. The phone build's own timer (CRK1 [63], the
+  shadow's draws, ticks over the shadow frames in ab120's nine captures each): **C119 3.29 ms a shadow frame, c120 2.88
+  (-0.41)**, 306 faces a frame in both. The GPU model charges the whole tile render at the read (gpumodel.cpp frame()),
+  so nothing before it is hidden; abfit's whole render (-0.02, se 0.20) holds a 0.4 ms gain at two errors, its "rest"
+  (+0.08, se 0.12) less well (the drives part after the skip). Kept for the line: c120's flags = C119 + A4_SHADROWS.
+  On the phone (3.53 ms a render in r91s) the same share would be ~0.44 ms.
