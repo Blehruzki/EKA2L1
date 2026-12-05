@@ -17019,4 +17019,9 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   **ab_c122 (c122 = C119 + A4_SHADROWS + A4_SPANAFAST + A4_SPANDFAST, hcm's drive 240 s, framestat 2,054, the boot fault
   only) against ab_c119: -0.59 ms a render at the same scene (se 0.20)**, binned -0.22; the rest -0.55 (se 0.14: the
   shadow's -0.41 in it), the 3D pass -0.19 (se 0.11: the spans), the composite +0.08, the present +0.11 -- ~1.5% of the
-  bench's 40 ms. pfa122 (c122 + the profile gate on the six destinations): running.
+  bench's 40 ms. pfa122 (c122 + the profile gate on the six destinations):
+  **not a race profile**: PROFSEG's gate opens at a race render and closes only at a race render outside its range, so
+  in one session of six races it stayed open through the menus and the loading between them ("opened 1 times";
+  libzcore 1.7%, euser 6.1%, the game's +2AC40 12.2% and a4_fill_alpha 12.1% -- the menus' drawing). Discarded. pfd122:
+  each destination alone (alltracks START=k NTRACK=k+1, a 100 s race, 2e8 skipped, 1.5e9 credited inside the race):
+  running.
