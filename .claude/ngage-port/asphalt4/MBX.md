@@ -16934,3 +16934,5 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   pump's line for the capture before it: 72 chunks, 0-24 ms of writes in all, the longest call 2-3 ms, flush 0 (the
   tick's step is coarser than a 4 KB write here, so the totals count step crossings; capidx 8 reads 0). Ready as
   r91t. C118 and C119 rebuilt from the tree: 3124f5e0... and ae753ca6..., their bytes.
+- **r91t not sent -- the owner: "no. provide a build once we have a substantially bigger change."** C119 stays on
+  the bench as the base for the next cuts; the next phone build carries them together with A4_TELSPREAD.
