@@ -17290,3 +17290,25 @@ render.
   DoPresent's own hook, fw+0x6C set as DoPresent sets it), then the read. The race loop's own yield stays (it runs
   what arrives later). Check build A4_YIELDWAITCHK: the stack below the merge painted and scanned after the yield (its
   depth there). Measured with EKA2L1_GPUMODEL_ASYNC on the N95 profile against c123.
+- **cy126 = c123 + A4_YIELDWAIT (e3605d46, 1,046,588 bytes; c123 rebuilt to its bytes, d1a3432e), ab126: c123 against
+  cy126 on hcm's drive (night Paris, 240 s each, marks 60/120/180), the N95 profile + EKA2L1_GPUMODEL_ASYNC, frec3
+  phase + abfit at the same scene (734 / 738 race renders, the boot fault only in each):**
+  | ms a render | c123 | cy126 | at the same scene |
+  |---|---|---|---|
+  | whole render (dt) | 40.5 | 37.8 | **-2.78** (se 0.18); by 2,000-corner bins -3.34 |
+  | composite / its read | 8.85 / 6.55 | 6.54 / 4.06 | comp -2.35 |
+  | the race loop's yield (pres) | 2.74 | 0.63 | -2.12 |
+  | rest (now holds the merge's yield) | 19.3 | 21.4 | +2.09 |
+  | 3D pass, 2D | 8.0, 1.6 | 7.5, 1.7 | -0.50, +0.09 |
+  The census (YWT1): 1,735 yields at the merge, 1.92 ticks each, none skipped. Most of the yield's work now runs in the
+  GPU's wait; what arrives later still runs at +9A6. **The read's wait left: ~0.9 ms** (round 67's no-wait ceiling read
+  ~3.2 ms against 4.06 now; 6.55 before) -- about three quarters of the bench's ~3.4 ms wait hidden, with no lag and
+  the same pixels. Check build cyk126 (+ A4_YIELDWAITCHK, 150 s, the boot fault only): 931 yields checked, the deepest
+  1,112 bytes below the merge's sp (of ~17 KB free), never to the paint's bottom. Pictures (60/120/180 s, full size):
+  the frames whole, HUD and 3D as c123's.
+- **Read for step 8:** the late 3D (or the deferred present) can now win only the wait that is left -- ~0.9 ms on the
+  bench, ~2.6 on the phone if its yield is the ~2.5 ms FRC4 says -- less their own costs (the late 3D's two
+  153,600-byte copies a render and the tail's record and replay; the deferred present's whole-HUD replay). The late 3D
+  would buy ~1-2 ms on the phone for a render of lag between the 3D and the HUD: no longer the trade it was when the
+  whole 5.1 ms was on the table. Next: cy126 on the six destinations and through the pause menu (the states the drive
+  never entered), then put the choice to the owner.
