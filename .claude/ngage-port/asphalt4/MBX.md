@@ -17368,3 +17368,16 @@ render.
   lr = our gcall), +15A88 (inside the step +15A52: the race's first render, 1 in each of tl125's runs -- the kick
   only there), +1880C (not seen in a race). C126 rebuilt: sha256 27664524ccb1c1e6..., 1,046,616 bytes (C126.flags as
   before; c123 still d1a3432e). v126 running: the garage, night Paris against c123, the six destinations.
+- **v126 (C126 27664524, the yield confined to race renders; the N95 profile + ASYNC):** the garage (gz_c126): 402
+  posts, **124.0 host ms a post median (136.3 mean) -- c123's**; YWT1 0 yields, 461 merges kick-only. Night Paris
+  (ab_c126, hcm 240 s, 759 renders) against ab_c123: **-0.57 ms a render at the same scene (se 0.24), -1.08 by
+  bins** (comp -0.71, pres -1.38, rest +1.59); 1,656 yields at 1.10 ticks each. The six destinations (at_c126, the
+  boot fault only on all six) against at_c123: **-1.78 ms (se 0.16), -1.77 by bins**; by kept race -0.85, -2.57,
+  -2.24, -2.00 (read -0.68 to -2.45); 2,684 yields at 1.87 ticks, 1,253 merges outside races.
+- Read: the race-loop yield's total is about the same in every run (c123 2.74; cy126 1.92 + 0.63; c126 1.10 + 1.36 on
+  night Paris); what varies run to run is how much of it is ready at the merge -- requests that complete before it
+  (the mixer's buffers, timers) run in the GPU's wait, the rest at +9A6 as before. So the gain moves between runs of
+  the same drive (night Paris: -2.78 cy126, -0.57 c126, at the same code in races) and is best read over many races:
+  **~-1.8 to -2.1 ms a render on the six destinations (both builds).** A loop of yields until the GPU's expected end
+  would add only the work that arrives inside the ~4 ms window (~0.25 ms at the yield's rate): not built. The
+  pause and reverse runs were made on cy126, whose race path is C126's (the flag only removes the garage's yields).

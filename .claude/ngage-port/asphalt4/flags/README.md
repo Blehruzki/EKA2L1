@@ -343,5 +343,7 @@ C126.flags = C119.flags with `-DA4_SHADROWS -DA4_SPANAFAST -DA4_SPANDFAST -DA4_G
 each with its own exact check -- the shadow's rows, the alpha and additive see-through spans in ARM, CARDEFORM's hash
 without a multiply) and `-DA4_YIELDWAIT` (round 89 step 8: at the merge the GPU's render is started with glFlush and the
 runtime's yield run in its wait, then the read; DoPresent's object stashed at CVT word 50, the census 'YWT1' at
-0x421680 in every capture). Scratch 0x208000, as C119. sha256 e3605d465da769bfabaa2614967361a25c7e3dbfe98e54f346592c4ba3f51ce5,
-1046588 bytes (the bench's cy126). Bench only: `-DA4_YIELDWAITCHK` (the stack under the merge painted and scanned). Candidate r91u.
+0x421680 in every capture). The yield only inside a race render (CVT word 51 set around a4_step_render's call of
++12992; in the garage a yield moved the post a step, gv126), the kick everywhere. Scratch 0x208000, as C119. sha256
+27664524ccb1c1e6..., 1046616 bytes (the first build, e3605d46 = the bench's cy126, yielded in the garage too). Bench
+only: `-DA4_YIELDWAITCHK` (the stack under the merge painted and scanned), `-DA4_YWNOKICK`, `-DA4_YWNOYIELD`. Candidate r91u.
