@@ -17243,3 +17243,17 @@ render.
   tail recorded from here to the HUD. Two 153,600-byte buffers: A4_SCRATCH_SIZE +0x50000. The check (A4_LATECHK)
   needs the merge's state unchanged between N-1's flush and N's first primitive -- the first thing to measure: a
   snapshot of the glr record and the merge's tables at the flush, compared at the late merge.
+- **The owner: "continue. As you advance on this, be on the lookout for a fix to the one frame behind caveat".**
+  Candidate (to be weighed after stage B): **the present deferred, not the 3D.** At render N's merge point the GPU's
+  work is kicked and not waited for; everything the game draws after that point -- the scene's tail and the HUD --
+  is recorded, not drawn; the framework's post of N is held; at render N+1's first primitive (after the yield, the
+  logic step of N+1 and the render's front end: ~10 ms on the phone, the MBX's render hidden) N's GPU image is merged
+  into the frame (which still holds N's software layer: nothing drew into it after the merge point), N's recorded
+  tail and HUD replayed over it, and the frame posted; then N+1's scene draws over it as today. The 3D and the HUD
+  then always belong to the same render; the picture reaches the panel later by the logic step and the front end
+  (a few ms), not by a render (~55 ms); and no 153,600-byte copies. Its cost: the replay covers the HUD too (the
+  painter, text, gauges, minimap, fills, lines: wr123's families), and every replayed routine's inputs must be held
+  from N -- arguments and static art are; a routine reading live game state across the logic step (the minimap reads
+  the cars' positions) must have that state copied. The yield (DoPresent) still runs every render (round 55's queued
+  keys); only the framework's post moves. Stage B's trace (tl123: every writer's entry with its arguments, by render,
+  before and after the merge) decides between the two.
