@@ -17216,3 +17216,15 @@ render.
   through draw_primitive's software classes, the flare (+2C572), the snow (the painter), the blur. Or those moved to
   the GPU before the merge (not bit-exact: the 565 blends), or left one render off (not exact). Put to the owner
   before building: the cost and the risk are larger than the plan said.
+- **The owner (offered: exact by record and replay, the effects on the GPU, a probe as it is, drop it): "Exact
+  (record/replay)".** Stages: **E** the GPU model learns that the MBX renders on its own after the kick (gpumodel.cpp:
+  the tile render charged at the read today, so a late read would still be charged it -- a busy-until time from the
+  kick, the read waiting only for what is left), without which the bench cannot show the gain; **A** the core
+  (A4_LATE): N's flush reads back N-1's image first, then clears and draws N and kicks it; the game's software 3D layer
+  saved at N's merge point and N-1's put back before the merge; the merge's per-render state taken from N-1's record;
+  checked by A4_LATECHK (N's immediate merge hashed in a scratch frame, N+1's late merge hashed before any tail draw:
+  equal) with no tail yet; **B** the tail's inventory: every 3D-world draw after the merge by routine and count a
+  render (PCTRACE_REGS at the routines' entries, gated after a4_gl_flush); **C** each tail routine recorded with a copy
+  of its inputs and replayed at N+1 (billboards, the late triangles, the flare, the snow, the blur), each with its
+  own check; **D** the whole picture before the HUD, late against immediate, every render on the six destinations
+  and night Paris, then the pictures at full size; then FRC4 on the N95 profile and a test build for the owner.
