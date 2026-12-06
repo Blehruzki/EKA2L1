@@ -11,9 +11,17 @@ from capstone import arm_const as A
 args = [a for a in sys.argv[1:]]
 outp = None
 if '-o' in args: k = args.index('-o'); outp = args[k + 1]; del args[k:k + 2]
+# round 89 (A4_ENG7): -k <lifted .c>: the functions an earlier lift already emits there (its engi_XXXXX), called directly
+# from this lift and not emitted again -- a second file, included after the first, lifts more without touching it
+KNOWN = set()
+if '-k' in args:
+    k = args.index('-k')
+    KNOWN = set(int(m, 16) for m in re.findall(r'^static uint64_t engi_([0-9A-F]{5})\(', open(args[k + 1]).read(), re.M))
+    del args[k:k + 2]
 code = open(args[0], 'rb').read()
 FUNCS = [(int(a.split(':')[0], 16), a.endswith(':i')) for a in args[1:]]
 LIFTED = set(f for f, _ in FUNCS)   # a call to one of these from lifted code is a direct C call (no veneer)
+LIFTED |= KNOWN
 # indirect calls whose likely targets are lifted: compared, then called directly (the face's depth key)
 DEVIRT = {0x349BC: [0x3121E]}
 CC = {A.ARM_CC_EQ: 'fZ', A.ARM_CC_NE: '!fZ', A.ARM_CC_HS: 'fC', A.ARM_CC_LO: '!fC', A.ARM_CC_MI: 'fN', A.ARM_CC_PL: '!fN',
@@ -444,5 +452,5 @@ txt = '\n'.join(out)
 if outp: open(outp, 'w').write(txt)
 else: print(txt)
 missing = set(EDITS) - used_edits
-if missing: raise SystemExit('lift.py: edits at %s matched no lifted instruction' % ' '.join('%05X' % a for a in sorted(missing)))
+if missing and not KNOWN: raise SystemExit('lift.py: edits at %s matched no lifted instruction' % ' '.join('%05X' % a for a in sorted(missing)))
 sys.stderr.write('callees: %s\n' % ' '.join('%s%05X' % ('T' if th else 'A', t) for t, th in sorted(callees)))

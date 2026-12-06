@@ -335,6 +335,15 @@ static uint64_t eng_h_345e4(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, 
 #endif
 #define sp ((uint32_t)(uintptr_t)spp)     /* the lifted code's stack pointer as a value (lift.py: spp the pointer) */
 #include "eng/lifted.c"
+#ifdef A4_ENG7
+/* round 89 step 5 (the owner: "lift the game's own code"): a second lift (renderer/eng/funcs7.txt, tools/lift.py -k
+ * eng/lifted.c, no build flags: no edit or hook is inside these), its calls to the first lift's functions direct;
+ * a build without A4_ENG7 is the first lift alone, byte for byte */
+#if !defined(A4_ENG_ALL)
+#error "A4_ENG7 lifts on top of A4_ENG_ALL's functions (it calls them directly)"
+#endif
+#include "eng/lifted7.c"
+#endif
 #undef sp
 #pragma clang diagnostic pop
 #ifdef A4_ABCYCLE13

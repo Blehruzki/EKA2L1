@@ -17063,3 +17063,21 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   build for the owner to judge the one-frame lag. **The owner: "yes, go ahead in that order. Remember to test all of
   this on the n95 profile"** -- every bench run here is on the N95 model (hcm.sh / alltracks.sh: EKA2L1_TIMESCALE=4,
   CPUCAP=330, CPUMODEL=175:85:4:4:5:135, GPUMODEL=3,20,150,8,2500,400,5,30,2300, AUDIO_NULL).
+- **The game's own code on the day tracks (pfd123, the mean of six; Rule 2: not a repeat of round 50-55's lifts, which
+  ranked night Paris / Paris races and lifted the 3D front end):** 17.3% of the frame, thin: no block over 0.8%. By
+  function: the sound mixer +49480 2.0 (its per-sample loop over up to 7 channels: an 8-bit sample - 128, the volume
+  ramped by +0x1C / +0x20, 24.8 positions, looped or faded; run on the audio worker -- the thread of ck105a's fault at
+  +494A4), the matrix rows +52338 / +523A2 / +523C4 / +523E6 (in "+522A4", 1.3: called from +34B1A 0.86, +344F6 0.45 and
+  +34434 0.43), the 565 helpers in "+52E44" 1.1, +26E28 0.76 (with +26B92 and +2732E, +52338's other callers), +2C4A4,
+  +3598C, +2CE90 ... -- the top thirty 14.6%. The N95 model's CPI: Thumb 1.75, ARM 1.35, and lifted C runs ~1.25-1.5x
+  fewer instructions, so a lifted function costs roughly half. None of these has an injector patch inside (the
+  injected code against the pristine, function by function) except +2732E (+27402, the shadow insert) and +3059E.
+- **A4_ENG7** (new): a second lift that leaves the first's bytes alone -- tools/lift.py -k <lifted.c> (the functions an
+  earlier lift emits, called directly, not emitted again; its edits not this lift's), renderer/eng/funcs7.txt ->
+  eng/lifted7.c (generated with no build flags: no edit or hook lies in these), included by a4_eng.c after lifted.c
+  under A4_ENG7 (with A4_ENG_ALL); the injector's veneers follow a4_engv_ symbols as before. First batch: +34B1A, +344F6,
+  +34434, +49480. **c124 = c123 + A4_ENG7** (13919530, 1,055,640 bytes); C119 and c123 rebuilt to their bytes.
+  liftfuzz (unicorn, random memory): +34434 43 cases agree, 0 differ (1.25x fewer instructions); +344F6 137 agree, 0
+  differ, but 0.75x (a 120-byte leaf: the lifted entry costs more than it saves -- to be inline-only, :i, reached
+  from lifted callers alone); +34B1A and +49480 no case (every random run faults: the mixer reads the game's context
+  at 0x400030, the mesh one long chains) -- they need a check on real state. pfd124 (LA and Monaco, as pfd123): running.
