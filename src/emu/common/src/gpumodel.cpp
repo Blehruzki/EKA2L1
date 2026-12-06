@@ -329,12 +329,39 @@ namespace eka2l1::common::gpumodel {
         if (census())
             census_call(ordinal, a);
         g_n.us_other += p.call_us;
+        // EKA2L1_GPUMODEL_ASYNC=1 (ngage-port, Asphalt 4 round 89 step 8): the MBX renders on its own once kicked -- a
+        // glFlush starts the tile render of what was drawn (busy until then plus its time, in host time at the
+        // timescale), and a later read pays only what is left of it; what is drawn after the kick is owed at the read as
+        // before. Without a glFlush between the draws and the read (every build before step 8) the charge is the same.
+        static const bool async = [] { const char *e = std::getenv("EKA2L1_GPUMODEL_ASYNC"); return e && *e == '1'; }();
+        static std::chrono::steady_clock::time_point busy_until;
+        static bool busy = false;
         const auto frame = [&]() {           // the tile render a read of the frame waits for
+            if (async && busy) {             // a kicked render: only what is left of it
+                const auto now = std::chrono::steady_clock::now();
+                if (busy_until > now) {
+                    const double left = std::chrono::duration<double, std::micro>(busy_until - now).count() / common::timescale();
+                    us += left;
+                    g_n.us_frame += left;
+                }
+                busy = false;
+            }
             if (!g_dirty)
                 return;
             const double t = p.fill_us + g_tris * p.tri_ns / 1000.0;
             us += t;
             g_n.us_frame += t;
+            g_n.frames++;
+            g_tris = 0;
+            g_dirty = false;
+        };
+        const auto kick = [&]() {            // glFlush: the render starts now and runs beside the CPU
+            if (!async || !g_dirty)
+                return;
+            const double t = p.fill_us + g_tris * p.tri_ns / 1000.0;
+            const auto start = busy && busy_until > std::chrono::steady_clock::now() ? busy_until : std::chrono::steady_clock::now();
+            busy_until = start + std::chrono::nanoseconds(static_cast<std::int64_t>(t * 1000.0 * common::timescale()));
+            busy = true;
             g_n.frames++;
             g_tris = 0;
             g_dirty = false;
@@ -384,6 +411,9 @@ namespace eka2l1::common::gpumodel {
         case 0x1139:                                  // glFinish
         case 0x1115:                                  // eglSwapBuffers
             frame();
+            break;
+        case 0x113A:                                  // glFlush
+            kick();
             break;
         default:
             break;
