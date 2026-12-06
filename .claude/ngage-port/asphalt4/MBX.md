@@ -17203,3 +17203,16 @@ render.
   render of input lag. Gain at most the ~5.1 ms wait a render on the phone.
 - First step: read a4_gl_flush's order (the GL clear, batch_draw, the covers, the shadow, the merge, m1s_capture),
   composite_rows' state, and what draws after the merge (bb_row2's callers), and size the copies.
+- **Read: what the game draws after today's merge, in the same render (the render +12992's calls, the pristine code):**
+  +12952 (the scene), +286A4 (New York's snow), +1054C (the nitro blur), then the HUD (+12738, +125EA x3, +11138,
+  +29ADA, +2ABAA, +10B40). The merge (a4_gl_flush, A4_IMM) runs at the first of: the scene's first billboard
+  (a4_gl_bb), the sun's flare (a4_gl_flare_pre, LA / New York), the blur, the HUD's first call -- and the scene goes on
+  after it: round 11's order trace, ~800-1,800 triangles, then billboards interleaved with the last ~60-80 triangles
+  (the late ones, PF_LATE, drawn by the game's software after the merge), the flare, then the snow and the blur. **All
+  of that is the 3D world drawn over the merged frame.** In the late design it would land on render N-1's 3D while it
+  belongs to N's: glows, flames, the late triangles and the sun one render off their objects. Exact needs each of
+  them recorded at N (with a copy of everything its routine reads: A4_BLDEFER's pattern, whose check failed on C115)
+  and replayed at N+1 over the merged N-1 -- billboards (+3015E's family and the GPU-queued ones), the late triangles
+  through draw_primitive's software classes, the flare (+2C572), the snow (the painter), the blur. Or those moved to
+  the GPU before the merge (not bit-exact: the 565 blends), or left one render off (not exact). Put to the owner
+  before building: the cost and the risk are larger than the plan said.
