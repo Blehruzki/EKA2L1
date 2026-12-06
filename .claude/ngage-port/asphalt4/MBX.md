@@ -17320,3 +17320,10 @@ render.
   round 10 (the immediate merge, today's GPU load, the yield between), and its phone answer is direct: YWT1 (the
   merge's yields and their ticks) against FRC4's read. If the MBX does not render until the read, cy126 costs nothing
   (the yield's work is moved, not added; glFlush ~0 in round 10) and gains nothing there.
+- **pr126 (cy126, night Paris 160 s, the pause menu opened with F1 at 40 / 80 / 120 s and RESUME RACE taken 3 s
+  later -- hcm.sh's new PKEY / PRESUME):** the boot fault only; each pause menu over the dimmed race, each resume back
+  to a whole frame (full size); YWT1: 971 yields at the merge, 1.60 ticks each. The pause key's event is now handled
+  inside the render (at the merge) rather than after it; the game took it there without harm.
+- ab126b's six destinations: c123 at_c123 (alltracks 60 s each, C at 20/35 s, PAUSE -> MAIN MENU -> YES after each)
+  the boot fault only on all six; cy126's run was stopped by the session's 30-minute limit on the script after LA and
+  New York (both the boot fault only) -- rerun whole as ab126c.
