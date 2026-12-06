@@ -17039,4 +17039,7 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   skipped by index (sorted, once each) since a chain cannot XOR them out. 9 instructions a vertex. Baked and taken with
   the same function. Check A4_GCDCHK (gk123): both hashes baked (gcd_hash's at 0x5CB000) and taken, the verdicts
   counted ('GCK1' at 0x4216E0: takes, moved by each, disagreeing, bakes). **c123 = c122 + A4_GCDFAST** (d1a3432e).
-  gk123 (df_duc's Ducati drive -- mesh 2, the rider, moves while braking -- and the six destinations): running.
+  gk123 (df_duc's Ducati drive -- mesh 2, the rider, moves while braking -- and the six destinations):
+  **gk123_duc (the Ducati, framestat 2,067, the boot fault only): 6,059 takes, 205 moved by gcd_hash and 205 by the fast
+  one, 0 disagreeing (47 bakes); gk123a (the six destinations, the pointer watch, the boot fault only): 18,741 takes, 0
+  moved by either, 0 disagreeing (66 bakes).** pfd123 (c123 + the gate, each destination alone, as pfd122): running.
