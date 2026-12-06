@@ -17335,3 +17335,7 @@ render.
   merge, 1.60 ticks each, none skipped. **A4_YIELDWAIT holds on every destination, through the pause menu and the C
   key: ~2 ms a render (~5%) on the bench, no lag, the same pixels.** The phone's answer depends on whether glFlush
   starts the MBX's render (the caution above); its YWT1 and FRC4 read say so directly.
+- **The owner (offered: keep yield-wait and build, keep it and hold the build, the late 3D for the rest, the no-lag
+  deferred present): "Keep yield-wait, build".** The late 3D dropped. Next: Rule 4 on the states not yet entered
+  (the garage, whose car merges through the same flush), then the candidate C126 = c123's line + A4_YIELDWAIT,
+  unbaked, offered for sending.

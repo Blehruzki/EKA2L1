@@ -338,3 +338,10 @@ written 4,096 bytes a present at their own offsets, the flush after the last; a 
 at once as before. The pump's own cost lands in the next capture at 0x421610. Scratch 0x208000 (injector.py refuses
 less). The check (A4_TELSPREADCHK, tc119; tools/tspchk.py): the spread captures byte for byte the twins written at
 once. sha256 ae753ca6bfb279ec..., 1042496 bytes. Candidate r91t.
+
+C126.flags = C119.flags with `-DA4_SHADROWS -DA4_SPANAFAST -DA4_SPANDFAST -DA4_GCDFAST` (round 89 step 5's grind: c120-c123,
+each with its own exact check -- the shadow's rows, the alpha and additive see-through spans in ARM, CARDEFORM's hash
+without a multiply) and `-DA4_YIELDWAIT` (round 89 step 8: at the merge the GPU's render is started with glFlush and the
+runtime's yield run in its wait, then the read; DoPresent's object stashed at CVT word 50, the census 'YWT1' at
+0x421680 in every capture). Scratch 0x208000, as C119. sha256 e3605d465da769bfabaa2614967361a25c7e3dbfe98e54f346592c4ba3f51ce5,
+1046588 bytes (the bench's cy126). Bench only: `-DA4_YIELDWAITCHK` (the stack under the merge painted and scanned). Candidate r91u.

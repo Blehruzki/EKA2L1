@@ -30,7 +30,9 @@ The game is the N-Gage 2.0 binary, unchanged on disk except what tools/injector.
     list are drawn (gobj_flush, gcar_flush, mesh_draw).
 - **The composite** (A4_IMM, a4_gl_flush): at the first billboard or HUD call the GPU's frame is drawn out,
   read back in strips (glReadPixels; the first read waits for the MBX's tile render) and written into the game's
-  565 screen wherever the GPU drew.
+  565 screen wherever the GPU drew. Since C126 (A4_YIELDWAIT) the render is started with glFlush first and the
+  runtime's yield (the thread's ready active objects: window-server events, timers, the mixer) runs in its wait;
+  the race loop's own yield keeps what arrives later.
 - **2D and the present**: the game's HUD and sprites in software over it, then its present (the runtime's
   convert and post).
 - Blended classes (alpha-map, additive) are drawn twice: on the GPU and by the game's span, whose copy shows only
@@ -104,7 +106,10 @@ check build comparing against the game's own result where possible), log it, upd
    of it; the rest is memory (each face's list record a cache miss; the N95 has no L2).
 4. **The game's walk of the table** (answered by step 2): its cost was the blended copies, not the walk (0.7 ms).
 5. **The composite and present** (read): the read-back already uses the phone's native BGRA; its wait is the MBX's
-   tile render; the present's convert is hand-tuned (~2.4 ms on the phone); the yield is FRC4's "pres". No cheap cut.
+   tile render; the present's convert is hand-tuned (~2.4 ms on the phone); the yield is FRC4's "pres". **Round 89
+   step 8: the yield moved into the tile render's wait (A4_YIELDWAIT, C126): -2.05 ms a render on the six
+   destinations' bench, -2.78 on night Paris, no lag; the one-render-late 3D dropped (it could win only the ~0.9 ms
+   bench wait left). Whether glFlush starts the MBX's render on the phone is the open question (round 10).**
 6. **The alpha-map objects** (answered by step 2): their ~330 software copies a render in Montmartre lay within the
    sky's rows -- under the GPU sky they are GPU-only (bc88d: 0.27 copies a composite left, ~0% over holes).
 
@@ -177,6 +182,7 @@ check build comparing against the game's own result where possible), log it, upd
 | **r91s (C118 = C115 + A4_SKYSTORESKIP)** | **sent** (round 89 step 5, unbaked 3124f5e0...; after sk116 and bat116s) | C98's sky-band skip on today's base: the sky routine's band copies (euser's memcpy, the frame's biggest copy) not run in a GPU-sky frame; put check 0 pixels everywhere; -3.0-3.3 ms a render on the bench at the same scene | frame rate felt; the sky on each destination; reversing; a4tel*.dat |
 | phone round r91s | logged (round 89) | -1.4 to -3.0 ms a render against r91r at the same scene (2-5%); the one-frame freezes are our telemetry's capture writes (136-158 ms, one a window); the turbo moments the nitro blur (~8 ms a render) | the freezes: A4_TELSPREAD (C119) |
 | **r91t (C119 = C118 + A4_TELSPREAD)** | held (round 89; after tsc119 and at119; unbaked ae753ca6...; the owner: a build only with a substantially bigger change) | each ring capture written 4 KB a present instead of 225 KB in one render; the bench's spread captures byte for byte the ones written at once; the pump's cost recorded in the next capture | the one-frame freezes gone or not; a4tel*.dat (their TELSPREAD line: the phone's write and flush cost) |
+| **r91u (C126 = C119 + the grind's four + A4_YIELDWAIT)** | candidate (round 89 step 8; unbaked e3605d46...; after ab126, ab126c, pr126, gy126, rv126) | the shadow's rows, the see-through spans in ARM, CARDEFORM's hash cheaper (~1-1.5 ms a render on the bench), the yield in the GPU's wait (-2.05 ms a render, six destinations); r91t's freeze fix with them | YWT1 (yields at the merge, ticks each) against FRC4's read: whether glFlush starts the MBX's render; the frame rate; the one-frame freezes gone or not |
 | the see-through copies after the composite (A4_BLDEFER, C97) | bench (round 89, toward 30 fps; not on the phone) | the game's alpha span 4.8% -> 0.2% of the frame (pf97b); the frame ~3.6% cheaper on the bench, ~1.4 ms of ~39 (route-dependent: 1-3.6% over three profiles); the check (A4_BLDEFERCHK) finds no difference | night scenes only (Instant Play's night Paris): the six career destinations keep no copy below the GPU sky (atcc), so nothing to defer there; bands for lines are the next cost to cut |
 | the sky band's row copies skipped (A4_SKYSTORESKIP, C98 = C97 + it) | bench (round 89, toward 30 fps; not on the phone) | euser's block copy 4.9% -> 0.2% of the frame (pf98); mean render ~1.7-1.9 ms faster on the bench (~5%; the same drive 38.9 -> 37.3 ms); no read of the skipped rows but pixel blends the composite overwrites (read watch, night Paris and six destinations); the stores put back for a mode-1 bake on the screen table (sky_due), checked against the GPU backdrop: 0 pixels differ | every destination; the near-cut reverse face (sky_due) never reached on the bench |
 
