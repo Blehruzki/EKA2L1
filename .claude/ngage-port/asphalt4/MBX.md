@@ -17042,4 +17042,16 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   gk123 (df_duc's Ducati drive -- mesh 2, the rider, moves while braking -- and the six destinations):
   **gk123_duc (the Ducati, framestat 2,067, the boot fault only): 6,059 takes, 205 moved by gcd_hash and 205 by the fast
   one, 0 disagreeing (47 bakes); gk123a (the six destinations, the pointer watch, the boot fault only): 18,741 takes, 0
-  moved by either, 0 disagreeing (66 bakes).** pfd123 (c123 + the gate, each destination alone, as pfd122): running.
+  moved by either, 0 disagreeing (66 bakes).** pfd123 (c123 + the gate, each destination alone, as pfd122):
+  **gcd_hash_fast 0.166 of a convert a present (mean of the six) against gcd_hash's 0.210: -21%, not the ~3x its
+  instruction count says** -- the vertices stream through the 32 KB cache at a 40-byte stride, so the loads are the
+  cost either way (memory-bound). The whole frame per present, c123 against c122: +0.6% (6.86 / 6.81 converts) -- the
+  run-to-run spread of six sessions is larger than this step. Rest of the ranking unchanged (shr_walk 0.41, shb_take 0.20,
+  a4_comp_row 0.69, bb_row2 0.22, the painters 0.35 of a convert).
+- **Where the grind stands (round 89 step 5 since r91t was held)**: four exact cuts, each checked against the code it
+  replaces -- A4_SHADROWS (the shadow's own timer -12.5%, -0.41 ms a render on the bench), A4_SPANAFAST (night Paris only:
+  the day tracks never call +33EA8), A4_SPANDFAST (0.6% of the frame where it runs), A4_GCDFAST (-21% of a 3% piece);
+  the line c123 = C119 + the four, ~1-1.5 ms a render on the bench, within the noise of whole-frame measures. What
+  is left in our code on the day tracks is memory traffic (the present's convert 15%, the composite's copy 10%, at their
+  floor) and pieces under 3% each (the shadow ~9.9% in four parts, the painters 4.9%, bb_row2 3.4%). The owner asked
+  for a build only with a substantially bigger change; the grind's steps are now ~0.5% each. Put to the owner.
