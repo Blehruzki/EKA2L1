@@ -17129,3 +17129,22 @@ writes the game's 565 frame in a race render, the bench's EGL window surface, an
   3D (above, ~4-5 ms, the software-drawn 3D delayed with it); and the game's own work (round 57's list: the static
   world baked, the road's own path, the per-face stream). EKA2L1_WATCHPTRLEN (emulator, kept: a general switch) and
   wr123 (the frame's writers on the six destinations) were started for the GPU-present inventory; wr123 runs to its end.
+- **The owner (offered: the one-frame-late 3D, send c123, the game's own work, pause): "Game's own work"** -- the long
+  reverse engineering of the game's per-frame work (the static world for the GPU, the road's own path, the per-face
+  stream). First: what of it is done (rounds 57-60 on), what is left, by cost on the six destinations.
+- **What is done (the record):** the scenery whole on the GPU since round 60 (A4_GPUOBJ: +349F8's meshes in an arena,
+  drawn with the object's matrix), the cars likewise (A4_GPUCAR, round 67-), the player's shadow as one batch (rounds
+  84-89: SHADBATCH / SHADFAST / SHADSPAN), the mesh list (A4_MESH). **What is left on the per-face stream** (round 83:
+  ~610-700 draw_primitive calls a render, the game's per-face path ~2.7 ms and our per-triangle path ~9.5 ms on the
+  bench then): the road surface -- the game's table draws it as near-clipped faces (flag bit 27; cls83's red), from its
+  own generator (+27402's region, its transform +346B0) -- the shadow's single faces (+2732E), the sprites, the rest.
+- **Plan (step 7, the game's own work):** (1) the stream by caller today, on the day tracks: st123 (r0-r15 at
+  draw_primitive's entry, lr the caller, and a4_gl_flush's entry a render; LA and Monaco alone, c123), and the six
+  destinations' race profile (pfd123) for the game's per-face functions and our hook; (2) read the road's generator
+  and transform from the code (capstone, as round 83 read +2732E): where the track's geometry lives, what changes per
+  frame (the camera only, or the road itself: the segments streamed in and out, LOD), how faces reach +349B0; (3) if
+  the road is a static mesh under a camera: baked per segment into the GPU arena at load, drawn with the camera's
+  matrix in the table's order against the shadow and sprites (the cls83 finding: one trigger a bucket), the game's
+  generation, transform, insert and per-face draw skipped for it -- exact against the per-face path by a check build
+  (every face's GPU triangles both ways, A4_SHADFASTCHECK's pattern); (4) measured on the six destinations' profiles
+  and FRC4, then a phone build with the freeze fix (A4_TELSPREAD) and the exact line (c123).
