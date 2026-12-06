@@ -17156,4 +17156,12 @@ writes the game's 565 frame in a race render, the bench's EGL window surface, an
   +2C524, the anti-aliased lines +2BE72 / +2C088 / +2C0A6, the minimap +26E5A and +26FDE-+2713E, the +2CE90 family
   (+2CD96-+2D136), +10A96 / +10AD4 / +10B1A, the sprite blit +306FC, the screen fills +360A2 / +361A4, euser's memcpy
   (from +2A883). What a GPU-present design would have had to move (route B, closed) -- kept for the record. st123 (the
-  stream by caller) running.
+  stream by caller):
+  **st123 (c123, r0-r15 at draw_primitive's entry +300AE; LA and Monaco alone, 60 s; 200k entries each, the boot fault
+  only): the per-face stream is now ~78 draw_primitive calls a render** (125,466 / 120,297 calls over ~1,600 renders;
+  a4_gl_flush's entry turned out to be many a render, so the race's framestat is the denominator) -- round 83 counted
+  ~610-700. By caller (lr): +347E8 (in +34798, the projected face's draw) 58-59%, +35F9E (in +35D3A) 37-38%, +35DC6 2-4%,
+  +3485C 1%. The mesh list, the GPU scenery and cars and the batched shadow took the rest since round 83: **the plan's
+  premise (the road as the big per-face stream) is out of date** -- whatever the road is, it is not hundreds of
+  per-face draws a render now. si123 (the table's inserts by caller, +349B0's entry) running, to name what the ~78 are
+  and what reaches the table at all.
