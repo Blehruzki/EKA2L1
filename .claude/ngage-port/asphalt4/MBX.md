@@ -17096,3 +17096,22 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   delayed with it (round 10's one-frame-old composite misplaced exactly those), the HUD drawn current over a 3D frame
   one render old. A redesign of the composite's state (masks, covers, the crack fill, the shadow, the reflection's
   capture) across two frames, not a switch. Put to the owner.
+- **The owner: "How would a complete rewrite of the game to fully optimize it for the n95's capabilities in both cpu and
+  gpu would fare compared to what we are doing currently?"** -- answered: faster (30 fps likely), but a re-creation of
+  the game from scratch (physics, AI, menus, sound, formats) is not something to build, and stock physics would be hard
+  to keep; most of what it would win is our hybrid design's own cost -- the read-back, the merge with the game's
+  software layer and the present's convert, ~10-13 ms a render on the phone with the GPU wait -- which drawing the
+  remaining software layers on the GPU and letting it present would remove, with no added input lag, the blended
+  layers then visually and not bitwise the game's. **The owner: "if the gpu presents directly, can you then fix the
+  differ in sprite pixels that you're anticipating later?"** -- answered: opaque and colour-keyed sprites and text exact
+  (the game's texels, alpha test on the key); blended ones within a shade step, every frame diffed against the
+  software path on the bench and anything visible or past one step fixed (565 textures, the 16 alpha steps, no
+  dither, the saturating add as close as fixed function allows); the nitro blur not reproducible bit for bit on the
+  MBX (approximated, or kept on the CPU while boosting); the 3D no longer cut to 565 under the HUD unless forced.
+  **The owner: "Start it"** (offered: start with a bench design and a first slice -- one race, HUD and sprites on the
+  GPU, the GPU presenting -- measured against today's picture and frame time on the N95 profile).
+
+## Round 89, step 6: the GPU presents (the owner: "Start it")
+Rule 2: not a repeat of round 10 (pipelined composite), round 12 (billboards on the GPU, read back and composited)
+nor round 24 (atlases): nothing so far has put the frame on the screen from the GPU. First: the inventory of what
+writes the game's 565 frame in a race render, the bench's EGL window surface, and the GPU model's swap.
