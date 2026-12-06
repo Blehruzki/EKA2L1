@@ -17228,3 +17228,18 @@ render.
   of its inputs and replayed at N+1 (billboards, the late triangles, the flare, the snow, the blur), each with its
   own check; **D** the whole picture before the HUD, late against immediate, every render on the six destinations
   and night Paris, then the pictures at full size; then FRC4 on the N95 profile and a test build for the owner.
+- **E done: EKA2L1_GPUMODEL_ASYNC** (emulator, gpumodel.cpp; EMU_PATCHES): a glFlush starts the modelled tile render,
+  busy until its time has passed (host time at the timescale); a later read / glFinish / swap pays only what is left;
+  draws after the kick are owed at the read. Builds that read without a glFlush between (all so far) charge the same.
+- **A, refined from the code** (a4_gl.c: the frame's first primitive clears the pbuffer to the magenta sentinel and
+  starts the GPU sky before any triangle; a4_gl_flush runs at the first billboard / flare / blur / HUD call:
+  batch_draw, the covers, the shadow, the sprites over it, then composite_rows (~1,000 lines: the strips read, the
+  drawn mask, the crack fill, the sky's end) and m1s_capture): composite_rows kept as it is and moved. At render N's
+  first primitive, before the clear (the pbuffer still holds N-1's image, kicked at N-1's flush end, rendered during
+  N-1's 2D, present, logic and N's 3D pass): A4_GL_BB pointed at S[(N-1)&1] -- N-1's software layer, saved at its
+  merge point -- composite_rows(pminy, pmaxy) and m1s_capture with N-1's state (nothing of N reset yet), A4_GL_BB put
+  back: S[(N-1)&1] is N-1's merged picture. At N's merge point: N's GPU work drawn and kicked (glFlush); the frame
+  (N's software layer) copied to S[N&1]; S[(N-1)&1] copied into the frame; [C: N-1's recorded tail replayed]; N's
+  tail recorded from here to the HUD. Two 153,600-byte buffers: A4_SCRATCH_SIZE +0x50000. The check (A4_LATECHK)
+  needs the merge's state unchanged between N-1's flush and N's first primitive -- the first thing to measure: a
+  snapshot of the glr record and the merge's tables at the flush, compared at the late merge.
