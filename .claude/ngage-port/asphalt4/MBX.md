@@ -17080,4 +17080,19 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   liftfuzz (unicorn, random memory): +34434 43 cases agree, 0 differ (1.25x fewer instructions); +344F6 137 agree, 0
   differ, but 0.75x (a 120-byte leaf: the lifted entry costs more than it saves -- to be inline-only, :i, reached
   from lifted callers alone); +34B1A and +49480 no case (every random run faults: the mixer reads the game's context
-  at 0x400030, the mesh one long chains) -- they need a check on real state. pfd124 (LA and Monaco, as pfd123): running.
+  at 0x400030, the mesh one long chains) -- they need a check on real state. pfd124 (LA and Monaco, as pfd123):
+  per present (the convert's share), c123 -> c124: the mixer 0.149 -> 0.107 (LA), 0.112 -> 0.107 (Monaco); the mesh
+  family (+34B1A, +344F6, +34434 and the dot products they call) 0.219 -> 0.186 (LA, -15%) but 0.162 -> 0.181 (Monaco,
+  +12%): the dot products fall ~80% inlined in lifted callers, but +344F6 / +34434 cost twice their Thumb (0.03 ->
+  0.06) -- the game's own Thumb callers reach them through veneers. The sessions' totals per present (7.01 / 6.71 LA,
+  5.66 / 7.04 Monaco) swing more than any of this. **Not a clear gain: A4_ENG7 stays off the line** (the mechanism kept;
+  a later batch would mark small callees :i and lift their callers together).
+- **The GPU wait, read again before building a probe (pff116, round 89):** every GL call of a frame is made in the frame
+  end's flush (~80 draws, the reads, the uploads); the MBX renders at the first read; no CPU work of ours or the game's
+  sits between the last draw and the read, and a glFlush mid-frame starts a second render with its own fixed fill
+  cost. The old pipelined mode (no A4_IMM) no longer builds: A4_LEAN and everything after it are written for A4_IMM.
+  Hiding the wait needs the next frame's work: the GPU's frame N read while frame N+1's CPU runs -- and, for the
+  picture to stay whole, the game's own software-drawn 3D (sprites, alpha copies, the parts the GPU does not take)
+  delayed with it (round 10's one-frame-old composite misplaced exactly those), the HUD drawn current over a 3D frame
+  one render old. A redesign of the composite's state (masks, covers, the crack fill, the shadow, the reflection's
+  capture) across two frames, not a switch. Put to the owner.
