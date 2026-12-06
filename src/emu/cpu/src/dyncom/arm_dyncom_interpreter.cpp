@@ -46,11 +46,12 @@ struct pc_trace {
     std::uint32_t buf[2 * 4096];
     std::uint32_t fill = 0, flush_at = 2 * 4096;
     // EKA2L1_PCTRACE_REGS=pc,pc,... (hex): at a block entry on one of these,
-    // the pc and r0..r15 go to <path>.regs, at most 200k such entries. These
-    // are taken wherever the pc is, inside [lo, hi) or not, and after the
-    // trace itself has reached its cap.
-    std::uint32_t regpc[16]; int nregpc = 0;
-    std::FILE *rf = nullptr; std::uint64_t nreg = 0;
+    // the pc and r0..r15 go to <path>.regs, at most EKA2L1_PCTRACE_REGSMAX
+    // (default 200k) such entries, from up to 48 PCs. These are taken
+    // wherever the pc is, inside [lo, hi) or not, and after the trace itself
+    // has reached its cap.
+    std::uint32_t regpc[48]; int nregpc = 0;
+    std::FILE *rf = nullptr; std::uint64_t nreg = 0, regmax = 200000;
     // EKA2L1_PCTRACE_REGRING=n with EKA2L1_PCTRACE_DUMPAT=pc: the register
     // entries go round a ring of the last n in memory instead of to the file,
     // and the ring is written out, oldest first, when a block at DUMPAT is
@@ -106,7 +107,10 @@ struct pc_trace {
         if (rp) {
             std::string path = std::string(end + 1) + ".regs";
             rf = std::fopen(path.c_str(), "wb");
-            while (rp && *rp && nregpc < 16) {
+            const char *rm = std::getenv("EKA2L1_PCTRACE_REGSMAX");
+            if (rm)
+                regmax = std::strtoull(rm, nullptr, 10);
+            while (rp && *rp && nregpc < 48) {
                 regpc[nregpc++] = static_cast<std::uint32_t>(std::strtoul(rp, &end, 16));
                 rp = (end && *end == ',') ? end + 1 : nullptr;
             }
@@ -137,7 +141,7 @@ struct pc_trace {
             }
             return;
         }
-        if (nreg >= 200000) return;
+        if (nreg >= regmax) return;
         for (int i = 0; i < nregpc; i++) {
             if (regpc[i] == pc) {
                 std::fwrite(&pc, 4, 1, rf); std::fwrite(r, 4, 16, rf); std::fflush(rf); nreg++;
