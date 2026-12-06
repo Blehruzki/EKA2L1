@@ -17163,5 +17163,15 @@ writes the game's 565 frame in a race render, the bench's EGL window surface, an
   ~610-700. By caller (lr): +347E8 (in +34798, the projected face's draw) 58-59%, +35F9E (in +35D3A) 37-38%, +35DC6 2-4%,
   +3485C 1%. The mesh list, the GPU scenery and cars and the batched shadow took the rest since round 83: **the plan's
   premise (the road as the big per-face stream) is out of date** -- whatever the road is, it is not hundreds of
-  per-face draws a render now. si123 (the table's inserts by caller, +349B0's entry) running, to name what the ~78 are
-  and what reaches the table at all.
+  per-face draws a render now. 
+  **si123 (c123, r0-r15 at +349B0's entry -- the game's Thumb callers come through its veneer; LA alone, 60 s, the boot
+  fault only): ~64 inserts a render from the game's own code** (115,624 in the window), by caller: +34B1A 65% (+34F84
+  27.5, +34F2A 27.3, +350E6 / +3515A 3.4 each, +34F74 1.9, +34F1A 1.7) -- the routine that runs the vertices through the
+  dot-product helpers +523A2/C4/E6 and inserts its faces, the track surface by every sign (to be read); +2732E's insert
+  at +27406 17.6% (the shadow's faces a4_shadow_insert passes on: the bucket triggers and those it does not take); the
+  blob's own call into the game's entry (+F293C) 11.0%; +28128 2.7, +27EFE 2.1, +0A8BE 1.4. **The face-by-face path is
+  small now** (~64 inserts, ~78 draws a render); the +34B1A family (its own 0.86% of the frame, the dot products ~1.25,
+  +344F6 / +34434 0.88) is ~3% on the day tracks, its ~40 faces' handling in our hook perhaps ~1% more. **No large block
+  of the game's own per-frame work is left on this path**: the 17% the game's code keeps is spread over ~30 functions
+  (the mixer 2.0, the 565 helpers 1.1, the minimap 0.76, the HUD's text and gauges, the table walk's per-face draws),
+  and rounds 60-67 already took the scenery and the cars whole. Put to the owner.
