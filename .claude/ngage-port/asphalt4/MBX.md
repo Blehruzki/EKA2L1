@@ -17148,3 +17148,12 @@ writes the game's 565 frame in a race render, the bench's EGL window surface, an
   generation, transform, insert and per-face draw skipped for it -- exact against the per-face path by a check build
   (every face's GPU triangles both ways, A4_SHADFASTCHECK's pattern); (4) measured on the six destinations' profiles
   and FRC4, then a phone build with the freeze fix (A4_TELSPREAD) and the exact line (c123).
+- **wr123 (c123, the six destinations, the watch following the frame through 0x400700 with EKA2L1_WATCHPTRLEN=25800,
+  each writing PC once, armed by a4_comp_row's store; framestat as at123, the boot fault only): the race frames'
+  writers of the 565 frame** -- ~60 PCs in ~15 families. Ours: a4_comp_row and a4_gl_flush's crack fill (the
+  composite), the painter (a4_engv_29736, pf_pal8_fwd, pf_apl_fwd), bb_row2, a4_fill_alpha, a4_spand_fast, sky_put. The
+  game's: the fills +2AB08 (+2AB3C/84/98) and +2AD3C-+2AE04, the text and gauges +2B464, +2B896-+2BC1E, +2C23A, +2C33E,
+  +2C524, the anti-aliased lines +2BE72 / +2C088 / +2C0A6, the minimap +26E5A and +26FDE-+2713E, the +2CE90 family
+  (+2CD96-+2D136), +10A96 / +10AD4 / +10B1A, the sprite blit +306FC, the screen fills +360A2 / +361A4, euser's memcpy
+  (from +2A883). What a GPU-present design would have had to move (route B, closed) -- kept for the record. st123 (the
+  stream by caller) running.
