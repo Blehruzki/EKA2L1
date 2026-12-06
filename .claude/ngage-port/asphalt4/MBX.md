@@ -17327,3 +17327,11 @@ render.
 - ab126b's six destinations: c123 at_c123 (alltracks 60 s each, C at 20/35 s, PAUSE -> MAIN MENU -> YES after each)
   the boot fault only on all six; cy126's run was stopped by the session's 30-minute limit on the script after LA and
   New York (both the boot fault only) -- rerun whole as ab126c.
+- **ab126c (cy126 on the six destinations, alltracks 60 s each, C at 20/35 s, PAUSE -> MAIN MENU -> YES after each;
+  the N95 profile + ASYNC) against ab126b's at_c123:** the boot fault only on all six (framestat 6,485). abfit over the
+  races the captures kept (1,314 / 1,339 renders): **dt -2.05 ms a render at the same scene (se 0.16), -2.08 by
+  corner bins**; comp -2.16, the race loop's yield -1.96, rest +2.04 (the yield moved there). By race (abfit6, the four
+  the captures' ring kept, in order): -1.64, -2.27, -2.29, -1.93 ms (read -1.47 to -2.47). YWT1: 3,961 yields at the
+  merge, 1.60 ticks each, none skipped. **A4_YIELDWAIT holds on every destination, through the pause menu and the C
+  key: ~2 ms a render (~5%) on the bench, no lag, the same pixels.** The phone's answer depends on whether glFlush
+  starts the MBX's render (the caution above); its YWT1 and FRC4 read say so directly.
