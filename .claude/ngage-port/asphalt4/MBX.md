@@ -17115,3 +17115,17 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
 Rule 2: not a repeat of round 10 (pipelined composite), round 12 (billboards on the GPU, read back and composited)
 nor round 24 (atlases): nothing so far has put the frame on the screen from the GPU. First: the inventory of what
 writes the game's 565 frame in a race render, the bench's EGL window surface, and the GPU model's swap.
+- **Correction, Rule 2 broken (my proposal to the owner this round): this is route B, measured on the phone in rounds
+  55-57 and closed in round 57** -- eglSwapBuffers 12.0 ms a frame on the N95 at swap interval 1 and 0 alike (WSEGL's
+  post: its DSA, the pvr2d blit, the update, and the tile render), about what it removes (the readback 6.7-6.9, the
+  composite's loop ~2, the runtime's post 2.84 a call, ~1.3 a render: ~12-13 ms), before the cost of moving the HUD;
+  round 57's idle census (A4_IDLECEN): the ARM never idles (the runtime's yield spins), so the swap's time cannot be
+  hidden behind an idle ARM. r90b's record already carried the same correction once ("route B is the only lever that
+  size" -- wrong). My "~10 ms a render" for the GPU presenting was that error again: the record was not searched for
+  A4_WINDOW / route B before the proposal. Found by reading A4_WINDOW's code (a4_gl.s [30] eglCreateWindowSurface,
+  "A4_WINDOW: the GPU presents") before building. Stopped; put to the owner with the correction.
+- What the record leaves: the readback's ~5.1 ms is the wait for the MBX's tile render (r87a's TIM2: the first strip
+  5.23 ms, the other 14 1.83), hidden only by the GPU working while the ARM makes the next frame -- the one-frame-late
+  3D (above, ~4-5 ms, the software-drawn 3D delayed with it); and the game's own work (round 57's list: the static
+  world baked, the road's own path, the per-face stream). EKA2L1_WATCHPTRLEN (emulator, kept: a general switch) and
+  wr123 (the frame's writers on the six destinations) were started for the GPU-present inventory; wr123 runs to its end.

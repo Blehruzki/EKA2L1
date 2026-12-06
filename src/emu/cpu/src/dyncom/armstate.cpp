@@ -59,8 +59,15 @@ void ARMul_State::RetargetWatch(std::uint32_t data) {
     if (data == last)
         return;
     last = data;
+    // EKA2L1_WATCHPTRLEN=len (hex, default 4): the watch follows the pointer with a range of that length -- a buffer the
+    // guest reallocates, its address kept in a word (ngage-port, Asphalt 4 round 89: the game's 565 frame, whose address
+    // differs from session to session, named by the word the port keeps it in)
+    static const std::uint32_t ptr_len = [] {
+        const char *l = std::getenv("EKA2L1_WATCHPTRLEN");
+        return l ? static_cast<std::uint32_t>(std::strtoul(l, nullptr, 16)) : 4u;
+    }();
     watch_addr = data ? data + watch_ptr_off : 0;
-    watch_end = watch_addr ? watch_addr + 4 : 0;
+    watch_end = watch_addr ? watch_addr + ptr_len : 0;
     LOG_ERROR(eka2l1::CPU_DYNCOM, "WATCHPTR: now 0x{:X} (pointer 0x{:X} stored at pc 0x{:X})", watch_addr, data, Reg[15]);
 }
 
