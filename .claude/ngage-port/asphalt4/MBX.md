@@ -17024,4 +17024,19 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   in one session of six races it stayed open through the menus and the loading between them ("opened 1 times";
   libzcore 1.7%, euser 6.1%, the game's +2AC40 12.2% and a4_fill_alpha 12.1% -- the menus' drawing). Discarded. pfd122:
   each destination alone (alltracks START=k NTRACK=k+1, a 100 s race, 2e8 skipped, 1.5e9 credited inside the race):
-  running.
+
+  **pfd122 (c122 + the gate, each destination alone; six sessions, the boot fault only in each), the career's race
+  frames by cycles, the mean of the six (LA / NY / Paris / Monaco / Dubai / Shanghai):** a4_cvt565_run 15.2 (11.9-19.7),
+  a4_comp_row 9.7, shr_walk 5.6, bb_row2 3.4 (Dubai 8.0, Paris 0.7), composite_rows 3.2, **gcd_hash 3.1 (2.8-3.6, every
+  track)**, shb_take 2.7, pf_apl_fwd 2.7, a4_gl_flush 2.3, pf_pal8_fwd 2.2, the game's +49480 2.1, engi_349F8 1.9,
+  a4_gobj_copy 1.9, gitem_box 1.9, batch_draw 1.8, +522A4 1.2, tex_index 1.1, +52E44 1.1, drtaeabi 1.0, shs_draw 1.0,
+  mesh_bb_cells 0.9, engi_349B0 0.9, memclr 0.8; New York's blur 3.5 and snow 3.1; a4_spand_fast 0.6 (0.06-1.65). The
+  blob 79.6%, the game 15.4%. The shadow in all ~9.9%; the composite's copy and the present's convert ~28% (their floor,
+  round 88-89). Rule 2: not a repeat of pf115 / pf119 (night Paris only) nor of pfa122 (menus in it).
+- **A4_GCDFAST** (new; gcd_hash_fast): A4_CARDEFORM's question (has a vertex left its baked place?) asked with a chain,
+  h = ror(h, 5) ^ x, + y, ^ z a vertex, no multiply (gcd_hash: five a vertex); each step a bijection of h for its input,
+  so a change of any one coordinate always shows, as gcd_mix's odd multiples did; the 24 tyre vertices (gca_refresh's)
+  skipped by index (sorted, once each) since a chain cannot XOR them out. 9 instructions a vertex. Baked and taken with
+  the same function. Check A4_GCDCHK (gk123): both hashes baked (gcd_hash's at 0x5CB000) and taken, the verdicts
+  counted ('GCK1' at 0x4216E0: takes, moved by each, disagreeing, bakes). **c123 = c122 + A4_GCDFAST** (d1a3432e).
+  gk123 (df_duc's Ducati drive -- mesh 2, the rider, moves while braking -- and the six destinations): running.

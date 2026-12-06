@@ -9098,7 +9098,49 @@ static inline uint32_t gcd_mix(uint32_t i, uint32_t vp)
     h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
     return h;
 }
+#ifdef A4_GCDFAST
+/* Round 89 step 5 (the grind; pfd122, the six destinations' race frames alone: gcd_hash 3.1% of the frame on every track,
+ * five multiplies a vertex). The same question -- has any vertex the game may move left its baked place? -- asked with a
+ * chain: h = ror(h, 5) ^ x, then + y, then ^ z, vertex by vertex. Each step is a bijection of h for its input, so a
+ * change in any one coordinate always changes the hash (as gcd_mix's odd multiples do); the 24 tyre vertices +1B084
+ * moves (gca_refresh's) are skipped by index -- the chain cannot XOR them back out -- their indices sorted first. */
+static inline uint32_t gcd_ror5(uint32_t h) { return (h >> 5) | (h << 27); }
+static uint32_t gcd_hash_fast(uint32_t verts, uint32_t nv, uint32_t acar)
+{
+    uint32_t skip[25], ns = 0;
+    if (acar)
+        for (uint32_t k = 0; k < 24u; k++) {        /* the tyre indices in range, sorted, once each */
+            const int32_t i = GOS16(acar + 0x1ACu + 2u * k);
+            if (i < 0 || (uint32_t)i >= nv) continue;
+            uint32_t j = ns;
+            while (j && skip[j - 1u] > (uint32_t)i) { skip[j] = skip[j - 1u]; j--; }
+            if (j && skip[j - 1u] == (uint32_t)i) { while (j < ns) { skip[j] = skip[j + 1u]; j++; } continue; }
+            skip[j] = (uint32_t)i; ns++;
+        }
+    skip[ns] = nv;
+    uint32_t h = 0x811C9DC5u, i = 0;
+    for (uint32_t q = 0; q <= ns; q++) {
+        const uint32_t e = skip[q];
+        const go_u32 *p = (const go_u32 *)(uintptr_t)(verts + 40u * i + 0x18u);
+        for (; i < e; i++, p += 10) { h = gcd_ror5(h) ^ p[0]; h = gcd_ror5(h) + p[1]; h = gcd_ror5(h) ^ p[2]; }
+        i = e + 1u;
+    }
+    return h;
+}
+#ifdef A4_GCDCHK
+/* bench: both hashes, baked and taken -- the fast one in GCVH, gcd_hash's at 0x5CB000 (A4_BLDEFER's place); at 0x4216E0
+ * ('GCK1', the aggregates' block): [1] takes, [2] moved by gcd_hash, [3] moved by the fast one, [4] takes they disagree on,
+ * [5] bakes */
+#define GCVH2 ((volatile uint32_t *)0x005CB000u)
+#define GCK   ((volatile uint32_t *)0x004216E0u)
+static inline volatile uint32_t *gck_get(void)
+{   volatile uint32_t *K = GCK; if (K[0] != 0x314B4347u) { for (uint32_t k = 1; k < 6u; k++) K[k] = 0; K[0] = 0x314B4347u; } return K; }
+#endif
+#endif
 /* acar: the car +1B084 animates with this mesh (its 24 tyre vertices left out), or 0 */
+#if defined(A4_GCDFAST) && !defined(A4_GCDCHK)
+__attribute__((unused))
+#endif
 static uint32_t gcd_hash(uint32_t verts, uint32_t nv, uint32_t acar)
 {
     uint32_t h = 0;
@@ -9137,7 +9179,17 @@ static struct gcmesh *gcar_mesh(volatile struct gstate *g, volatile struct gcsta
                 volatile struct gcanim *A = GCANIM;
                 if (A->magic == GCANIM_MAGIC && A->mi == i + 1u && A->verts == verts && A->ofs == e->ofs) xc = A->car;
 #endif
+#ifdef A4_GCDFAST
+                const uint32_t h = gcd_hash_fast(verts, nv, xc);
+#ifdef A4_GCDCHK
+                {   volatile uint32_t *K = gck_get();
+                    const int m0 = gcd_hash(verts, nv, xc) != GCVH2[i], m1 = h != GCVH[i];
+                    K[1]++; K[2] += (uint32_t)m0; K[3] += (uint32_t)m1; K[4] += (uint32_t)(m0 != m1);
+                }
+#endif
+#else
                 const uint32_t h = gcd_hash(verts, nv, xc);
+#endif
 #ifdef A4_CARDEFORMCEN
                 {   /* bench: CRK1 [40] takes checked, [41] of them moved, [42] the last moved mesh | nv << 16, [43] its
                      * frame, [44] meshes baked, [45] the last bake's mesh | nv << 16 */
@@ -9388,7 +9440,17 @@ static struct gcmesh *gcar_mesh(volatile struct gstate *g, volatile struct gcsta
     }
 #endif
 #ifdef A4_CARDEFORM
-#ifdef A4_CARANIM
+#if defined(A4_GCDFAST) && defined(A4_CARANIM)
+    GCVH[c->nmesh] = gcd_hash_fast(verts, nv, acar);
+#ifdef A4_GCDCHK
+    GCVH2[c->nmesh] = gcd_hash(verts, nv, acar); gck_get()[5]++;
+#endif
+#elif defined(A4_GCDFAST)
+    GCVH[c->nmesh] = gcd_hash_fast(verts, nv, 0u);
+#ifdef A4_GCDCHK
+    GCVH2[c->nmesh] = gcd_hash(verts, nv, 0u); gck_get()[5]++;
+#endif
+#elif defined(A4_CARANIM)
     GCVH[c->nmesh] = gcd_hash(verts, nv, acar);
 #else
     GCVH[c->nmesh] = gcd_hash(verts, nv, 0u);
