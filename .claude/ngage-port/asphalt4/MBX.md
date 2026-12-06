@@ -17055,3 +17055,11 @@ Play 240 s, 1.5e9 skipped, 3e9 credited, cycles at the N95 model): running.
   is left in our code on the day tracks is memory traffic (the present's convert 15%, the composite's copy 10%, at their
   floor) and pieces under 3% each (the shadow ~9.9% in four parts, the painters 4.9%, bb_row2 3.4%). The owner asked
   for a build only with a substantially bigger change; the grind's steps are now ~0.5% each. Put to the owner.
+- **The owner (offered: keep grinding, hide the GPU wait, lift the game's own code, bugs): "how could these 3 options be
+  combined? do you think it would end up gaining more if all 3 were tackled?"** -- answered: they add (different costs;
+  the phone is CPU-bound ~52 ms against ~5.5 ms of tile render, so CPU cuts still count with the wait hidden); rough
+  phone estimate all three ~8-13 ms a render (58 -> ~45-50 ms, ~20-22 fps), not 30 fps (round 88's ceilings). Proposed
+  order: the exact work first (the game's hottest routines in ARM, our pieces ground), the GPU wait as a separate probe
+  build for the owner to judge the one-frame lag. **The owner: "yes, go ahead in that order. Remember to test all of
+  this on the n95 profile"** -- every bench run here is on the N95 model (hcm.sh / alltracks.sh: EKA2L1_TIMESCALE=4,
+  CPUCAP=330, CPUMODEL=175:85:4:4:5:135, GPUMODEL=3,20,150,8,2500,400,5,30,2300, AUDIO_NULL).
