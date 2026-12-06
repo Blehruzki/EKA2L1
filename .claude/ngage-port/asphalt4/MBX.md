@@ -17339,3 +17339,14 @@ render.
   deferred present): "Keep yield-wait, build".** The late 3D dropped. Next: Rule 4 on the states not yet entered
   (the garage, whose car merges through the same flush), then the candidate C126 = c123's line + A4_YIELDWAIT,
   unbaked, offered for sending.
+- **gy126 (gars.sh: the garage, 12 cars scrolled, Right every 4 s; c123 then cy126, the N95 profile + ASYNC, the
+  captures kept after each):** the boot fault only in both. The merge's yield runs in the garage too (YWT1: 519 yields,
+  0.10 ticks each -- little is ready there). The garage's own work a post is unchanged (guest CPU 25.2 -> 24.7 ms
+  median, 6.70 -> 6.63 M instructions), but its wall time a post is longer: **host ms a post 124.0 -> 135.9 median
+  (136.9 -> 147.4 mean), 399 -> 371 posts in the window** -- ~10%, in time that is not the guest's CPU. The posts sit on
+  a step (p90 = median), so the garage looks paced, and a yield inside its frame may move that pacing; or it is the
+  runs' noise. Not a double charge in the GPU model (gpumodel.cpp read: a kick starts the render, a read pays what is
+  left). The garage frames come through the same loop as a race's (+97E / +1916 / +9A6 / +606), so the DoPresent
+  caller cannot tell them apart. Repeat running (gy126b) before deciding whether to confine the yield to races.
+- **rv126 (c126 = cy126; the battery's reversing run, the Mini, reverse from 60 s, LA, 120 s):** the boot fault only;
+  YWT1 1,496 yields, 0.78 ticks each; the reversing frames whole (full size).
