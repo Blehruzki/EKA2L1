@@ -17312,3 +17312,11 @@ render.
   would buy ~1-2 ms on the phone for a render of lag between the 3D and the HUD: no longer the trade it was when the
   whole 5.1 ms was on the table. Next: cy126 on the six destinations and through the pause menu (the states the drive
   never entered), then put the choice to the owner.
+- **Caution (Rule 2/4, from round 10's phone rows):** the bench's gain rests on EKA2L1_GPUMODEL_ASYNC's assumption
+  that a glFlush starts the MBX's tile render. Round 10's phone A/B (pipelined mode: glFlush at the frame's end, the
+  read a whole frame later) found no gain from the flush (read 18.2-19.3 ms with it, 17.3-18.3 without) -- read then as
+  "the read is the copy itself", with little GPU work in that build; r87a's ~5.1 ms first-strip wait came with today's
+  GPU work. So it is not proven on the phone that glFlush kicks the render for a pbuffer. cy126 is not a repeat of
+  round 10 (the immediate merge, today's GPU load, the yield between), and its phone answer is direct: YWT1 (the
+  merge's yields and their ticks) against FRC4's read. If the MBX does not render until the read, cy126 costs nothing
+  (the yield's work is moved, not added; glFlush ~0 in round 10) and gains nothing there.
