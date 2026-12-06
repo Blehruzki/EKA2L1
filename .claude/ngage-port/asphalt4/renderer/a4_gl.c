@@ -16561,6 +16561,65 @@ static void composite_prev(volatile struct glr *s)
     composite_rows(s, s->pminy, s->pmaxy);
 }
 
+#ifdef A4_YIELDWAIT
+#ifndef A4_IMM
+#error "A4_YIELDWAIT runs at the immediate merge"
+#endif
+#ifdef A4_CLEAN
+#error "A4_YIELDWAIT's framework object is stashed by a4_fps_tramp, which --clean builds omit"
+#endif
+/* Round 89, step 8 (MBX.md): the runtime's yield moved into the GPU's wait. The line read the GPU's image right after
+ * its last draw, and the read is what started the MBX's tile render (A4_ABMODE has no AB_FLUSH): ~5.1 ms of waiting
+ * on the phone. Here the tile render is started (glFlush), then the thread's ready active objects run -- the runtime's
+ * yield, made as DoPresent makes it ([[fw+0x20]]->vtbl[0x14](rt, ms, 0), fw+0x6C set around it) with no timer (ms 0:
+ * no After and no SetActive; it runs what is ready and returns once no request is pending, runtime +16BC read in round
+ * 88) -- then the read. That work (the window server's events, the post's timer, the game's mixer) reads nothing of
+ * the frame and ran at the race loop's yield anyway; the race loop's own yield (+9A6) stays for what arrives later.
+ * DoPresent's this is stashed by a4_fps_tramp in CVT word 50 (0x4121C8). The census, in the aggregates' block every
+ * capture writes (0x421680, between A4_SPANACHK's eight words and A4_SPANDCHK's): [0] 'YWT1', [1] yields made here,
+ * [2] their ticks, [3] none made (no object yet); A4_YIELDWAITCHK: [4] the deepest one went below the merge's sp,
+ * bytes, [5] checks made, [6] ones that reached the bottom of the painted 12 KB. */
+#define YW ((volatile uint32_t *)0x004121C8u)
+#define YWC ((volatile uint32_t *)0x00421680u)
+typedef int (*yw_fn)(uint32_t rt, int32_t ms, int32_t flag);
+#ifdef A4_YIELDWAITCHK
+#define YW_PAINT 3072u                              /* words below the merge's sp painted (12 KB of the 20 KB stack) */
+#define YW_MARK 0x5957A11Cu
+#endif
+static void yw_yield(volatile struct glr *s)
+{
+    if (!(s->fmode & AB_FLUSH)) {                   /* the kick (the line's mode has none of its own) */
+        uint32_t t0 = a4_ntick(); gl_flush(); A4_PERF[PF_GLFLUSH] += a4_ntick() - t0;
+    }
+    volatile uint32_t *const C = YWC;
+    if (C[0] != 0x31545759u) { for (uint32_t k = 1; k < 8u; k++) C[k] = 0; C[0] = 0x31545759u; }   /* 'YWT1' */
+    const uint32_t fw = YW[0];
+    const uint32_t rt = (fw && !(fw & 3u)) ? *(volatile uint32_t *)(uintptr_t)(fw + 0x20u) : 0u;
+    if (!rt || (rt & 3u)) { C[3]++; return; }
+    const uint32_t fn = *(volatile uint32_t *)(uintptr_t)(*(volatile uint32_t *)(uintptr_t)rt + 0x14u);
+    volatile uint32_t *const busy = (volatile uint32_t *)(uintptr_t)(fw + 0x6Cu);
+#ifdef A4_YIELDWAITCHK
+    uint32_t sp_;
+    __asm__ volatile ("mov %0, sp" : "=r"(sp_));
+    volatile uint32_t *const lo = (volatile uint32_t *)(uintptr_t)((sp_ & ~3u) - 64u - 4u * YW_PAINT);
+    for (uint32_t k = 0; k < YW_PAINT; k++) lo[k] = YW_MARK;
+#endif
+    const uint32_t was = *busy, t0 = a4_ntick();
+    *busy = 1u;
+    ((yw_fn)(uintptr_t)fn)(rt, 0, 0);
+    *busy = was;
+    C[1]++; C[2] += a4_ntick() - t0;
+#ifdef A4_YIELDWAITCHK
+    {   uint32_t k = 0;
+        while (k < YW_PAINT && lo[k] == YW_MARK) k++;
+        const uint32_t depth = (sp_ & ~3u) - (uint32_t)(uintptr_t)&lo[k];
+        if (depth > C[4]) C[4] = depth;
+        if (k == 0) C[6]++;
+        C[5]++; }
+#endif
+}
+#endif
+
 void a4_gl_flush(void)
 {
 #ifdef A4_FLUSHPROBE
@@ -16649,6 +16708,9 @@ void a4_gl_flush(void)
          * and the pipelining buys nothing. */
         uint32_t t0 = a4_ntick(); gl_flush(); A4_PERF[PF_GLFLUSH] += a4_ntick() - t0;
     }
+#if defined(A4_YIELDWAIT) && defined(A4_IMM)
+    yw_yield(s);                                    /* round 89, step 8: the kick, then the yield in the GPU's wait */
+#endif
     if (s->dual) { s->dual = 0; A4_PERF[PF_DUAL]++; }
 #ifdef A4_IMM
     /* IMMEDIATE: composite this frame's own image now -- at its first billboard blit or

@@ -17257,3 +17257,36 @@ render.
   the cars' positions) must have that state copied. The yield (DoPresent) still runs every render (round 55's queued
   keys); only the framework's post moves. Stage B's trace (tl123: every writer's entry with its arguments, by render,
   before and after the merge) decides between the two.
+- **Stage B, the inventory (tl125; tl123 lost the merge marker: the tracer kept 16 of its 25 PCs -- the emulator now
+  takes 48, EKA2L1_PCTRACE_REGSMAX sets the record cap). c123, LA and New York alone, 60 s each, r0-r15 at every frame
+  writer's entry with the render entry +12992, our merge (a4_comp_row), the framework's post +606 and the yield as
+  landmarks.** Every race render merges once (LA 460 of 461, NY 417 of 418 with a merge and a post). Calls a render:
+  | writer | LA before the merge | LA merge..post | NY before | NY merge..post |
+  |---|---|---|---|---|
+  | +35FDA (screen fill, the render's first) | 1.00 | 0 | 1.00 | 0 |
+  | billboards (engi_3015E / a4_gl_bb, GPU-queued) | 3.64 / 2.93 | 0.33 / 0.23 | 17.75 / 16.80 | 0 |
+  | see-through copies (a4_spand_fast / a4_spana_fast) | 38.2 / 0 | 0 | 157.1 / 3.9 | 0 |
+  | +2BC9A | 5.28 | 0 | 4.44 | 0 |
+  | a4_snow | 0 | 0 | 1.00 | 0 |
+  | the painter a4_engv_29736 (HUD; NY: + the snow's flakes) | 0 | 18.5 | 0 | 341.9 |
+  | +2B7FA (the HUD's text / minimap strokes) | 0 | 39.9 | 0 | 36.9 |
+  | +2CE90, +2AB08, +109FC, +26E28 (minimap), +2CD02 | 0 | 1.2, 1.1, 1.0, 1.0, 0 | 0 | 1.1, 1.0, 1.0, 1.0, 0.24 |
+  After the merge: **the HUD, New York's snow (its first flake's painter call is the merge point), a billboard in a
+  third of LA's renders**, and (not traced) the sun's flare and the nitro blur; nothing between the post and the next
+  render. The HUD's inputs are not all arguments: +2B7FA takes three pointers into its caller's stack (r1-r3 at
+  0x00C049xx), +26E28 (the minimap) reads game objects. The other entries of +16BC (sp 0x3601E48) are another
+  thread's.
+- Read for the design: the late 3D's tail is small (the snow, the flare, the blur, the odd billboard); the deferred
+  present's replay is the whole HUD, whose stack structures and live reads (the minimap) would each need copying across
+  the next logic step -- per-routine RE, the larger job. Found on the way: **the line never kicks the GPU before its
+  read** (A4_ABMODE 1070 has no AB_FLUSH: the readback is what starts the tile render), and the yield is not a wait
+  (round 88: it runs the thread's ready active objects -- the window server's events, the post's timer, the game's
+  mixer -- and returns): ~2.5 ms a render on the phone (FRC4 "present") of work that reads nothing of the frame. Run
+  between a kick and the read, it would fill the GPU's wait with work the render does anyway: no lag, no replay, the
+  same pixels. Stack: the merge sits ~2.8 KB into the game's 20 KB stack (sp 0xC04508 against the race loop's
+  0xC04E88), so the active objects would run ~2.4 KB deeper than they do today.
+- **A4_YIELDWAIT (to build, bench first):** at the merge, after the batch, the covers and the shadow: glFlush (the
+  kick), then the runtime's yield with no timer (DoPresent's call, [[fw+0x20]]->vtbl[0x14](rt, 0, 0), fw stashed at
+  DoPresent's own hook, fw+0x6C set as DoPresent sets it), then the read. The race loop's own yield stays (it runs
+  what arrives later). Check build A4_YIELDWAITCHK: the stack below the merge painted and scanned after the yield (its
+  depth there). Measured with EKA2L1_GPUMODEL_ASYNC on the N95 profile against c123.

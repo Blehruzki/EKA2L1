@@ -93,6 +93,16 @@ a4_lrcap_slot_addr:
         .word   0x00400840
 9:
 #endif
+#ifdef A4_YIELDWAIT
+        @ round 89, step 8: DoPresent's this (the framework object, r4 here) for the merge's own call of the runtime's
+        @ yield (a4_gl.c yw_yield): CVT word 50. r3 is restored by the pop below.
+        ldr     r3, a4_yw_fw_addr
+        str     r4, [r3]
+        b       8f
+a4_yw_fw_addr:
+        .word   0x004121C8
+8:
+#endif
         @ Resolve two euser imports pc-relatively and pass them to a4_fps_tick,
         @ which calls them: User::TickCount (ord 674, monotonic, for the ring) and
         @ TTime::HomeTime (ord 859, real microseconds, so the window is one real
