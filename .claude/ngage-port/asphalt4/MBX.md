@@ -17350,3 +17350,21 @@ render.
   caller cannot tell them apart. Repeat running (gy126b) before deciding whether to confine the yield to races.
 - **rv126 (c126 = cy126; the battery's reversing run, the Mini, reverse from 60 s, LA, 120 s):** the boot fault only;
   YWT1 1,496 yields, 0.78 ticks each; the reversing frames whole (full size).
+- **gy126b (the repeat) and gv126 (the two halves apart), the garage, host ms a post (median / mean), exec median:**
+  | build | posts | ms a post | exec |
+  |---|---|---|---|
+  | c123 (gy126, gy126b) | 399, 398 | 124.0 / 136.9, 124.0 / 137.1 | 100.7, 100.6 |
+  | cy126 (gy126, gy126b) | 371, 374 | 135.9 / 147.4, 135.9 / 146.2 | 99.0, 99.0 |
+  | ywk126: the kick, no yield (A4_YWNOYIELD) | 401 | 124.0 / 136.4 | 98.9 |
+  | ywy126: the yield, no kick (A4_YWNOKICK) | 366 | 136.0 / 149.1 | 100.9 |
+  ("exec" is Framestat's host time executing guest code, not guest time: unchanged throughout.) **Reproducible, and
+  the yield's alone:** a yield inside a garage frame puts its post one step later (31 -> 34 ms of guest time; the
+  posts sit on steps, so the garage is paced by something the yield's active objects move), while the kick costs
+  nothing. In races the same yield measured a net -2 to -2.8 ms a render. Not yet named: which active object paces
+  the garage.
+- **Change: the merge's yield confined to race renders.** a4_step_render (A4_STEPTIME's +1696C, the race render's
+  call) sets CVT word 51 around its call of +12992; yw_yield kicks always and yields only while it is set (YWT1 [7]
+  counts the merges outside a race). Callers of +12992 in the image: +1696C (460 of LA's 461 race renders in tl125,
+  lr = our gcall), +15A88 (inside the step +15A52: the race's first render, 1 in each of tl125's runs -- the kick
+  only there), +1880C (not seen in a race). C126 rebuilt: sha256 27664524ccb1c1e6..., 1,046,616 bytes (C126.flags as
+  before; c123 still d1a3432e). v126 running: the garage, night Paris against c123, the six destinations.

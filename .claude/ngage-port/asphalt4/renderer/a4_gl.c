@@ -4324,7 +4324,13 @@ int a4_step_render(void *self)                                  /* +1696C: bl +1
 #endif
     }
 #endif
+#ifdef A4_YIELDWAIT
+    *(volatile uint32_t *)0x004121CCu = 1u;         /* round 89, step 8: a race render (yw_yield yields only inside one) */
+#endif
     int r = a4_gcall1(GAMEFN(a4_steprend), (uint32_t)(uintptr_t)self);   /* the render: span trampolines inside */
+#ifdef A4_YIELDWAIT
+    *(volatile uint32_t *)0x004121CCu = 0u;
+#endif
 #ifdef A4_FRC3
     {   extern void a4_frc3_post(volatile uint32_t *e3);
         extern void a4_eng_frc3_post(uint32_t race, volatile uint32_t *e);
@@ -16568,6 +16574,9 @@ static void composite_prev(volatile struct glr *s)
 #ifdef A4_CLEAN
 #error "A4_YIELDWAIT's framework object is stashed by a4_fps_tramp, which --clean builds omit"
 #endif
+#ifndef A4_STEPTIME
+#error "A4_YIELDWAIT yields only inside a race render, which a4_step_render (A4_STEPTIME's +1696C) marks"
+#endif
 /* Round 89, step 8 (MBX.md): the runtime's yield moved into the GPU's wait. The line read the GPU's image right after
  * its last draw, and the read is what started the MBX's tile render (A4_ABMODE has no AB_FLUSH): ~5.1 ms of waiting
  * on the phone. Here the tile render is started (glFlush), then the thread's ready active objects run -- the runtime's
@@ -16578,7 +16587,9 @@ static void composite_prev(volatile struct glr *s)
  * DoPresent's this is stashed by a4_fps_tramp in CVT word 50 (0x4121C8). The census, in the aggregates' block every
  * capture writes (0x421680, between A4_SPANACHK's eight words and A4_SPANDCHK's): [0] 'YWT1', [1] yields made here,
  * [2] their ticks, [3] none made (no object yet); A4_YIELDWAITCHK: [4] the deepest one went below the merge's sp,
- * bytes, [5] checks made, [6] ones that reached the bottom of the painted 12 KB. */
+ * bytes, [5] checks made, [6] ones that reached the bottom of the painted 12 KB; [7] merges outside a race render (the
+ * kick only). The yield is made only inside a race render (CVT word 51, set around a4_step_render's call of +12992):
+ * in the garage it moved the post from 31 to 34 ms (gy126 / gy126b, the yield alone: gv126), the kick alone nothing. */
 #define YW ((volatile uint32_t *)0x004121C8u)
 #define YWC ((volatile uint32_t *)0x00421680u)
 typedef int (*yw_fn)(uint32_t rt, int32_t ms, int32_t flag);
@@ -16588,11 +16599,14 @@ typedef int (*yw_fn)(uint32_t rt, int32_t ms, int32_t flag);
 #endif
 static void yw_yield(volatile struct glr *s)
 {
+#ifndef A4_YWNOKICK                                 /* bench (gy126): the yield without the kick */
     if (!(s->fmode & AB_FLUSH)) {                   /* the kick (the line's mode has none of its own) */
         uint32_t t0 = a4_ntick(); gl_flush(); A4_PERF[PF_GLFLUSH] += a4_ntick() - t0;
     }
+#endif
     volatile uint32_t *const C = YWC;
     if (C[0] != 0x31545759u) { for (uint32_t k = 1; k < 8u; k++) C[k] = 0; C[0] = 0x31545759u; }   /* 'YWT1' */
+    if (!YW[1]) { C[7]++; return; }                /* not a race render (the garage, the menus): the kick only */
     const uint32_t fw = YW[0];
     const uint32_t rt = (fw && !(fw & 3u)) ? *(volatile uint32_t *)(uintptr_t)(fw + 0x20u) : 0u;
     if (!rt || (rt & 3u)) { C[3]++; return; }
@@ -16606,7 +16620,11 @@ static void yw_yield(volatile struct glr *s)
 #endif
     const uint32_t was = *busy, t0 = a4_ntick();
     *busy = 1u;
+#ifndef A4_YWNOYIELD                                /* bench (gy126): the kick without the yield */
     ((yw_fn)(uintptr_t)fn)(rt, 0, 0);
+#else
+    (void)fn;
+#endif
     *busy = was;
     C[1]++; C[2] += a4_ntick() - t0;
 #ifdef A4_YIELDWAITCHK
