@@ -17175,3 +17175,31 @@ writes the game's 565 frame in a race render, the bench's EGL window surface, an
   of the game's own per-frame work is left on this path**: the 17% the game's code keeps is spread over ~30 functions
   (the mixer 2.0, the 565 helpers 1.1, the minimap 0.76, the HUD's text and gauges, the table walk's per-face draws),
   and rounds 60-67 already took the scenery and the cars whole. Put to the owner.
+- **The owner (offered: the one-frame-late 3D, bake the track surface ~3%, send c123, stop): "One-frame-late 3D".**
+
+## Round 89, step 8: the 3D one render late (the owner: "One-frame-late 3D")
+Rule 2: not round 10's pipelined composite (no A4_IMM: the GPU's frame N-1 merged with the software layer of frame N --
+the software-drawn parts misplaced, round 11-12), nor route B (rounds 55-57). The phone: the readback's first strip
+waits ~5.1 ms for the MBX's tile render (r87a TIM2), every GL call of a render is made in its flush (pff116), the ARM
+never idles (round 57's census) -- so the wait is pure loss, hidden only if the GPU renders while the ARM makes the next
+render.
+- **Design.** (1) The flush of render N first reads back the GPU's image of render N-1 (rendered during N's 3D pass:
+  no wait), merges it, then clears and draws N's GPU work and kicks it (glFlush) -- one pbuffer suffices, the read
+  before the clear. (2) The game's software 3D layer is kept with its GPU image: at N's merge the frame holds N's
+  software layer (drawn during N's 3D pass); it is saved (S_N), the frame set to S_{N-1}, and the GPU's N-1 merged into
+  it, as today's merge does with N -- every piece of the merge's per-render state (the drawn mask comes with the
+  read; miny/maxy, the crack fill's inputs, the deferred and kept-copy lists, sky_due, the sprites' marks) taken from
+  N-1's record. (3) What the game draws of the 3D world after the merge -- the billboards' adds (bb_row2, +3015E's
+  family), the flames and glows -- recorded at N and replayed over the merged N-1 before N's HUD; the nitro blur on the
+  merged image; the HUD (the painter, text, gauges, minimap) current. (4) The reflection's capture (m1s_capture: the
+  next render's reflection from the merged frame) reads N-1's: the reflection two renders old -- to be measured
+  against the owner's r91b/c complaint (it must glide). (5) First render of a race (no N-1): the old order once.
+- **Check (bench, the N95 profile).** A4_LATECHK: render N's merge also made the immediate way into a scratch frame
+  (the readback waiting, as today) and hashed before any 2D; at N+1 the late merge's image hashed at the same point
+  (after the replayed 3D sprites, before the HUD) and compared with N's -- every render, the six destinations and
+  night Paris; then the whole-frame pictures at full size, and FRC4 / the profile for the wait's removal.
+- **Costs to expect.** Two 153,600-byte copies a render (save S_N, restore S_{N-1}) unless the game's frame pointer can
+  be swapped (to read: ctx+0x4C and the runtime's own bitmap); the record and replay of the post-merge sprites; one
+  render of input lag. Gain at most the ~5.1 ms wait a render on the phone.
+- First step: read a4_gl_flush's order (the GL clear, batch_draw, the covers, the shadow, the merge, m1s_capture),
+  composite_rows' state, and what draws after the merge (bb_row2's callers), and size the copies.
