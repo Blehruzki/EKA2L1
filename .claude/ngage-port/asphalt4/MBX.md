@@ -17381,3 +17381,6 @@ render.
   **~-1.8 to -2.1 ms a render on the six destinations (both builds).** A loop of yields until the GPU's expected end
   would add only the work that arrives inside the ~4 ms window (~0.25 ms at the yield's rate): not built. The
   pause and reverse runs were made on cy126, whose race path is C126's (the flag only removes the garage's yields).
+- **The owner (offered: send r91u -- C126, unbaked 27664524..., staged outside the repository -- or hold it): "Hold
+  it".** r91u stays on the bench; the next cut before any phone round. Step 8 closed: A4_YIELDWAIT in the line (the
+  yield in the GPU's wait inside races, the kick everywhere), the one-render-late 3D dropped.
