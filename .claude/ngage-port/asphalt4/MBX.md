@@ -17384,3 +17384,27 @@ render.
 - **The owner (offered: send r91u -- C126, unbaked 27664524..., staged outside the repository -- or hold it): "Hold
   it".** r91u stays on the bench; the next cut before any phone round. Step 8 closed: A4_YIELDWAIT in the line (the
   yield in the GPU's wait inside races, the kick everywhere), the one-render-late 3D dropped.
+
+## Round 89, step 9: the next cut (r91u held)
+- **pfd126 (C126 + A4_PROFSEG 0..4095 + A4_PROFSYM, the gate at a4_pg_on 0x700BA85C / a4_pg_off 0x700BA870; each
+  destination alone, 100 s, 2e8 skipped, 1.5e9 credited, cycles on the N95 model; the boot fault only in all six).**
+  Rule 2: pfd123/124 ranked c123/c124 on six / two destinations; this is the line with the yield moved, and the
+  ranking script (py/pgrank3.py, py/pgmean.py) now maps the blob's whole 0x80000 -- pgrank2's 0x40000 window put the
+  blob's top (the painters, bb_row2, the lifted engine) under "other@700F0000" (9.9% of LA). Mean share of the six:
+  | block | mean | range | |
+  |---|---|---|---|
+  | the present's convert (a4_cvt565_run) | 14.3% | 12.2-16.5 | memory-bound: at its floor (round 89: the fused pass ~0.2 ms) |
+  | the composite (a4_comp_row 9.6, composite_rows 3.2, a4_gl_flush 2.4) | 15.1% | | the copy at its floor |
+  | the span shadow (shr_walk 5.6, shb_take 2.7, shs_draw 1.0, shb_draw 0.6) | 9.9% | | worked: SHADSPAN, SHADROWS |
+  | the painters (pf_apl_fwd 2.6, pf_pal8_fwd 2.2, a4_engv_29736 0.5) | 5.3% | NY 8.8 | the HUD; New York's snow |
+  | the additive billboards' software copy (bb_row2) | 4.3% | 2.9-8.1 (Dubai) | |
+  | CARDEFORM's hash (gcd_hash_fast) | 2.3% | | memory-bound (pfd123) |
+  | the mixer +49480 | 2.2% | | the lift (c124) not a clear gain |
+  | the GPU objects / cars / list (a4_gobj_copy 1.9, gitem_box 1.8, batch_draw 1.8, tex_index 1.1, mesh_bb_cells 1.1, gobj_flush 0.7, ...) | ~9% | | |
+  | the game's own code | 17.2% | | thin: +522A4 1.3, +52E44 1.1, +34B1A 0.8, +26E28 0.7 ... |
+  New York's snow (a4_snow 3.3 there) and the nitro blur (a4_blur_row, Paris 3.1, Monaco 2.9) where they run; Dubai's
+  euser block copy (other@803A0000 3.6: its sun's software sky) and bb_row2 8.1.
+- Read: no single exact block over ~5% is left outside the two memory passes. bb_row2 runs only where the GPU's
+  backdrop does not cover (the billboard hook already returns 1 for a billboard inside sky_rows; with the bottom fill
+  that is the whole screen): a per-row skip would trim only billboards straddling the band's edge. The remaining
+  cuts are each ~0.5-2% of the frame.
