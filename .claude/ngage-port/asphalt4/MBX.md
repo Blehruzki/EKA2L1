@@ -17620,3 +17620,18 @@ render.
   same bytes raced all six clean in at_c127f this morning. The likely cause is the script's own: k.sh holds each key
   0.5 s, and at the pause menu's ~6 fps a held Down can count twice. Left as it is while the queues run (k.sh is in use);
   a shorter hold for the next scripts. c128's timing will be read over the destinations both runs raced.
+- **at_c128 (c128 = c127f + A4_CRKFAST, the six destinations, alltracks 60 s, the N95 profile + ASYNC): the boot fault
+  only, framestat 6,532.** abfit, renders at the same scene:
+  | A -> B | dt | comp | d2 | pres | rest |
+  |---|---|---|---|---|---|
+  | at_c127f2 -> at_c128 (this session, back to back; A raced LA, NY, Paris only) | -0.26 (se 0.22) | +0.59 | -0.70 | +0.35 | -0.25 |
+  | at_c127f (this morning) -> at_c128 | +0.74 (se 0.18) | +0.51 | +0.14 | +0.09 | -0.11 |
+  | **at_c127f -> at_c127f2 (the same bytes, two sessions)** | **+0.93 (se 0.19)** | -0.15 | **+0.84** | -0.26 | +0.14 |
+  **Read (Rule 4, test the test): identical bytes differ by 0.9 ms a render between sessions, the 2D phase alone by
+  0.8, far past the se** -- time moves between phases with the race loop's yield (what is ready at the merge varies
+  run to run, as logged for C126), and between sessions as a whole. A cross-session dt cannot settle a ~0.5-1 ms
+  piece. So: **the crack fill is measured by its in-session A/B (pab128: new/old 0.17, ~1.8% of the frame), not by
+  at_c128**; and fp127's -0.29 ms (se 0.16) for -fomit-frame-pointer, a cross-session number, is not established --
+  its in-session evidence is pfg127f's shr_rows (38 stack words against 55), a mechanism, not a measurement. The pieces
+  from here are judged by their A/B and their checks; a whole-candidate timing, if wanted, needs many sessions each
+  way, alternated.
