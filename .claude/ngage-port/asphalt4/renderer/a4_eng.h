@@ -214,7 +214,9 @@ static inline int bb_row2(uint32_t *pr0, uint32_t r1, uint32_t r3, uint32_t r4, 
         C[1]++; C[3] += n;
         if (K[0] == 3u) C[5]++;
         if (y < band) { C[2]++; C[4] += n; }
+        if (d & 2u) C[7]++;                         /* [7] rows starting on an odd pixel (not word aligned) */
     }
+    uint32_t bbz = 0;                               /* bench: the row's transparent texels (t == 0), BBR1 [6] */
 #endif
 #ifdef A4_BBCHECK
     /* bench: the row's pixels kept, this walk run, its result kept, the pixels put back; the lifted walk
@@ -229,6 +231,9 @@ static inline int bb_row2(uint32_t *pr0, uint32_t r1, uint32_t r3, uint32_t r4, 
 #endif
     do {
         const uint32_t t = L16(r3 + (((((uint32_t)((int32_t)u >> 8)) & lr) | vp) << 1));
+#ifdef A4_BBROWCEN
+        bbz += !t;
+#endif
         if (t) {
             const uint32_t dv = L16(d), xx = dv ^ t;
             uint32_t s = t + dv;
@@ -239,6 +244,9 @@ static inline int bb_row2(uint32_t *pr0, uint32_t r1, uint32_t r3, uint32_t r4, 
         }
         u += r5; d += 2u; x++;
     } while ((int32_t)x < (int32_t)r4);
+#ifdef A4_BBROWCEN
+    ((volatile uint32_t *)0x004216A0u)[6] += bbz;
+#endif
 #ifdef A4_BBCHECK
     for (uint32_t k = 0; k < n; k++) { bB[k] = L16(d0 + 2u * k); L16(d0 + 2u * k) = bA[k]; }
 #ifdef A4_BBCHECK_MUTANT
