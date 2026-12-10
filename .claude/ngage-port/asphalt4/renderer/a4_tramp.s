@@ -581,3 +581,52 @@ a4_skybot_tramp:                    @ at +3619C: lsls r2, r1, #16 ; orrs r1, r2 
         movne   r4, r0              @ recorded: the loop starts at its end
         bx      lr
 #endif
+#if defined(A4_MIXFAST) || defined(A4_MIXAB) || defined(A4_MIXCHK)
+@ Round 89 step 9 (a4_eng.c a4_mix): the sound mixer +49480's per-sample loop. The BLX at +4957E (in place of
+@ `ldr r0, [sp, #0x1e8]; ldr r0, [r0]`) arrives with the game's frame at sp and its channel count in r4; r0-r3,
+@ r5-r7 and r12 are all set again before the game's loop reads them, so only r4 and sp are live here. Our loop
+@ returns through +49514's epilogue (the 0x1EC frame, then r4-r7 and the caller's pc: an ARM pop to a Thumb return
+@ address switches state on ARMv5). The C runs on an 8-byte aligned sp (r5 holds the frame; the pop restores r5).
+        .global a4_mix_tramp
+        .align  2
+a4_mix_tramp:
+#ifdef A4_MIXAB
+        ldr     r12, 3f
+        ldr     r12, [r12]
+        tst     r12, #1
+        beq     2f                  @ bench: even renders keep the game's loop
+#endif
+        mov     r0, sp
+        mov     r1, r4
+        mov     r5, sp
+        bic     sp, sp, #7
+#ifdef A4_MIXCHK
+        mov     r6, lr              @ (r6 is dead here too: +495B4 sets it before the loop reads it)
+        bl      a4_mix_chk_pre      @ bench: ours first, kept; the game's loop then runs and +49660 compares
+        mov     sp, r5
+        mov     lr, r6
+        b       2f
+#else
+        bl      a4_mix
+        mov     sp, r5
+        add     sp, sp, #0x1EC
+        pop     {r4, r5, r6, r7, pc}
+#endif
+2:      ldr     r0, [sp, #0x1E8]    @ the displaced pair, then back to +49582
+        ldr     r0, [r0]
+        bx      lr
+#ifdef A4_MIXAB
+3:      .word   0x00412C04          @ A4_PERF[PF_RENDERS]
+#endif
+#ifdef A4_MIXCHK
+        .global a4_mix_post
+a4_mix_post:                        @ bench: the BLX at +49660, in place of `add sp, #0x1ec; pop {r4-r7, pc}`
+        mov     r0, sp
+        mov     r5, sp
+        bic     sp, sp, #7
+        bl      a4_mix_chk_post
+        mov     sp, r5
+        add     sp, sp, #0x1EC
+        pop     {r4, r5, r6, r7, pc}
+#endif
+#endif

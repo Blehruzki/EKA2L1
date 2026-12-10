@@ -17535,3 +17535,28 @@ render.
 - **gs127f (c127f, the garage, 12 cars scrolled): framestat 1,057, the boot fault only; the last 400 posts 124.0 host
   ms a post median (136.0 mean) against gz_c126's 124.0 (135.3), 5.54 M instructions a post against 5.64 M (-1.8%);**
   the garage whole at the end (the BMW M6, its figures, the frame).
+- **A4_MIXFAST (new: a4_eng.c a4_mix, a4_tramp.s a4_mix_tramp, injector hook +4957E; Rule 2: not a repeat of c124's
+  A4_ENG7, which lifted +49480 whole by machine, kept its per-sample order, and was not measured alone -- the mixer
+  0.149 -> 0.107 a present in LA, the batch not kept):** the game's sound mixer (pfd126 2.2% of the frame, on the
+  audio worker) mixes each output sample over its <= 7 channels, every channel field read from memory and written
+  back a sample at a time (~40 Thumb instructions a channel and sample; read from the image, +4957E..+49660). Only its
+  per-sample loop is replaced: a BLX at +4957E (displacing `ldr r0, [sp, #0x1e8]; ldr r0, [r0]`; only r4 -- the
+  channel count -- and sp are live there, every other register set again before the loop reads it) to a4_mix_tramp,
+  which runs a4_mix on an 8-byte aligned sp and leaves through +49514's epilogue (the 0x1EC frame, then `pop {r4-r7,
+  pc}`: an ARM pop to the Thumb caller). No branch in the image lands on +49580 or +49662 (scanned +40000..+56000);
+  the injector refuses a build with the lifted mixer (a4_engv_49480). a4_mix: no channel touches another's record and
+  a sample's sum is a 32-bit sum, the same in any order, so each channel runs over a block of 64 samples with its
+  fields in registers, adding into the block's sums, then the block is written as the game writes a sample (the sum's
+  magnitude, its low 16 bits halved, times +-gain). A channel's samples in the common state -- no fade-out running,
+  the fade-in done, the position before the end and the next one below where the game would begin its fade-out or
+  stop (loop 0: (len - 64) << 8; else len << 8) -- take a short loop (12 ARM instructions a sample: the sum and the
+  step); every other sample the game's steps in full, in its order. Two channel records closer than 0x30 bytes go to
+  mix_ref, the game's per-sample order with every field through memory. (A field another thread writes during the
+  loop is seen by the game at some sample, here at a block's start: neither timing is fixed.) Bench switches:
+  A4_MIXCHK -- ours first into a buffer (0x5CC100, up to 3,456 samples; the channels' four fields kept and put back),
+  the game's own loop then runs and a second BLX at its end (+49660, displacing `add sp, #0x1ec; pop {r4-r7, pc}`,
+  a4_mix_post) compares every sample and every channel's four fields; 'MXC1' at 0x4216A0 -- with A4_MIXCHK_MUTANT (a
+  block's first sum off by two); A4_MIXAB (the game's loop on even renders' calls, ours on odd). c128 still 96073d89.
+  mx128 = c128 + A4_MIXFAST 0a898bf9 (1,044,844 bytes), mk128 (+ CHK) 39290b9a, mm128 (+ _MUTANT) 6e084188, mab128
+  (+ MIXAB + the gate, a4_pg_on 0x700BA890 / off 0x700BA8A4: the tramp moved it) 91b3e97c. Queued (q128d.sh) after the
+  billboard census: mk128 on the six destinations, mm128 on LA, pmx128 (LA / New York / Monaco).

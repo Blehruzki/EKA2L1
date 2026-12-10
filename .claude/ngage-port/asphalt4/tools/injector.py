@@ -544,6 +544,21 @@ def main(src_exe, out_exe, measure_only=False, gl=False, clean=False, capture=Fa
         assert have == (0xF7FD, 0xFD9B), 'blur hook +012A12: displaced %04x %04x, expected f7fd fd9b (bl +1054C)' % have
         blx_insert(code, 0x12A12, syms['a4_nitro_blur'])
         print('blur   +012A12 -> a4_nitro_blur +%06X (4-byte BLX for the bl +1054C)' % (syms['a4_nitro_blur'] - LINK_BASE))
+    # round 89 step 9 (A4_MIXFAST / A4_MIXAB / A4_MIXCHK): the sound mixer +49480's per-sample loop -> a4_mix_tramp
+    # (a4_tramp.s), at +4957E in place of `ldr r0, [sp, #0x1e8]; ldr r0, [r0]`; A4_MIXCHK (bench) also hooks the loop's
+    # end, +49660 (`add sp, #0x1ec; pop {r4-r7, pc}`), where the game's result is compared. No branch in the image lands
+    # on +49580 or +49662 (the second halves); the lifted mixer (A4_ENG7's a4_engv_49480) would bypass both.
+    if any(f in _xf2 for f in ('-DA4_MIXFAST', '-DA4_MIXAB', '-DA4_MIXCHK')):
+        assert 'a4_engv_49480' not in syms, 'A4_MIXFAST patches inside +49480, which a4_engv_49480 replaces whole'
+        have = struct.unpack_from('<HH', code, 0x4957E)
+        assert have == (0x987A, 0x6800), 'mix hook +04957E: displaced %04x %04x, expected 987a 6800' % have
+        blx_insert(code, 0x4957E, syms['a4_mix_tramp'])
+        print('mix    +04957E -> a4_mix_tramp +%06X (4-byte BLX detour)' % (syms['a4_mix_tramp'] - LINK_BASE))
+        if '-DA4_MIXCHK' in _xf2:
+            have = struct.unpack_from('<HH', code, 0x49660)
+            assert have == (0xB07B, 0xBDF0), 'mix hook +049660: displaced %04x %04x, expected b07b bdf0' % have
+            blx_insert(code, 0x49660, syms['a4_mix_post'])
+            print('mix    +049660 -> a4_mix_post +%06X (4-byte BLX detour)' % (syms['a4_mix_post'] - LINK_BASE))
     # round 89 (A4_BLDEFER): the alpha and additive rasterizers' span calls through a4_span_a / a4_span_d (a4_gl.c),
     # which pass straight through except while a deferred copy is drawn again after the composite
     if gl and '-DA4_BLDEFER' in _xf2:

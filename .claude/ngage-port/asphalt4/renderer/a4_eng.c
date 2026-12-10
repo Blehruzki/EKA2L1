@@ -1196,3 +1196,187 @@ void a4_snow(uint32_t self, uint32_t ctx)
 void a4_snow(uint32_t self, uint32_t ctx) { snow_run(self, ctx); }
 #endif
 #endif
+#if defined(A4_MIXFAST) || defined(A4_MIXAB) || defined(A4_MIXCHK)
+#include <stdint.h>
+#if defined(A4_MIXCHK) && defined(A4_MIXAB)
+#error "A4_MIXCHK compares every call; A4_MIXAB alternates them"
+#endif
+/* Round 89 step 9 (A4_MIXFAST): the game's sound mixer +49480, its per-sample loop (+4957E..+49660; pfd126: 2.2% of
+ * the frame, on the audio worker) in our code. The game's loop takes each output sample in turn and, for it, each of
+ * its <= 7 channels -- every channel field read from memory and written back a sample at a time, ~40 Thumb
+ * instructions a channel and sample. A channel (its record: +0x08 volume, +0x0C length, +0x14 8-bit samples, +0x1C
+ * fade-in step, +0x20 fade-out step, +0x24 loop, +0x28 position in 24.8, +0x2C state; its step at frame +0xC4) is
+ * touched by no other channel, and a sample's sum is the channels' products added in 32 bits, the same in any order.
+ * So here each channel runs over a block of samples with its fields in registers, adding into the block's sums, and
+ * the block is then written as the game writes a sample (a4_mix_out). Each step of a channel is the game's own, in
+ * the game's order; a channel that has ended (its position past its length) writes state 5 and fade 0 on every later
+ * sample there and nothing else, so it stops at once. Two channel records closer than 0x30 bytes (one channel listed
+ * twice) would see each other's writes within a sample: such a call takes mix_ref, the game's order word for word.
+ * (A field another thread writes while the loop runs is seen by the game at some sample and here at a block's
+ * start: the game's own timing of such a write is no more fixed.) Checked by A4_MIXCHK against the game's own loop. */
+#define MIX_B 64u
+#define MIXW(c, o) (((volatile uint32_t *)(c))[(o) / 4u])
+static inline uint16_t mix_out(uint32_t acc, uint32_t gain)   /* +4963A: the sum's magnitude, low 16 bits halved, signed by gain */
+{
+    uint32_t g = gain;
+    if ((int32_t)acc < 0) { g = 0u - gain; acc = 0u - acc; }
+    return (uint16_t)(g * ((acc << 16) >> 17));
+}
+/* the game's order: each sample, each channel, every field through memory (aliased channel records) */
+__attribute__((noinline)) static void mix_ref(uint32_t gsp, uint32_t nch, uint32_t ns, uint16_t *out)
+{
+    const uint32_t *chp = (const uint32_t *)(gsp + 0x14Cu), *stp = (const uint32_t *)(gsp + 0xC4u);
+    const uint32_t gain = *(const uint32_t *)(gsp + 0x88u);
+    for (uint32_t i = 0; i < ns; i++) {
+        uint32_t acc = 0;
+        for (uint32_t j = 0; j < nch; j++) {
+            const uint32_t c = chp[j];
+            uint32_t ip = MIXW(c, 0x28) >> 8;
+            if (MIXW(c, 0x0C) <= ip) { MIXW(c, 0x2C) = 5u; MIXW(c, 0x20) = 0u; continue; }
+            uint32_t v = MIXW(c, 0x08), fading = 0;
+            const uint32_t fo = MIXW(c, 0x20);
+            if (fo) { v = (v * fo) >> 6; MIXW(c, 0x20) = fo - 1u; fading = 1u; }
+            else { const uint32_t fi = MIXW(c, 0x1C); if (fi < 64u) { v = (v * fi) >> 6; MIXW(c, 0x1C) = fi + 1u; } }
+            acc += v * (uint32_t)((int32_t)*(const uint8_t *)(MIXW(c, 0x14) + ip) - 128);
+            const uint32_t pos = MIXW(c, 0x28) + stp[j];
+            MIXW(c, 0x28) = pos; ip = pos >> 8;
+            const uint32_t loop = MIXW(c, 0x24);
+            if (!loop && MIXW(c, 0x0C) <= ip + 64u && !fading) { MIXW(c, 0x20) = 64u; MIXW(c, 0x2C) = 5u; }
+            const uint32_t len = MIXW(c, 0x0C);
+            if (len <= ip) {
+                if (loop == 1u) MIXW(c, 0x28) = pos - (len << 8);
+                else { MIXW(c, 0x2C) = 5u; MIXW(c, 0x20) = 0u; }
+            }
+        }
+        out[i] = mix_out(acc, gain);
+    }
+}
+/* one channel over n samples of a block, its fields in registers. A sample in the common state -- no fade-out
+ * running (fade 0), the fade-in done (fin >= 64), the position before the end (pos < len << 8: the game's first test)
+ * and the next one below where the game would begin the fade-out or end the sound (for loop 0, (len - 64) << 8: its
+ * test len <= ip + 64; otherwise len << 8) -- changes nothing but the sum and the position: the volume is the
+ * channel's, and neither test after the step holds. Those samples take the short loop (a position that wraps past
+ * 2^32 compares below the limit, as the game's ip does); every other sample the game's steps in full. */
+__attribute__((noinline)) static void mix_chan(uint32_t c, uint32_t step, uint32_t *acc, uint32_t n)
+{
+    uint32_t pos = MIXW(c, 0x28), fin = MIXW(c, 0x1C), fade = MIXW(c, 0x20), state = MIXW(c, 0x2C);
+    const uint32_t vol = MIXW(c, 0x08), len = MIXW(c, 0x0C), loop = MIXW(c, 0x24);
+    const uint8_t *const data = (const uint8_t *)MIXW(c, 0x14);
+    const uint32_t plim = len < 0x01000000u ? len << 8 : 0u;          /* 0: the short loop never taken */
+    const uint32_t lim = loop ? plim : len > 64u ? plim - (64u << 8) : 0u;
+    uint32_t k = 0;
+    while (k < n) {
+        if (!fade && fin >= 64u && pos < plim) {
+            while (k < n) {
+                const uint32_t np = pos + step;
+                if (np >= lim) break;
+                acc[k] += vol * (uint32_t)((int32_t)data[pos >> 8] - 128);
+#ifdef A4_MIXCHK_MUTANT
+                if (k == 0) acc[k] += 2u;               /* the check's own test: a block's first sum off by two */
+#endif
+                pos = np; k++;
+            }
+            if (k == n) break;
+        }
+        uint32_t ip = pos >> 8;
+        if (len <= ip) { state = 5u; fade = 0u; break; }   /* ended: the same two stores on every later sample */
+        uint32_t v = vol, fading = 0;
+        if (fade) { v = (v * fade) >> 6; fade--; fading = 1u; }
+        else if (fin < 64u) { v = (v * fin) >> 6; fin++; }
+        acc[k] += v * (uint32_t)((int32_t)data[ip] - 128);
+#ifdef A4_MIXCHK_MUTANT
+        if (k == 0) acc[k] += 2u;
+#endif
+        pos += step; ip = pos >> 8;
+        if (!loop && len <= ip + 64u && !fading) { fade = 64u; state = 5u; }
+        if (len <= ip) {
+            if (loop == 1u) pos -= len << 8;
+            else { state = 5u; fade = 0u; }
+        }
+        k++;
+    }
+    MIXW(c, 0x28) = pos; MIXW(c, 0x1C) = fin; MIXW(c, 0x20) = fade; MIXW(c, 0x2C) = state;
+}
+/* the loop's work for the frame at gsp (the game's sp at +4957E) and nch channels, into out */
+static void mix_run(uint32_t gsp, uint32_t nch, uint32_t ns, uint16_t *out)
+{
+    const uint32_t *chp = (const uint32_t *)(gsp + 0x14Cu), *stp = (const uint32_t *)(gsp + 0xC4u);
+    for (uint32_t j = 0; j < nch; j++)
+        for (uint32_t k = j + 1u; k < nch; k++)
+            if (chp[j] - chp[k] + 0x2Fu < 0x5Fu) { mix_ref(gsp, nch, ns, out); return; }   /* |a - b| < 0x30 */
+    const uint32_t gain = *(const uint32_t *)(gsp + 0x88u);
+    uint32_t acc[MIX_B];
+    for (uint32_t i0 = 0; i0 < ns; i0 += MIX_B) {
+        const uint32_t n = ns - i0 < MIX_B ? ns - i0 : MIX_B;
+        for (uint32_t k = 0; k < n; k++) acc[k] = 0;
+        for (uint32_t j = 0; j < nch; j++) mix_chan(chp[j], stp[j], acc, n);
+        for (uint32_t k = 0; k < n; k++) out[i0 + k] = mix_out(acc[k], gain);
+    }
+}
+static uint32_t mix_ns(uint32_t gsp)               /* +4957E: the samples, (*[sp + 0x1E8]) asr 1, compared unsigned */
+{
+    return (uint32_t)(*(const int32_t *)*(const uint32_t *)(gsp + 0x1E8u) >> 1);
+}
+#ifndef A4_MIXCHK
+/* a4_tramp.s a4_mix_tramp: the game's whole loop, then +49514's epilogue */
+void a4_mix(uint32_t gsp, uint32_t nch)
+{
+    const uint32_t ns = mix_ns(gsp);
+    if (ns) mix_run(gsp, nch, ns, (uint16_t *)*(const uint32_t *)(gsp + 0x8Cu));
+}
+#else
+/* bench: our loop first, into MX_OUT, the channels' fields kept and put back; the game's loop then runs and its end
+ * (+49660, a4_mix_post) compares -- 'MXC1' at 0x4216A0 (A4_BBROWCEN's and A4_CRKCHK's place): [1] calls compared, [2]
+ * samples, [3] calls whose output differs, [4] samples differing, [5] calls whose channels' fields differ, [6] calls
+ * by the reference order, [7] calls too long to compare, [8] the first differing call's ns | its first sample << 16 */
+#if defined(A4_BBROWCEN) || defined(A4_CRKCHK)
+#error "A4_MIXCHK's words at 0x4216A0 are A4_BBROWCEN's and A4_CRKCHK's"
+#endif
+#define MXC    ((volatile uint32_t *)0x004216A0u)
+#define MX_ST  ((volatile uint32_t *)0x005CC000u)   /* [0] armed [1] ns [2] nch [3] out; [8 + 5j] ch, pos, fin, fade, state */
+#define MX_OUT ((uint16_t *)0x005CC100u)
+#define MX_MAXS 3456u                                /* to 0x5CDC00 (A4_SNOWCHECK's screen starts at 0x5CDC40) */
+void a4_mix_chk_pre(uint32_t gsp, uint32_t nch)
+{
+    if (MXC[0] != 0x3143584Du) { for (uint32_t k = 1; k < 9u; k++) MXC[k] = 0; MXC[0] = 0x3143584Du; }   /* 'MXC1' */
+    MX_ST[0] = 0;
+    const uint32_t ns = mix_ns(gsp);
+    if (!ns) return;                                /* the game's loop is not entered either */
+    if (ns > MX_MAXS || nch > 7u) { MXC[7]++; return; }
+    const uint32_t *chp = (const uint32_t *)(gsp + 0x14Cu);
+    uint32_t sv[7][4];
+    for (uint32_t j = 0; j < nch; j++) {
+        sv[j][0] = MIXW(chp[j], 0x28); sv[j][1] = MIXW(chp[j], 0x1C); sv[j][2] = MIXW(chp[j], 0x20); sv[j][3] = MIXW(chp[j], 0x2C);
+    }
+    for (uint32_t j = 0; j < nch; j++)
+        for (uint32_t k = j + 1u; k < nch; k++) if (chp[j] - chp[k] + 0x2Fu < 0x5Fu) { MXC[6]++; j = k = 99u; }
+    mix_run(gsp, nch, ns, MX_OUT);
+    for (uint32_t j = 0; j < nch; j++) {
+        volatile uint32_t *e = MX_ST + 8u + 5u * j;
+        e[0] = chp[j]; e[1] = MIXW(chp[j], 0x28); e[2] = MIXW(chp[j], 0x1C); e[3] = MIXW(chp[j], 0x20); e[4] = MIXW(chp[j], 0x2C);
+    }
+    for (uint32_t j = nch; j-- > 0;) {
+        MIXW(chp[j], 0x28) = sv[j][0]; MIXW(chp[j], 0x1C) = sv[j][1]; MIXW(chp[j], 0x20) = sv[j][2]; MIXW(chp[j], 0x2C) = sv[j][3];
+    }
+    MX_ST[1] = ns; MX_ST[2] = nch; MX_ST[3] = *(const uint32_t *)(gsp + 0x8Cu); MX_ST[0] = 1u;
+}
+void a4_mix_chk_post(uint32_t gsp)
+{
+    (void)gsp;
+    if (!MX_ST[0]) return;
+    MX_ST[0] = 0;
+    const uint32_t ns = MX_ST[1], nch = MX_ST[2];
+    const uint16_t *o = (const uint16_t *)MX_ST[3];
+    uint32_t d = 0, first = 0xFFFFu;
+    for (uint32_t k = 0; k < ns; k++) if (o[k] != MX_OUT[k]) { if (!d) first = k; d++; }
+    uint32_t df = 0;
+    for (uint32_t j = 0; j < nch; j++) {
+        const volatile uint32_t *e = MX_ST + 8u + 5u * j;
+        df += (MIXW(e[0], 0x28) != e[1]) + (MIXW(e[0], 0x1C) != e[2]) + (MIXW(e[0], 0x20) != e[3]) + (MIXW(e[0], 0x2C) != e[4]);
+    }
+    MXC[1]++; MXC[2] += ns;
+    if (d) { if (!MXC[3]) MXC[8] = ns | first << 16; MXC[3]++; MXC[4] += d; }
+    if (df) MXC[5]++;
+}
+#endif
+#endif
