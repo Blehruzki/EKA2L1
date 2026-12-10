@@ -15886,6 +15886,149 @@ static void crk_run(volatile struct glr *s, const uint8_t *lc_u, int row, int32_
 __attribute__((noinline)) static uint32_t mask_row_odd(const uint32_t *p, uint32_t *m) { MASK_ROW_BODY }
 __attribute__((noinline)) static uint32_t mask_row_even(const uint32_t *p, uint32_t *m) { MASK_ROW_BODY }
 #endif
+#if defined(A4_CRKFAST) || defined(A4_CRKAB) || defined(A4_CRKCHK)
+#ifndef A4_LINEFILL
+#error "A4_CRKFAST / A4_CRKAB / A4_CRKCHK are the crack fill's (A4_LINEFILL)"
+#endif
+#if defined(A4_CRKCHK) && defined(A4_BBROWCEN)
+#error "A4_CRKCHK's words at 0x4216A0 are A4_BBROWCEN's"
+#endif
+/* Step 9 (A4_CRKFAST): the crack fill's word loop with a row's cracks found first. Every crack bit the loop finds -- one
+ * row (c1), two (c2), three to six (ct, recorded, not filled) -- is a pixel drawn on row y and undrawn on row y+1, so it
+ * lies inside CMR(0) & ~CMR(1). A word with none of those writes nothing and moves no run (a run moves only on a set
+ * bit), so it is passed over; a row with none returns before the three closing crk_run calls, each of which returns at
+ * once on an empty run (x0 < 0). The rest is round 81-83's loop word for word, in a function of its own: inside
+ * composite_rows it spilled every value it kept, ~30 instructions a word, ten words a row, every row (pfd126: 2% of the
+ * frame). It returns the row's one-row pixels | its two-row pixels << 16, which composite_rows adds up as it did. */
+#define CRW(j) cm[(ch + (j)) & 7u]
+#ifdef A4_CRKCHK
+/* bench: the loop's four words for word w, hashed (zero when all four are) -- the check sums it over every word of the
+ * row the old way and over the words the new function takes. 'CRC1' at 0x4216A0 (the aggregates' block every capture
+ * writes; A4_BBROWCEN's place): [1] rows, [2] rows with a crack bit, [3] words with one, [4] rows whose hashes differ,
+ * [5] rows whose pixel counts differ, [6] the new function's sum for this row, [7] one-row pixels (total) */
+#define CRC ((volatile uint32_t *)0x004216A0u)
+#define CRC_MIX(c1, c2, ct, k3, w) (((c1) * 0x9E3779B1u ^ (c2) * 0x85EBCA77u ^ (ct) * 0xC2B2AE3Du ^ (k3) * 0x27D4EB2Fu) * ((w) + 1u))
+#endif
+__attribute__((noinline)) static uint32_t crk_row_new(volatile struct glr *s, const uint8_t *lc_u, uint32_t (*cm)[VP_W / 32],
+                                                      uint32_t ch, uint32_t cmn, volatile uint16_t *r0, int screen_y,
+                                                      uint32_t *crk_n)
+{
+    const uint32_t *const m0 = CRW(0), *const m1 = CRW(1);
+    uint32_t w = 0;
+#ifdef A4_CRKCHK_MUTANT
+    while (w == VP_W / 32 - 1u || !(m0[w] & ~m1[w])) if (++w == VP_W / 32) return 0;   /* the check's own test: the last word never taken */
+#else
+    while (!(m0[w] & ~m1[w])) if (++w == VP_W / 32) return 0;   /* no crack on the row (most rows) */
+#endif
+#ifdef A4_CRKCHK
+    CRC[2]++;
+#endif
+    const uint32_t *const m2 = CRW(2), *const m3 = CRW(3);
+    volatile uint16_t *r1 = r0 + FB_STRIDE, *r2 = r1 + FB_STRIDE, *r3 = r2 + FB_STRIDE;
+    (void)r3;
+    uint32_t n1 = 0, n2 = 0;
+    int32_t a0 = -1, al = -2, b0 = -1, bl = -2;
+    int32_t t0 = -1, tl = -2; uint32_t tk = 0;
+    for (; w < VP_W / 32; w++) {
+        const uint32_t e = m0[w] & ~m1[w];
+#ifdef A4_CRKCHK_MUTANT
+        if (!e || w == VP_W / 32 - 1u) continue;
+#else
+        if (!e) continue;
+#endif
+        uint32_t c1 = e & m2[w];                                   /* row y+1 alone */
+        uint32_t c2 = cmn >= 4u ? e & ~m2[w] & m3[w] : 0u;         /* rows y+1, y+2 */
+        uint32_t ct = 0, k3 = 0;
+        {   uint32_t open = e & ~m2[w];
+            for (uint32_t k = 3; open && k <= 6u && cmn >= k + 2u; k++) {
+                open &= ~CRW(k)[w];
+                const uint32_t bk = m0[w] & open & CRW(k + 1u)[w];
+                if (bk && !k3) k3 = k;
+                ct |= bk;
+            }
+        }
+#ifdef A4_CRKCHK
+        CRC[6] += CRC_MIX(c1, c2, ct, k3, w); CRC[3]++;
+#endif
+        for (uint32_t x = w * 32u, c = ct; c; c >>= 1, x++) if (c & 1u) {
+            if ((int32_t)x != tl + 1) { crk_run(s, lc_u, screen_y + 1, t0, tl, 4u | tk << 8, crk_n); t0 = (int32_t)x; tk = k3; }
+            tl = (int32_t)x;
+        }
+        for (uint32_t x = w * 32u; c1; c1 >>= 1, x++) if (c1 & 1u) {
+#ifdef A4_LINEFILLVIS
+            r1[x] = 0xF81Fu;
+#else
+            r1[x] = r2[x];
+#endif
+            n1++;
+            if ((int32_t)x != al + 1) { crk_run(s, lc_u, screen_y + 1, a0, al, 2u, crk_n); a0 = (int32_t)x; }
+            al = (int32_t)x;
+        }
+        for (uint32_t x = w * 32u; c2; c2 >>= 1, x++) if (c2 & 1u) {
+#ifdef A4_LINEFILLVIS
+            r2[x] = 0x07FFu; r1[x] = 0x07FFu;
+#else
+            r2[x] = r3[x]; r1[x] = r0[x];
+#endif
+            n2 += 2u;
+            if ((int32_t)x != bl + 1) { crk_run(s, lc_u, screen_y + 1, b0, bl, 3u, crk_n); b0 = (int32_t)x; }
+            bl = (int32_t)x;
+        }
+    }
+    crk_run(s, lc_u, screen_y + 1, a0, al, 2u, crk_n);
+    crk_run(s, lc_u, screen_y + 1, b0, bl, 3u, crk_n);
+    crk_run(s, lc_u, screen_y + 1, t0, tl, 4u | tk << 8, crk_n);
+    return n1 | n2 << 16;
+}
+#ifdef A4_CRKAB
+/* bench: round 81-83's loop as it stands in composite_rows, in a function of its own under its own name, for the
+ * in-session A/B (old and new on alternate renders, A4_PERF[PF_RENDERS]'s parity) */
+#define CRK_NEW() ((*(volatile uint32_t *)0x00412C04u) & 1u)
+__attribute__((noinline)) static uint32_t crk_row_old(volatile struct glr *s, const uint8_t *lc_u, uint32_t (*cm)[VP_W / 32],
+                                                      uint32_t ch, uint32_t cmn, volatile uint16_t *r0, int screen_y,
+                                                      uint32_t *crk_n)
+{
+    volatile uint16_t *r1 = r0 + FB_STRIDE, *r2 = r1 + FB_STRIDE, *r3 = r2 + FB_STRIDE;
+    (void)r0; (void)r2; (void)r3;
+    uint32_t n1 = 0, n2 = 0;
+    int32_t a0 = -1, al = -2, b0 = -1, bl = -2;
+    int32_t t0 = -1, tl = -2; uint32_t tk = 0;
+    for (uint32_t w = 0; w < VP_W / 32; w++) {
+        uint32_t c1 = CRW(0)[w] & ~CRW(1)[w] & CRW(2)[w];
+        uint32_t c2 = cmn >= 4u ? CRW(0)[w] & ~CRW(1)[w] & ~CRW(2)[w] & CRW(3)[w] : 0u;
+        uint32_t ct = 0, k3 = 0;
+        {   uint32_t open = CRW(0)[w] & ~CRW(1)[w] & ~CRW(2)[w];
+            for (uint32_t k = 3; open && k <= 6u && cmn >= k + 2u; k++) {
+                open &= ~CRW(k)[w];
+                const uint32_t bk = CRW(0)[w] & open & CRW(k + 1u)[w];
+                if (bk && !k3) k3 = k;
+                ct |= bk;
+            }
+        }
+        for (uint32_t x = w * 32u, c = ct; c; c >>= 1, x++) if (c & 1u) {
+            if ((int32_t)x != tl + 1) { crk_run(s, lc_u, screen_y + 1, t0, tl, 4u | tk << 8, crk_n); t0 = (int32_t)x; tk = k3; }
+            tl = (int32_t)x;
+        }
+        for (uint32_t x = w * 32u; c1; c1 >>= 1, x++) if (c1 & 1u) {
+            r1[x] = r2[x];
+            n1++;
+            if ((int32_t)x != al + 1) { crk_run(s, lc_u, screen_y + 1, a0, al, 2u, crk_n); a0 = (int32_t)x; }
+            al = (int32_t)x;
+        }
+        for (uint32_t x = w * 32u; c2; c2 >>= 1, x++) if (c2 & 1u) {
+            r2[x] = r3[x]; r1[x] = r0[x];
+            n2 += 2u;
+            if ((int32_t)x != bl + 1) { crk_run(s, lc_u, screen_y + 1, b0, bl, 3u, crk_n); b0 = (int32_t)x; }
+            bl = (int32_t)x;
+        }
+    }
+    crk_run(s, lc_u, screen_y + 1, a0, al, 2u, crk_n);
+    crk_run(s, lc_u, screen_y + 1, b0, bl, 3u, crk_n);
+    crk_run(s, lc_u, screen_y + 1, t0, tl, 4u | tk << 8, crk_n);
+    return n1 | n2 << 16;
+}
+#endif
+#endif
 #ifdef A4_PROFSYM
 __attribute__((noinline))   /* bench (round 83): its own symbol in a cycle profile */
 #endif
@@ -16199,6 +16342,44 @@ static void composite_rows(volatile struct glr *s, uint32_t miny, uint32_t maxy)
                 }
 #endif
 #ifdef A4_LINEFILL
+#if defined(A4_CRKFAST) || defined(A4_CRKAB) || defined(A4_CRKCHK)
+                if (cmn >= 3u) {   /* step 9: the same loop, a row's cracks found first (crk_row_new) */
+                    uint32_t nn;
+#ifdef A4_CRKCHK
+                    uint32_t hh = 0, o1 = 0, o2 = 0;   /* bench: the old loop's four words, every word of the row */
+                    for (uint32_t w = 0; w < VP_W / 32; w++) {
+                        uint32_t c1 = CMR(0)[w] & ~CMR(1)[w] & CMR(2)[w];
+                        uint32_t c2 = cmn >= 4u ? CMR(0)[w] & ~CMR(1)[w] & ~CMR(2)[w] & CMR(3)[w] : 0u;
+                        uint32_t ct = 0, k3 = 0;
+                        {   uint32_t open = CMR(0)[w] & ~CMR(1)[w] & ~CMR(2)[w];
+                            for (uint32_t k = 3; open && k <= 6u && cmn >= k + 2u; k++) {
+                                open &= ~CMR(k)[w];
+                                const uint32_t bk = CMR(0)[w] & open & CMR(k + 1u)[w];
+                                if (bk && !k3) k3 = k;
+                                ct |= bk;
+                            }
+                        }
+                        hh += CRC_MIX(c1, c2, ct, k3, w);
+                        for (; c1; c1 &= c1 - 1u) o1++;
+                        for (; c2; c2 &= c2 - 1u) o2 += 2u;
+                    }
+                    if (CRC[0] != 0x31435243u) { for (uint32_t k = 1; k < 8u; k++) CRC[k] = 0; CRC[0] = 0x31435243u; }   /* 'CRC1' */
+                    CRC[6] = 0;
+#endif
+#ifdef A4_CRKAB
+                    if (!CRK_NEW()) nn = crk_row_old(s, lc_u, cm, ch, cmn, fb + screen_y * FB_STRIDE, screen_y, &crk_n); else
+#endif
+                    nn = crk_row_new(s, lc_u, cm, ch, cmn, fb + screen_y * FB_STRIDE, screen_y, &crk_n);
+#ifdef A4_CRKCHK
+                    CRC[1]++;
+                    if (CRC[6] != hh) CRC[4]++;
+                    if (nn != (o1 | o2 << 16)) CRC[5]++;
+                    CRC[7] += o1;
+#endif
+                    if (nn & 0xFFFFu) { cf_rows++; cf_px += nn & 0xFFFFu; }
+                    if (nn >> 16) { cf_rows += 2u; cf_px += nn >> 16; }
+                }
+#else
                 if (cmn >= 3u) {   /* round 83: every composite (was the counter's frames: every one under A4_LINEALL) */
                     /* round 81 (phone round 80: grey lines still, and none the >= 64 px counter caught): every pixel the
                      * GPU left undrawn between two drawn ones a row above and below -- a one-row crack, any length --
@@ -16255,6 +16436,7 @@ static void composite_rows(volatile struct glr *s, uint32_t miny, uint32_t maxy)
                     if (n1) { cf_rows++; cf_px += n1; }
                     if (n2) { cf_rows += 2u; cf_px += n2; }
                 }
+#endif
 #endif
 #ifdef A4_BLITCHECK_MUTANT
                 if ((int32_t)src[0] < 0) ((uint16_t *)fb)[screen_y * FB_STRIDE] ^= 1u;   /* the check's own test */

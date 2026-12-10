@@ -17481,3 +17481,26 @@ render.
   fault (Dubai's start: writing 0x11C at pc 0x804BFCDA) is the known teardown fault of n105 / n106 -- the script's
   eight Downs in Monaco's pause menu all landed, on EXIT GAME, and its Up-Return confirmed YES (k_monaco_p2..p4: the
   game gone, then the fault); Dubai and Shanghai never ran in that session, so the census covers LA to Monaco.
+- **The owner (offered: keep grinding -- the crack fill's mask walk, then the box projection --, send C127 once
+  checked, or fix the race-end fault): "Keep grinding".** bat127 (c127f's checks and battery) had been started; the
+  container restarted under it during ck127f's LA (Xvfb gone, /tmp/.X99-lock left; the lock's pid not running,
+  removed), so bat127 was started again from the top.
+- **A4_CRKFAST (new, a4_gl.c; Rule 2: not a repeat of round 83's cheaper fill, which kept this loop and skipped the
+  mask pass on all-drawn rows):** pfd126's per-block profile of composite_rows (3.15% of the frame) puts ~2.0% in
+  the crack fill's word loop -- ~30 instructions and a dozen stack loads a word, ten words a row, every row (the
+  ring's rows re-indexed and every run variable reloaded) -- ~0.6% in the mask pass, ~0.1% in the three closing
+  crk_run calls a row. Every crack bit (one row c1, two rows c2, three to six ct) lies inside CMR(0) & ~CMR(1): a
+  pixel drawn on row y and not on y+1. A word with none writes nothing and moves no run (a run moves only on a set
+  bit); a row with none ends with three crk_run calls on empty runs, each returning at x0 < 0. crk_row_new scans for
+  the first such word (six instructions a word, unrolled) and returns 0 if none; otherwise the loop word for word
+  from there, a word without one passed over, in a function of its own (its register allocation away from
+  composite_rows'). It returns the one-row pixels | the two-row pixels << 16 for composite_rows' counters. Bench
+  switches: A4_CRKCHK -- every row, the old loop's four words (c1, c2, ct, the first thickness) hashed over all ten
+  words beside the new function's hash over the words it takes, and the old pixel counts against its return; 'CRC1'
+  at 0x4216A0 (A4_BBROWCEN's place: an #error if both) -- with A4_CRKCHK_MUTANT (the last word never taken);
+  A4_CRKAB -- the old loop as crk_row_old (word for word) on even renders, the new on odd. C126 (27664524) and c127f
+  (44129956) rebuild to their bytes. c128 = c127f + A4_CRKFAST: 96073d89, 1,043,352 bytes (+232). ck128 (+ CHK)
+  e9bfca30, ck128m (+ _MUTANT) 80da42f3, ab128 (+ CRKAB + the gate, a4_pg_on 0x700BA850 / off 0x700BA864) 77089f1d.
+  Queued after bat127 (q128.sh): ck128 on the six destinations, ck128m on LA and New York, pab128 (LA / New York /
+  Monaco), at_c127f2 / at_c128 (abfit), then mc128: every call of __aeabi_memclr8 (0.81% of pfd126's frame) by LR
+  and size.
