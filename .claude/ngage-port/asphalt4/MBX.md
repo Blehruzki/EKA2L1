@@ -17639,3 +17639,10 @@ render.
   host, while this morning's at_c127f ran alone; a host that falls behind the model's real time moves the guest's
   timing. EKA2L1_CPUCAP_STATS=1 says whether the host keeps up -- the timing runs from here go with it, and with no
   builds alongside.
+- **Tested at once (the runs already log EKA2L1_CPUCAP_STATS, hclive.sh): windows in which the host fell more than 0.5%
+  behind the model -- at_c127 13 of 212 (max 7.6%), at_c127f 6 of 211 (8.1%), at_c127f2 61 of 114 (21.5%), at_c128
+  109 of 213 (12.6%).** The host was behind through most of the two afternoon runs: my blob builds alongside. **Both
+  timings are void** (the 0.9 ms "session effect" is this), and so is nothing else: the checks compare values, and the
+  in-session A/Bs put both sides under the same load. Rule from here: no build while a timing run (at_*, hc*) is in
+  flight, and a timing run's CPUCAP windows are read before its abfit. c128 against c127f to be timed again on a quiet
+  host after the queues.
