@@ -17596,3 +17596,8 @@ render.
   first pixel off by one); A4_MMFAB. mf128 = c128 + A4_MMFADE a1eb38c4 (1,043,632 bytes), mfk128 46362829, mfm128
   efcf6db0, mfab128 (the gate at 0x700BA8A0 / 0x700BA8B4) f0c8c198. C126, c128, mx128 and ln128 keep their bytes.
   Queued (q128f.sh) after the iterator's runs.
+- **ck128 (c128's crack fill with A4_CRKCHK, the six destinations, alltracks 60 s, the N95 profile + ASYNC; the boot
+  fault only on all six, framestat 6,260): 851,966 rows, 0 whose hashes differ, 0 whose pixel counts differ; 41,622
+  rows (4.9%) hold a crack bit, and the new loop took 76,634 words of the 8,519,660 the old one walked** (179,022
+  one-row pixels filled). The rest of the rows now end after the first-word scan. A4_CRKFAST is exact on these drives;
+  the mutant (ck128m) next.
