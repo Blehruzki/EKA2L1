@@ -17455,3 +17455,15 @@ render.
   C126 still 27664524; srk127 and pwk127 rebuild to the bytes they were checked as (cf4f4261, 07b452f9), so the
   move changed no code and both checks stand. pab127 (C126 + both cuts + both A/Bs + the gate) running on LA, New
   York and Monaco.
+- **pab127 (C126 + PAINTFWD2 + SHADROWS2 + A4_PAINTAB + A4_SHADROWSAB + the gate; LA, New York, Monaco alone, 100 s;
+  the boot fault only): each side's cycles over the same scenes (alternate renders), share of the frame:**
+  | | painters old | new | new / old | walk old | new | new / old |
+  |---|---|---|---|---|---|---|
+  | LA | 2.45% | 2.01% | 0.82 | 3.32% | 3.32% | 1.00 |
+  | New York | 3.65% | 3.13% | 0.86 | 3.18% | 3.17% | 1.00 |
+  | Monaco | 2.25% | 1.85% | 0.82 | 2.76% | 2.79% | 1.01 |
+  (Each side ran on half the renders: the painters' whole share is about twice the column.) **A4_PAINTFWD2: exact and
+  ~18% cheaper -- ~0.8-1% of the frame. Kept. A4_SHADROWS2: exact, no gain -- the walk's bookkeeping was not where
+  its cycles go once the rows are split off (the steps and the mask words); dropped from the line, kept as a bench
+  switch.** Next: -fomit-frame-pointer (r11 free in every function of the blob), measured whole-frame (abfit on the
+  six destinations) since a build-wide flag cannot alternate within a session.
