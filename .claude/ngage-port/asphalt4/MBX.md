@@ -17635,3 +17635,7 @@ render.
   its in-session evidence is pfg127f's shr_rows (38 stack words against 55), a mechanism, not a measurement. The pieces
   from here are judged by their A/B and their checks; a whole-candidate timing, if wanted, needs many sessions each
   way, alternated.
+  A candidate cause, not yet tested: during at_c127f2 and at_c128 about twenty blob builds (clang) ran on the same
+  host, while this morning's at_c127f ran alone; a host that falls behind the model's real time moves the guest's
+  timing. EKA2L1_CPUCAP_STATS=1 says whether the host keeps up -- the timing runs from here go with it, and with no
+  builds alongside.
