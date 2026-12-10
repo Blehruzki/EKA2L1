@@ -17525,3 +17525,7 @@ render.
   and was not in this build; it was checked in its own runs at c121, round 89 step 5 -- sk121m, night Paris, 65,837
   calls, 0 differing; the career's day tracks never reach the alpha span.) c127f is exact on what the four check.
   The battery (night Paris, pause / resume, the garage, reversing) running.
+- **hc127f (c127f, night Paris 240 s, C at 60 / 120 / 180 s, the N95 profile + ASYNC): framestat 2,098, the boot fault
+  only, 3 marks, 8 captures;** the marks' frames whole at full size (mark 2: the tunnel, the car, the HUD). (The
+  half-size window shots after each C come out turned over, as ab_c126's did: the X capture of the GL widget, not
+  the game.)
