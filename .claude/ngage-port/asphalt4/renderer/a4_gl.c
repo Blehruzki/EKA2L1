@@ -7633,6 +7633,9 @@ static void gobj_reset(volatile struct gstate *g)
  * whole screen (it did: every sprite on screen was depth-tested against it). Every corner is ahead of the near
  * plane (the take refused the item otherwise: its sphere holds the corners), so mesh_scr_i projects each.
  * A4_GOBJ_SPHEREBOX (bench): the round 60-70 box. */
+#if defined(A4_GBOXFAST) || defined(A4_GBOXAB) || defined(A4_GBOXCHK)
+__attribute__((noinline))   /* step 9: one copy, the new one's fallback and its own name in a profile */
+#endif
 static int gitem_box(const uint32_t *gx, int32_t F, const int32_t *R, const int32_t *T, const int16_t *bnd, int32_t rad,
                      volatile int16_t *box, volatile uint16_t *qn, volatile uint16_t *qf)
 {
@@ -7722,6 +7725,104 @@ static int gitem_box(const uint32_t *gx, int32_t F, const int32_t *R, const int3
     box[3] = (int16_t)(yhi < -1 ? -1 : yhi > VP_H ? VP_H : yhi);
     return giant;
 }
+#if defined(A4_GBOXFAST) || defined(A4_GBOXAB) || defined(A4_GBOXCHK)
+#if defined(A4_GOBJ_SPHEREBOX) || defined(A4_GOBJ86CHECK)
+#error "A4_GBOXFAST is round 86's corner box (not A4_GOBJ_SPHEREBOX, nor its check A4_GOBJ86CHECK)"
+#endif
+/* Step 9 (A4_GBOXFAST): gitem_box with its corners summed in 32 bits. Each product is a Q14 rotation entry times an
+ * int16 bound; with every entry within +-16384 (a rotation's are) a product is at most 2^14 x 2^15 = 2^29 and a corner's
+ * three at most 1.5 x 2^30, under 2^31: the int32 sum is the int64 one, and >> 14 on it the same arithmetic shift. An
+ * item whose matrix has a larger entry (a scale) goes to gitem_box as before. The rest is gitem_box's corner loop word
+ * for word (pfd126: 1.8% of the frame, its loop spilling the 64-bit pairs). */
+__attribute__((noinline)) static int gitem_box_new(const uint32_t *gx, int32_t F, const int32_t *R, const int32_t *T, const int16_t *bnd, int32_t rad,
+                         volatile int16_t *box, volatile uint16_t *qn, volatile uint16_t *qf)
+{
+    {   uint32_t big = 0;
+        for (uint32_t k = 0; k < 9u; k++) big |= (uint32_t)R[k] + 16384u > 32768u;
+        if (big) return gitem_box(gx, F, R, T, bnd, rad, box, qn, qf);
+    }
+#ifdef A4_GBOXCHK
+    ((volatile uint32_t *)0x00421628u)[2]++;          /* bench: the 32-bit path's calls (GBC1 [2]) */
+#endif
+    const int32_t cx = *(const int32_t *)gx[0x40110 / 4] >> 1, cy = *(const int32_t *)gx[0x40114 / 4] >> 1;
+    int32_t xlo = 0x7FFFFFFF, ylo = 0x7FFFFFFF, xhi = -0x7FFFFFFF, yhi = -0x7FFFFFFF, zlo = 0x7FFFFFFF, zhi = -0x7FFFFFFF;
+    int xgiant = 0;
+    (void)xgiant; (void)rad;
+    if (F < 1) F = 1;
+    if (F > 16383) F = 16383;
+    int32_t ax[3][2], ay[3][2], az[3][2];
+    for (uint32_t r = 0; r < 3u; r++) {
+        ax[r][0] = R[r] * bnd[0]; ax[r][1] = R[r] * bnd[3];
+        ay[r][0] = R[3u + r] * bnd[1]; ay[r][1] = R[3u + r] * bnd[4];
+        az[r][0] = R[6u + r] * bnd[2]; az[r][1] = R[6u + r] * bnd[5];
+    }
+    for (uint32_t k = 0; k < 8u; k++) {
+        const uint32_t ix = k & 1u, iy = (k >> 1) & 1u, iz = (k >> 2) & 1u;
+        int32_t v[3], sx, sy;
+        for (uint32_t r = 0; r < 3u; r++) v[r] = ((ax[r][ix] + ay[r][iy] + az[r][iz]) >> 14) + T[r];
+#ifdef A4_GBOXCHK_MUTANT
+        if (k == 7u) v[0]++;                            /* the check's own test: the last corner a unit to the right */
+#endif
+        if (v[2] > -(ZK + 4)) { box[0] = -1; box[1] = -1; box[2] = VP_W; box[3] = VP_H; zhi = 0; break; }   /* never: the take's test */
+#ifdef A4_CLIPG
+        if ((-v[2] < 2 * F || v[0] > 32767 || v[0] < -32767 || v[1] > 32767 || v[1] < -32767)
+            && clip_beyond_v(F, cx, cy, v[0], v[1], -v[2])) xgiant = 1;
+#endif
+        if (v[2] < zlo) zlo = v[2];
+        if (v[2] > zhi) zhi = v[2];
+        for (uint32_t r = 0; r < 2u; r++) { if (v[r] > 32767) v[r] = 32767; if (v[r] < -32767) v[r] = -32767; }
+        mesh_scr_i(gx, F, cx, cy, v[0], v[1], v[2] < -0x7FFF ? -0x7FFF : v[2], &sx, &sy);
+        if (sx < xlo) xlo = sx;
+        if (sx > xhi) xhi = sx;
+        if (sy < ylo) ylo = sy;
+        if (sy > yhi) yhi = sy;
+    }
+    {   const int32_t zn = zhi + 2, zf = zlo - 2;
+        const uint32_t n_ = zn < 0 ? (uint32_t)(-zn) >> 3 : 0u, f_ = zf < 0 ? (uint32_t)(-zf) >> 3 : 0u;
+        *qn = (uint16_t)(n_ > 4095u ? 4095u : n_); *qf = (uint16_t)(f_ > 4095u ? 4095u : f_);
+        if (zhi == 0) return 0; }
+    xlo -= 2; ylo -= 2; xhi += 2; yhi += 2;
+#ifdef A4_CLIPG
+    const int giant = (xlo < -CLIPG || xhi > VP_W + CLIPG || ylo < -CLIPG || yhi > VP_H + CLIPG) ? 1 : xgiant ? 2 : 0;
+#else
+    const int giant = 0;
+#endif
+    box[0] = (int16_t)(xlo < -1 ? -1 : xlo > VP_W ? VP_W : xlo);
+    box[1] = (int16_t)(ylo < -1 ? -1 : ylo > VP_H ? VP_H : ylo);
+    box[2] = (int16_t)(xhi < -1 ? -1 : xhi > VP_W ? VP_W : xhi);
+    box[3] = (int16_t)(yhi < -1 ? -1 : yhi > VP_H ? VP_H : yhi);
+    return giant;
+}
+#if defined(A4_GBOXCHK) || defined(A4_GBOXAB)
+/* bench: A4_GBOXCHK -- both on every item, gitem_box into locals, the new into the item; 'GBC1' at 0x421628 (the aggregates'
+ * block, past A4_TELSPREAD's five words at 0x421610): [1] calls, [2] on the 32-bit path, [3] calls differing, [4] the
+ * fields differing. A4_GBOXAB -- the old on even renders, the new on odd (A4_PERF[PF_RENDERS]). */
+static int gitem_box_sel(const uint32_t *gx, int32_t F, const int32_t *R, const int32_t *T, const int16_t *bnd, int32_t rad,
+                         volatile int16_t *box, volatile uint16_t *qn, volatile uint16_t *qf)
+{
+#ifdef A4_GBOXCHK
+    volatile uint32_t *K = (volatile uint32_t *)0x00421628u;
+    if (K[0] != 0x31434247u) { for (uint32_t k = 1; k < 5u; k++) K[k] = 0; K[0] = 0x31434247u; }   /* 'GBC1' */
+    int16_t b0[4] = { 0, 0, 0, 0 }; uint16_t n0 = 0, f0 = 0;
+    const int r0 = gitem_box(gx, F, R, T, bnd, rad, b0, &n0, &f0);
+    const int r1 = gitem_box_new(gx, F, R, T, bnd, rad, box, qn, qf);
+    uint32_t d = (r0 != r1) + (n0 != *qn) + (f0 != *qf);
+    if (r0 == r1 && r0 >= 0) for (uint32_t k = 0; k < 4u; k++) d += b0[k] != box[k];
+    K[1]++;
+    if (d) { K[3]++; K[4] += d; }
+    return r1;
+#else
+    return ((*(volatile uint32_t *)0x00412C04u) & 1u) ? gitem_box_new(gx, F, R, T, bnd, rad, box, qn, qf)
+                                                      : gitem_box(gx, F, R, T, bnd, rad, box, qn, qf);
+#endif
+}
+#define GITEM_BOX gitem_box_sel
+#else
+#define GITEM_BOX gitem_box_new
+#endif
+#else
+#define GITEM_BOX gitem_box
+#endif
 #ifdef A4_NGWHY
 #if defined(A4_OBJWHY) || defined(A4_GOBJCOPYCHECK)
 #error "A4_NGWHY keeps the take's texture table in GOB1's cpchk and counts in CRK1 [40..47]"
@@ -7950,7 +8051,7 @@ int a4_obj_take(uint32_t obj, uint32_t ctx, uint32_t textab, uint32_t r3)
          * round 71 its mesh's own bounds turned and projected (gitem_box); to round 70 the cube around its bounding
          * sphere. */
         const uint32_t *gx = (const uint32_t *)(uintptr_t)MESH->gctx;
-        const int gb = gitem_box(gx, (int32_t)GO32(cam + 4u), M, M + 9, GBND[me - GMESH], (int32_t)me->rad, it->box, &it->qn, &it->qf);
+        const int gb = GITEM_BOX(gx, (int32_t)GO32(cam + 4u), M, M + 9, GBND[me - GMESH], (int32_t)me->rad, it->box, &it->qn, &it->qf);
         if (gb) {
 #ifdef A4_CLIPG
             volatile uint32_t *C = crk_get();
@@ -9719,7 +9820,7 @@ static int a4_car_take_i(uint32_t cam, uint32_t verts, uint32_t nv, uint32_t fac
     for (uint32_t k = 0; k < 12u; k++) it->M[k] = M[k];
     {   /* its screen box and depth buckets, for the list's grid and the sprites' cover (as a4_obj_take's) */
         const uint32_t *gx = (const uint32_t *)(uintptr_t)MESH->gctx;
-        const int gb = gitem_box(gx, (int32_t)it->F, M, M + 9, GCBND[me - GCMESH], (int32_t)me->rad, it->box, &it->qn, &it->qf);
+        const int gb = GITEM_BOX(gx, (int32_t)it->F, M, M + 9, GCBND[me - GCMESH], (int32_t)me->rad, it->box, &it->qn, &it->qf);
         if (gb) {
 #ifdef A4_CLIPG
             volatile uint32_t *C = crk_get();

@@ -17504,3 +17504,16 @@ render.
   Queued after bat127 (q128.sh): ck128 on the six destinations, ck128m on LA and New York, pab128 (LA / New York /
   Monaco), at_c127f2 / at_c128 (abfit), then mc128: every call of __aeabi_memclr8 (0.81% of pfd126's frame) by LR
   and size.
+- **A4_GBOXFAST (new, a4_gl.c; Rule 2: not a repeat of round 86's 18-multiply corner box, whose sums it keeps):**
+  gitem_box (1.8% of pfd126's frame) adds each corner's three products in int64 -- adds-with-carry and a three-
+  instruction shift per coordinate, and its loop spilled the 64-bit pairs (115 stack accesses). Each product is a
+  Q14 rotation entry times an int16 bound: with every entry within +-16384 (a rotation's are) a product is at most
+  2^29 and three at most 1.5 x 2^30 < 2^31, so the int32 sum is the int64 one and >> 14 the same shift; an item with
+  a larger entry (a scale) goes to gitem_box as before (both out of line: inlined, the fallback made the new one
+  3.6 KB). The rest is gitem_box's loop word for word (94 stack accesses). Bench switches: A4_GBOXCHK -- both on
+  every item, the old into locals, the new into the item, every output compared; 'GBC1' at 0x421628 (the aggregates'
+  block, past A4_TELSPREAD's five words at 0x421610: nothing else there): [1] calls, [2] on the 32-bit path, [3]
+  calls differing, [4] fields -- A4_GBOXCHK_MUTANT (the last corner a unit right); A4_GBOXAB (old even renders, new
+  odd). C126 and c128 keep their bytes. gb128 = c128 + A4_GBOXFAST 2354a3df (1,045,144 bytes), gk128 (+ CHK)
+  aebf0752, gm128 (+ _MUTANT) 4f8b6dde, gab128 (+ GBOXAB + the gate) 39f84559. Queued after q128 (q128b.sh): gk128 on
+  the six destinations, gm128 on LA, pgb128 (LA / New York / Monaco).
