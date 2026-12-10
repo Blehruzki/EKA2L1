@@ -17715,3 +17715,6 @@ render.
   words now: lk128's bytes move.) lkd128 = c128 + A4_LISTCHK + A4_LISTDIAG b5e4c406, a4_list_note at 0x700FB320;
   queued (q128h.sh) on the six destinations after the painter tables' check. ln128 still 978d33da; A4_LISTNEXT stays
   off the line until the differences are named.
+- **lm128 (A4_LISTCHK_MUTANT: our result changed; LA): 137,791 calls, all flagged in their results** (the mutant's
+  own effect) **and 9 indices differing** -- the mutant leaves indices alone, so those 9 are the same phenomenon as
+  lk128's 62, at about its rate (LA alone). The diagnostic (lkd128) will say what they are.
