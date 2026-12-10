@@ -766,8 +766,49 @@ static void pf_pal8_fwd2(const struct pfw *p)
         sy += p->ydir;
     } while (sy != p->sy1);
 }
+#ifdef A4_PAINTAB
+/* bench (round 89 step 9): the old loops on even renders and the new on odd (A4_PERF[PF_RENDERS], 0x412C04, ticks at
+ * the merge, before the HUD), each under its own name for the profile: the old pal8 loop copied as pf_pal8_old */
+/* 8-bit paletted, no alpha plane: the colour of each index made when the walk first meets it (as pf_walk), the
+ * colour key's index skipped (al 0: nothing drawn, and its colour never needed) */
+static void __attribute__((noinline)) pf_pal8_old(const struct pfw *p)
+{
+    const int32_t a15 = p->AT[15];
+    if (a15 == 0) return;                           /* every pixel's al 0 */
+    uint16_t lut[256];
+    uint32_t lutv[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    const uint32_t isrc = p->isrc, key = p->key, ct = p->ct, mode = p->mode, lit4 = p->lit4, m1 = p->m1, m3 = p->m3;
+    const uint32_t n = p->sx1 - p->sx0, step = p->sw * p->ydir, skip = p->rowskipb;
+    uint32_t sy = p->sy0, i0 = p->rowoff + p->sx0, dst = p->dst;
+    do {
+        const uint8_t *ip = (const uint8_t *)(uintptr_t)(isrc + i0);
+        uint16_t *dp = (uint16_t *)(uintptr_t)dst;
+        uint16_t *const de = dp + n;
+        do {
+            const uint32_t idx = *ip++;
+            if (idx != key) {
+                uint32_t c;
+                if ((lutv[idx >> 5] >> (idx & 31u)) & 1u) c = lut[idx];
+                else {
+                    c = pf_mode((uint32_t)(int32_t)(int16_t)(((L8(ct + 3u * idx + 2u) >> 3) << 11) | ((L8(ct + 3u * idx + 1u) >> 2) << 5)
+                                                             | (L8(ct + 3u * idx) >> 3)), mode, lit4);
+                    lut[idx] = (uint16_t)c; lutv[idx >> 5] |= 1u << (idx & 31u);
+                }
+                if (a15 == 15) *dp = (uint16_t)c;
+                else *dp = (uint16_t)pf_blend(c, *dp, (uint32_t)a15, m1, m3);
+            }
+            dp++;
+        } while (dp != de);
+        dst += 2u * n + skip;
+        i0 += step;
+        sy += p->ydir;
+    } while (sy != p->sy1);
+}
+#define PF_NEW() ((*(volatile uint32_t *)0x00412C04u) & 1u)
+#else
 #define pf_apl_fwd pf_apl_fwd2
 #define pf_pal8_fwd pf_pal8_fwd2
+#endif
 #endif
 #endif
 static uint64_t a4_paint_fast(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, uint32_t s0, uint32_t s1, uint32_t s2,
@@ -858,9 +899,15 @@ static uint64_t a4_paint_fast(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3
     }
 #endif
     if (pal8) { if (nib) { if (apl) pf_walk(&P, 1, 1, 1, 1); else pf_walk(&P, 1, 1, 0, 1); }
+#ifdef A4_PAINTAB
+                else { if (apl) pf_walk(&P, 1, 0, 1, 1); else if (fwd) { if (PF_NEW()) pf_pal8_fwd2(&P); else pf_pal8_old(&P); } else pf_walk(&P, 1, 0, 0, 1); } }
+    else { int m0 = mode != 1u && mode != 3u && mode != 4u;     /* the colour as the source has it */
+           if (apl) { if (m0) { if (fwd) { if (PF_NEW()) pf_apl_fwd2(&P); else pf_apl_fwd(&P); } else pf_walk(&P, 0, 0, 1, 0); } else pf_walk(&P, 0, 0, 1, 1); }
+#else
                 else { if (apl) pf_walk(&P, 1, 0, 1, 1); else if (fwd) pf_pal8_fwd(&P); else pf_walk(&P, 1, 0, 0, 1); } }
     else { int m0 = mode != 1u && mode != 3u && mode != 4u;     /* the colour as the source has it */
            if (apl) { if (m0) { if (fwd) pf_apl_fwd(&P); else pf_walk(&P, 0, 0, 1, 0); } else pf_walk(&P, 0, 0, 1, 1); }
+#endif
            else { if (m0) pf_walk(&P, 0, 0, 0, 0); else pf_walk(&P, 0, 0, 0, 1); } }
 #else
     if (pal8) { if (nib) { if (apl) pf_walk(&P, 1, 1, 1, 1); else pf_walk(&P, 1, 1, 0, 1); }

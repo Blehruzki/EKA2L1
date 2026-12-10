@@ -17441,3 +17441,17 @@ render.
   boot fault only on all six): 2,414 frames, 133,545 runs from the rows and 133,545 from the map, 0 frames
   differing** (993 rows by the map, 131,081 one-run rows). srm127 (+ A4_SHADROWSMUT, LA): 284 of 294 frames flagged.
   A4_SHADROWS2 is exact. pfg127 / pfg127f (the cost) running.
+- **pfg127 / pfg127f (C126 + PAINTFWD2 + SHADROWS2, and the same with -fomit-frame-pointer; LA and Monaco alone, as
+  pfd126; the boot fault only), per present (a4_cvt565_run's cycles = 1), against pfd126:** the painters 0.334 ->
+  0.274 / 0.268 (LA), 0.277 -> 0.279 / 0.285 (Monaco); the shadow walk 0.458 -> 0.455 / 0.425 (LA), 0.312 -> 0.416 /
+  0.386 (Monaco); the whole frame 7.19 -> 6.78 / 7.31 (LA), 6.58 -> 7.01 / 6.99 (Monaco). **Not a measurement of
+  these pieces:** they follow the scene (how many shadow faces, how big; what the HUD shows), and the sessions'
+  scenes differ -- Monaco's walk "rose" 33% with the per-face work unchanged. Rule 4 (test the test): a
+  cross-session profile cannot settle a 10-20% change in a scene-dependent piece.
+- **The A/B instead (bench switches, new): A4_PAINTAB** -- the old forward loops on even renders and the new on odd
+  (A4_PERF[PF_RENDERS], 0x412C04, ticks at the merge, before the HUD), the old pal8 loop copied as pf_pal8_old so
+  each side has its own name in the profile; **A4_SHADROWSAB** -- the new walk moved into shr_walk2 (shr_walk's setup
+  word for word, then shr_rows), the old shr_walk on even frames. Both sides see the same scenes in one session.
+  C126 still 27664524; srk127 and pwk127 rebuild to the bytes they were checked as (cf4f4261, 07b452f9), so the
+  move changed no code and both checks stand. pab127 (C126 + both cuts + both A/Bs + the gate) running on LA, New
+  York and Monaco.

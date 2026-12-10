@@ -11532,7 +11532,12 @@ static void __attribute__((noinline)) shr_rows(uint32_t *mrow, uint32_t *rrow, u
 #endif
 /* shs_raster_walk's rows of one face into the masks and the rows' depths (by0..by1: the box); 1: a face past the walk's
  * range (shs_raster's), which the masks cannot take */
-PROF_NI static int shr_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1)
+#if defined(A4_SHADROWS2) && !defined(A4_SHADROWSAB)
+#define SHR_OLD __attribute__((unused))
+#else
+#define SHR_OLD
+#endif
+PROF_NI SHR_OLD static int shr_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1)
 {
     int32_t X[3], Y[3];
     for (int i = 0; i < 3; i++) { X[i] = 2 * (int16_t)(f->xy[i] & 0xFFFFu); Y[i] = 2 * (int16_t)(f->xy[i] >> 16); }
@@ -11564,21 +11569,6 @@ PROF_NI static int shr_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int3
     shw_set(&lg, x0, y0, x2, y2, py0, lleft ? px0 : px1, lleft ? 1 : -1);
     int32_t y = py0;
     uint32_t *mrow = SHR_MASK + (uint32_t)(py0 - by0) * SHR_W, *rrow = SHR_ROW + (uint32_t)(py0 - by0);
-#ifdef A4_SHADROWS2
-    lg.x -= bx0;
-    for (int part = 0; part < 2; part++) {
-        const int32_t yend = part == 0 ? (ymid - 1 < py1 ? ymid - 1 : py1) : py1;
-        if (y > yend) continue;
-        if (part == 0) shw_set(&sh, x0, y0, x1, y1, y, lleft ? px1 : px0, lleft ? -1 : 1);
-        else shw_set(&sh, x1, y1, x2, y2, y, lleft ? px1 : px0, lleft ? -1 : 1);
-        sh.x -= bx0;
-        const uint32_t n = (uint32_t)(yend - y + 1);
-        if (lleft) shr_rows(mrow, rrow, n, w, px0 - bx0, px1 - bx0, &lg, &sh);
-        else shr_rows(mrow, rrow, n, w, px0 - bx0, px1 - bx0, &sh, &lg);
-        y += (int32_t)n; mrow += n * SHR_W; rrow += n;
-    }
-    return 0;
-#endif
     for (int part = 0; part < 2; part++) {
         const int32_t yend = part == 0 ? (ymid - 1 < py1 ? ymid - 1 : py1) : py1;
         if (y > yend) continue;
@@ -11593,6 +11583,55 @@ PROF_NI static int shr_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int3
     }
     return 0;
 }
+#ifdef A4_SHADROWS2
+/* round 89 step 9: shr_walk with its rows in shr_rows (A4_SHADROWS2); its setup is shr_walk's, word for word */
+PROF_NI static int shr_walk2(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1)
+{
+    int32_t X[3], Y[3];
+    for (int i = 0; i < 3; i++) { X[i] = 2 * (int16_t)(f->xy[i] & 0xFFFFu); Y[i] = 2 * (int16_t)(f->xy[i] >> 16); }
+    for (int i = 0; i < 3; i++)
+        if (X[i] < -8192 || X[i] > 8192 || Y[i] < -8192 || Y[i] > 8192) return 1;
+    if ((X[1] - X[0]) * (Y[2] - Y[0]) - (Y[1] - Y[0]) * (X[2] - X[0]) == 0) return 0;
+    int t = 0, m = 1, b = 2;
+    if (Y[m] < Y[t]) { int q = t; t = m; m = q; }
+    if (Y[b] < Y[m]) { int q = m; m = b; b = q; }
+    if (Y[m] < Y[t]) { int q = t; t = m; m = q; }
+    const int32_t x0 = X[t], y0 = Y[t], x1 = X[m], y1 = Y[m], x2 = X[b], y2 = Y[b];
+    int32_t xlo = x0 < x1 ? x0 : x1, xhi = x0 > x1 ? x0 : x1;
+    if (x2 < xlo) xlo = x2;
+    if (x2 > xhi) xhi = x2;
+    int32_t px0 = xlo >> 1, px1 = (xhi - 1) >> 1, py0 = y0 >> 1, py1 = (y2 - 1) >> 1;
+    if (px0 < bx0) px0 = bx0;
+    if (px1 > bx1) px1 = bx1;
+    if (py0 < by0) py0 = by0;
+    if (py1 > by1) py1 = by1;
+    if (px0 > px1 || py0 > py1) return 0;
+    uint32_t w = (uint32_t)f->w[0];
+    if ((uint32_t)f->w[1] < w) w = (uint32_t)f->w[1];
+    if ((uint32_t)f->w[2] < w) w = (uint32_t)f->w[2];
+    if (w > 0xFFFEu) w = 0xFFFEu;
+    if (w < 1u) w = 1u;
+    const int lleft = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) > 0;
+    const int32_t ymid = y1 >> 1;
+    struct shw lg, sh;
+    shw_set(&lg, x0, y0, x2, y2, py0, lleft ? px0 : px1, lleft ? 1 : -1);
+    int32_t y = py0;
+    uint32_t *mrow = SHR_MASK + (uint32_t)(py0 - by0) * SHR_W, *rrow = SHR_ROW + (uint32_t)(py0 - by0);
+    lg.x -= bx0;
+    for (int part = 0; part < 2; part++) {
+        const int32_t yend = part == 0 ? (ymid - 1 < py1 ? ymid - 1 : py1) : py1;
+        if (y > yend) continue;
+        if (part == 0) shw_set(&sh, x0, y0, x1, y1, y, lleft ? px1 : px0, lleft ? -1 : 1);
+        else shw_set(&sh, x1, y1, x2, y2, y, lleft ? px1 : px0, lleft ? -1 : 1);
+        sh.x -= bx0;
+        const uint32_t n = (uint32_t)(yend - y + 1);
+        if (lleft) shr_rows(mrow, rrow, n, w, px0 - bx0, px1 - bx0, &lg, &sh);
+        else shr_rows(mrow, rrow, n, w, px0 - bx0, px1 - bx0, &sh, &lg);
+        y += (int32_t)n; mrow += n * SHR_W; rrow += n;
+    }
+    return 0;
+}
+#endif
 #ifdef A4_SHADROWSCHK
 /* bench: every run both ways, hashed in order -- at 0x421640 (the aggregates' block every capture writes, past
  * A4_TELSPREAD's words): [0] 'SRC1', [1] frames, [2] runs the rows made, [3] runs the map made, [4] frames whose runs
@@ -11809,7 +11848,14 @@ PROF_NI static void shs_draw(volatile struct glr *s)
         for (uint32_t gi = 0; gi < ng && !all; gi++) {
             if (!(h->sdef[gi >> 5] & (1u << (gi & 31u)))) continue;
             for (uint32_t k = h->g[gi].head; k != SHB_END && k < SHB_NF; k = h->f[k].next)
+#if defined(A4_SHADROWSAB)
+                /* bench (round 89 step 9): the old walk and the new one on alternate frames, each under its own name */
+                if ((s->frames & 1u) ? shr_walk2(&h->f[k], bx0, bx1, by0, by1) : shr_walk(&h->f[k], bx0, bx1, by0, by1)) { all = 1; break; }
+#elif defined(A4_SHADROWS2)
+                if (shr_walk2(&h->f[k], bx0, bx1, by0, by1)) { all = 1; break; }
+#else
                 if (shr_walk(&h->f[k], bx0, bx1, by0, by1)) { all = 1; break; }
+#endif
         }
         if (all) for (uint32_t r = 0; r < nrow; r++) R[r] |= 0x80000000u;
         else {
