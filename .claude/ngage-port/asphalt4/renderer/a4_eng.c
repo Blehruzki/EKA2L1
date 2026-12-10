@@ -1438,3 +1438,70 @@ uint32_t a4_engv_52D0C(uint32_t it, uint32_t wrap)
 #endif
 }
 #endif
+#if defined(A4_MMFADE) || defined(A4_MMFAB) || defined(A4_MMFCHK)
+#include <stdint.h>
+#if (defined(A4_MMFCHK) && defined(A4_MMFAB)) || (defined(A4_MMFCHK) && (defined(A4_MIXCHK) || defined(A4_SPANDCHK)))
+#error "A4_MMFCHK: not with A4_MMFAB, nor A4_MIXCHK (0x5CC000) or A4_SPANDCHK (SPD1's words at 0x4216C0)"
+#endif
+/* Round 89 step 9 (A4_MMFADE): +26E28's 42 x 42 fade (pfd126: its loop +26E48 0.52% of the frame; +26E28 is the
+ * minimap's family, called once from +120A8): each 565 pixel a of the block, rows [r5 + 4] pixels apart, becomes
+ * (a + K - ((a ^ K) & 0x820)) >> 1 with K = 0x03CF (the literal at +27150) -- that is (a & K) + (((a ^ K) & 0xF7DE)
+ * >> 1), since a + K = (a ^ K) + 2 (a & K) and bit 0 shifts out: no carry leaves a channel, nor a pixel, so two
+ * pixels go through one word (an odd first pixel and an odd last one alone). Rows in the game's order, each left to
+ * right, so rows nearer than 42 pixels (they never are) would see the same updates in the same order. */
+#define MMF_K 0x03CFu
+static inline uint32_t mmf1(uint32_t a) { return (a & MMF_K) + (((a ^ MMF_K) & 0xF7DEu) >> 1); }
+void a4_mm_fade(uint32_t p, uint32_t stride)
+{
+#ifdef A4_MMFCHK_MUTANT
+    const uint32_t p0 = p;
+#endif
+    for (uint32_t r = 0; r < 42u; r++, p += 2u * stride) {
+        uint32_t q = p;
+        const uint32_t e = p + 84u;
+        if (q & 2u) { *(volatile uint16_t *)q = (uint16_t)mmf1(*(volatile uint16_t *)q); q += 2u; }
+        for (; q + 4u <= e; q += 4u) {
+            const uint32_t w = *(volatile uint32_t *)q;
+            *(volatile uint32_t *)q = (w & (MMF_K * 0x10001u)) + (((w ^ (MMF_K * 0x10001u)) & 0xF7DEF7DEu) >> 1);
+        }
+        if (q < e) *(volatile uint16_t *)q = (uint16_t)mmf1(*(volatile uint16_t *)q);
+    }
+#ifdef A4_MMFCHK_MUTANT
+    *(volatile uint16_t *)p0 ^= 1u;                 /* the check's own test: the block's first pixel off by one */
+#endif
+}
+#ifdef A4_MMFCHK
+/* bench: ours on a copy (0x5CC000, A4_MIXCHK's place), the game's loop on the block, compared at +26E76 -- 'MMC1' at
+ * 0x4216C0 (SPD1's place): [1] calls, [2] pixels, [3] pixels differing, [4] calls differing, [5] calls whose first
+ * pixel is odd */
+#define MMC    ((volatile uint32_t *)0x004216C0u)
+#define MMF_ST ((volatile uint32_t *)0x005CC000u)    /* [0] armed [1] block [2] stride */
+#define MMF_CP 0x005CC100u                          /* the block, its rows packed 42 a row: 3,528 bytes */
+void a4_mmf_chk_pre(uint32_t p, uint32_t stride)
+{
+    if (MMC[0] != 0x31434D4Du) { for (uint32_t k = 1; k < 6u; k++) MMC[k] = 0; MMC[0] = 0x31434D4Du; }   /* 'MMC1' */
+    /* the block packed 42 a row, ours run on the copy with the block's own alignment (an odd start takes the same
+     * single-pixel ends as on the screen) */
+    const uint32_t odd = p & 2u;
+    const uint32_t base = MMF_CP + odd;             /* the copy keeps the block's alignment */
+    for (uint32_t r = 0; r < 42u; r++)
+        for (uint32_t x = 0; x < 42u; x++)
+            *(volatile uint16_t *)(base + 2u * (42u * r + x)) = *(volatile uint16_t *)(p + 2u * (stride * r + x));
+    a4_mm_fade(base, 42u);
+    MMF_ST[1] = p; MMF_ST[2] = stride; MMF_ST[0] = 1u;
+    if (odd) MMC[5]++;
+}
+void a4_mmf_chk_post(void)
+{
+    if (!MMF_ST[0]) return;
+    MMF_ST[0] = 0;
+    const uint32_t p = MMF_ST[1], stride = MMF_ST[2], base = MMF_CP + (p & 2u);
+    uint32_t d = 0;
+    for (uint32_t r = 0; r < 42u; r++)
+        for (uint32_t x = 0; x < 42u; x++)
+            d += *(volatile uint16_t *)(base + 2u * (42u * r + x)) != *(volatile uint16_t *)(p + 2u * (stride * r + x));
+    MMC[1]++; MMC[2] += 42u * 42u;
+    if (d) { MMC[3] += d; MMC[4]++; }
+}
+#endif
+#endif

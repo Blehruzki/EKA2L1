@@ -17581,3 +17581,18 @@ render.
   A4_LISTAB (the game's on even renders' calls). ln128 = c128 + A4_LISTNEXT 978d33da (1,043,512 bytes), lk128 (+ CHK)
   ea349bc4, lm128 (+ _MUTANT) 95da8a82, lab128 (+ LISTAB + the gate, a4_pg_on 0x700BA870 / off 0x700BA884) faca989b.
   C126, c128 and mx128 keep their bytes. Queued after the mixer's runs (q128e.sh).
+- **A4_MMFADE (new: a4_eng.c a4_mm_fade, a4_tramp.s a4_mmf_tramp, injector hook +26E44; Rule 2: +26E28 -- the
+  minimap's family, round 26's back-buffer writers -- was never lifted or patched):** pfd126 ranks its block +26E48
+  0.52% of the frame: a 42 x 42 loop over 565 pixels, rows [r5 + 4] pixels apart, each a becoming (a + K - ((a ^ K) &
+  0x820)) >> 1 with K = 0x03CF (the literal at +27150), 12 Thumb instructions a pixel. That is (a & K) + (((a ^ K) &
+  0xF7DE) >> 1) -- a + K = (a ^ K) + 2 (a & K), and bit 0 shifts out -- so no carry leaves a channel or a pixel and
+  two pixels go through one word: 8 ARM instructions for two (an odd first and an odd last pixel alone; rows in the
+  game's order). A BLX at +26E44 (displacing `movs r2, r0; movs r3, #0`) runs the whole loop, stores the frame word
+  the loop writes ([sp, #0x70] = ip + 4) and resumes at +26E76; past the loop only r5, ip, sp and that word are read
+  before being set (read from the image), and only the loop's own branches land inside it. One caller (+120A8). The
+  injector checks the colour, the loop's first ten halfwords and both 42s. Bench switches: A4_MMFCHK -- ours on a
+  packed copy with the block's alignment (0x5CC100), the game's loop then on the block, a BLX at +26E76 (displacing
+  `mov r0, ip; ldr r0, [r0]`) compares all 1,764 pixels; 'MMC1' at 0x4216C0 (SPD1's place) -- A4_MMFCHK_MUTANT (the
+  first pixel off by one); A4_MMFAB. mf128 = c128 + A4_MMFADE a1eb38c4 (1,043,632 bytes), mfk128 46362829, mfm128
+  efcf6db0, mfab128 (the gate at 0x700BA8A0 / 0x700BA8B4) f0c8c198. C126, c128, mx128 and ln128 keep their bytes.
+  Queued (q128f.sh) after the iterator's runs.

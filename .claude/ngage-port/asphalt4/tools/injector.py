@@ -559,6 +559,23 @@ def main(src_exe, out_exe, measure_only=False, gl=False, clean=False, capture=Fa
             assert have == (0xB07B, 0xBDF0), 'mix hook +049660: displaced %04x %04x, expected b07b bdf0' % have
             blx_insert(code, 0x49660, syms['a4_mix_post'])
             print('mix    +049660 -> a4_mix_post +%06X (4-byte BLX detour)' % (syms['a4_mix_post'] - LINK_BASE))
+    # round 89 step 9 (A4_MMFADE / A4_MMFAB / A4_MMFCHK): +26E28's 42 x 42 fade loop (+26E44..+26E74) -> a4_mmf_tramp
+    # (a4_tramp.s), at +26E44 in place of `movs r2, r0; movs r3, #0`; A4_MMFCHK (bench) also hooks +26E76 (`mov r0, ip;
+    # ldr r0, [r0]`), where the game's block is compared. The loop's own branches are the only ones landing inside.
+    if any(f in _xf2 for f in ('-DA4_MMFADE', '-DA4_MMFAB', '-DA4_MMFCHK')):
+        assert struct.unpack_from('<I', code, 0x27150)[0] == 0x03CF, 'mmfade: the fade colour at +27150 is not 0x03CF'
+        assert struct.unpack_from('<10H', code, 0x26E48) == (0x8814, 0x4FC1, 0x19E6, 0x407C, 0x2741, 0x017F, 0x403C, 0x1B34, 0x1064, 0x8014) \
+            and struct.unpack_from('<H', code, 0x26E60)[0] == 0x2B2A and struct.unpack_from('<H', code, 0x26E70)[0] == 0x292A, \
+            'mmfade: +26E48..+26E70 is not the 42 x 42 fade a4_mm_fade replaces'
+        have = struct.unpack_from('<HH', code, 0x26E44)
+        assert have == (0x0002, 0x2300), 'mmfade hook +026E44: displaced %04x %04x, expected 0002 2300' % have
+        blx_insert(code, 0x26E44, syms['a4_mmf_tramp'])
+        print('mmfade +026E44 -> a4_mmf_tramp +%06X (4-byte BLX detour)' % (syms['a4_mmf_tramp'] - LINK_BASE))
+        if '-DA4_MMFCHK' in _xf2:
+            have = struct.unpack_from('<HH', code, 0x26E76)
+            assert have == (0x4660, 0x6800), 'mmfade hook +026E76: displaced %04x %04x, expected 4660 6800' % have
+            blx_insert(code, 0x26E76, syms['a4_mmf_post'])
+            print('mmfade +026E76 -> a4_mmf_post +%06X (4-byte BLX detour)' % (syms['a4_mmf_post'] - LINK_BASE))
     # round 89 step 9 (A4_LISTNEXT, a4_engv_52D0C: its entry veneer is made with the engine's above); A4_LISTCHK /
     # A4_LISTAB (bench) run the game's own next too, through a4_list_orig, which jumps back to +52D14 (Thumb)
     if 'a4_hc_52d14' in syms:

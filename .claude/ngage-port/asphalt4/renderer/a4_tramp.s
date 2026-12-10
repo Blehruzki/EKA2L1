@@ -648,3 +648,60 @@ a4_list_orig:
 a4_hc_52d14:
         .word   0xDEADBEEF          @ patched: (code+0x52D15) - (this word), Thumb
 #endif
+#if defined(A4_MMFADE) || defined(A4_MMFAB) || defined(A4_MMFCHK)
+@ Round 89 step 9 (a4_eng.c a4_mm_fade): +26E28's 42 x 42 fade. The BLX at +26E44 (in place of `movs r2, r0;
+@ movs r3, #0`) arrives with the block's first row in r0, r1 = 0 (the row count), r5 the surface (its row stride at
+@ +4), ip the function's third argument. Past the loop (+26E76) only r5, ip, sp and the frame word [sp, #0x70]
+@ (ip + 4, which the loop stores) are read before being set again; r4, r6 and r7 are set again first.
+        .global a4_mmf_tramp
+        .align  2
+a4_mmf_tramp:
+#ifdef A4_MMFAB
+        ldr     r2, 3f
+        ldr     r2, [r2]
+        tst     r2, #1
+        beq     2f                  @ bench: even renders keep the game's loop
+#endif
+#ifdef A4_MMFCHK
+        push    {r0, r12, lr}       @ bench: ours on a copy first; the game's loop then runs and +26E76 compares
+        mov     r4, sp
+        bic     sp, sp, #7
+        ldr     r1, [r5, #4]
+        bl      a4_mmf_chk_pre
+        mov     sp, r4
+        pop     {r0, r12, lr}
+        mov     r1, #0              @ the row count +26E42 set
+#else
+        add     r1, r12, #4
+        str     r1, [sp, #0x70]     @ the loop's own store
+        mov     r6, r12
+        mov     r7, lr
+        ldr     r1, [r5, #4]
+        mov     r4, sp
+        bic     sp, sp, #7
+        bl      a4_mm_fade
+        mov     sp, r4
+        mov     r12, r6
+        add     lr, r7, #0x2E       @ +26E76 | 1: past the loop
+        bx      lr
+#endif
+2:      mov     r2, r0              @ the displaced pair, then the game's loop from +26E48
+        mov     r3, #0
+        bx      lr
+#ifdef A4_MMFAB
+3:      .word   0x00412C04          @ A4_PERF[PF_RENDERS]
+#endif
+#ifdef A4_MMFCHK
+        .global a4_mmf_post
+a4_mmf_post:                        @ bench: the BLX at +26E76, in place of `mov r0, ip; ldr r0, [r0]`
+        mov     r6, r12
+        mov     r7, lr
+        mov     r4, sp
+        bic     sp, sp, #7
+        bl      a4_mmf_chk_post
+        mov     sp, r4
+        mov     r12, r6
+        ldr     r0, [r12]
+        bx      r7                  @ to +26E7A
+#endif
+#endif
