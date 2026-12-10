@@ -17475,3 +17475,9 @@ render.
   from (`sub sp, r11, #28`), so any call into the game that clobbered it (the span trampolines do, r8-r11) would crash
   on return -- none does on any path the bench has run; omitted, r11 is an ordinary callee-saved register on the same
   paths. r8-r10 are ordinary registers in both. Paths the bench has never run carry the same risk either way.
+- **bbc127 (c127 + A4_BBROWCEN, alltracks 60 s): bb_row2's copy inside the GPU backdrop's rows -- 6,274 of 121,993
+  rows (5.1%), 146,714 of 5,137,462 pixels (2.9%)**, 107,801 of the rows while the backdrop was the GPU's. A row skip
+  there (the only part the composite certainly paints over) would save ~3% of a 4% piece: not built. The run's second
+  fault (Dubai's start: writing 0x11C at pc 0x804BFCDA) is the known teardown fault of n105 / n106 -- the script's
+  eight Downs in Monaco's pause menu all landed, on EXIT GAME, and its Up-Return confirmed YES (k_monaco_p2..p4: the
+  game gone, then the fault); Dubai and Shanghai never ran in that session, so the census covers LA to Monaco.
