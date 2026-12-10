@@ -17467,3 +17467,11 @@ render.
   its cycles go once the rows are split off (the steps and the mask words); dropped from the line, kept as a bench
   switch.** Next: -fomit-frame-pointer (r11 free in every function of the blob), measured whole-frame (abfit on the
   six destinations) since a build-wide flag cannot alternate within a session.
+- **fp127 (the six destinations, alltracks 60 s, the N95 profile + ASYNC, abfit; the boot fault only in both):**
+  c127 (C126 + A4_PAINTFWD2, f4a81661) against c127f (the same with -fomit-frame-pointer, 44129956, 4.6 KB smaller):
+  **-0.29 ms a render at the same scene (se 0.16), -0.25 by bins** (by kept race +0.00, -1.18, -0.12, -0.06). And
+  c126 against c127 (cross-session): **-0.38 ms (se 0.16), -0.44 by bins, the 2D phase -0.32** -- the painters' A/B's
+  share. The frame pointer's ~0.7% is small; its risk read: today r11 is the frame pointer the epilogues restore sp
+  from (`sub sp, r11, #28`), so any call into the game that clobbered it (the span trampolines do, r8-r11) would crash
+  on return -- none does on any path the bench has run; omitted, r11 is an ordinary callee-saved register on the same
+  paths. r8-r10 are ordinary registers in both. Paths the bench has never run carry the same risk either way.

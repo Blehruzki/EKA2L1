@@ -201,6 +201,21 @@ static inline int bb_row2(uint32_t *pr0, uint32_t r1, uint32_t r3, uint32_t r4, 
     uint32_t vp = (uint32_t)((int32_t)r1 >> 8) & L32(spp + 0x20u);
     vp = vsh >= 32u ? 0u : vp << vsh;
     uint32_t u = L32(spp + 0x24u), d = *pr0, x = *pr12;
+#ifdef A4_BBROWCEN
+    {   /* bench (round 89 step 9): the rows this copy draws, and those inside the GPU backdrop's rows (the composite paints
+         * over them) -- at 0x4216A0 (the aggregates' block every capture writes): [0] 'BBR1', [1] rows, [2] of them in
+         * the band, [3] pixels, [4] in the band, [5] rows while the backdrop is the GPU's (SKYS state SK_GPU, 3) */
+        volatile uint32_t *C = (volatile uint32_t *)0x004216A0u;
+        if (C[0] != 0x31524242u) { for (uint32_t k = 1; k < 8u; k++) C[k] = 0; C[0] = 0x31524242u; }
+        const uint32_t fb = *(volatile uint32_t *)0x00400700u, off = d - fb;
+        const uint32_t y = off < 153600u ? (((off >> 7) * 0xCCCDu) >> 18) : 0xFFFFu;   /* off / 640: no divide helper */
+        const volatile uint32_t *K = (const volatile uint32_t *)0x00412840u;   /* struct skys: [0] state, [5] yb */
+        const uint32_t band = K[0] == 3u ? K[5] : 0u, n = (uint32_t)((int32_t)r4 - (int32_t)x);
+        C[1]++; C[3] += n;
+        if (K[0] == 3u) C[5]++;
+        if (y < band) { C[2]++; C[4] += n; }
+    }
+#endif
 #ifdef A4_BBCHECK
     /* bench: the row's pixels kept, this walk run, its result kept, the pixels put back; the lifted walk
      * then runs on the same row and +30486 compares (0x460000: [0] pending, [1] first pixel, [2] count,
