@@ -17613,3 +17613,10 @@ render.
   | Monaco | 1.06% | 0.20% | 0.18 |
   (Each side on half the renders.) **A4_CRKFAST: exact, and ~83% cheaper -- ~1.8% of the frame** (the old as its
   own function; inline in composite_rows it cost more, pfd126's ~2%). crk_run 0.02% beside them. Kept.
+- **at_c127f2 (c127f again, the A side of c128's cross-session timing): LA, New York and Paris raced (fs 1,379 / 2,337
+  / 3,306), then the run ended at Paris's exit with a second fault -- writing 0x11C at pc 0x804BFCDA, lr 0x803A9EE7, the
+  known teardown fault of n105 / n106 / bbc127.** k_paris_p2: after the script's eight Downs the pause menu stood on
+  EXIT GAME, not MAIN MENU; p3 ARE YOU SURE; the Up-Return took YES; the game went, then the fault. Not the build's: the
+  same bytes raced all six clean in at_c127f this morning. The likely cause is the script's own: k.sh holds each key
+  0.5 s, and at the pause menu's ~6 fps a held Down can count twice. Left as it is while the queues run (k.sh is in use);
+  a shorter hold for the next scripts. c128's timing will be read over the destinations both runs raced.
