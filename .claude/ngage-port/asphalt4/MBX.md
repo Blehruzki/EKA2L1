@@ -17560,3 +17560,8 @@ render.
   mx128 = c128 + A4_MIXFAST 0a898bf9 (1,044,844 bytes), mk128 (+ CHK) 39290b9a, mm128 (+ _MUTANT) 6e084188, mab128
   (+ MIXAB + the gate, a4_pg_on 0x700BA890 / off 0x700BA8A4: the tramp moved it) 91b3e97c. Queued (q128d.sh) after the
   billboard census: mk128 on the six destinations, mm128 on LA, pmx128 (LA / New York / Monaco).
+- **rv127f (c127f, the Mini reversing from 60 s, LA, 120 s): framestat 2,112, the boot fault only;** the marks'
+  frames whole at full size (LA's road, the cones, the houses, the car, the HUD).
+- **bat127 done: c127f (C126 + A4_PAINTFWD2 + -fomit-frame-pointer, 44129956) passes its four checks and the
+  battery (night Paris, pause / resume, the garage at C126's pace, reversing), the boot fault only throughout.** Held
+  as a step of the line, not sent: the owner's "keep grinding".
