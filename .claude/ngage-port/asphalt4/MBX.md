@@ -17529,3 +17529,6 @@ render.
   only, 3 marks, 8 captures;** the marks' frames whole at full size (mark 2: the tunnel, the car, the HUD). (The
   half-size window shots after each C come out turned over, as ab_c126's did: the X capture of the GL widget, not
   the game.)
+- **pr127f (c127f, night Paris 160 s, the pause menu with F1 at 40 / 80 / 120 s, RESUME RACE 3 s later): framestat
+  1,562, the boot fault only;** each pause menu over the dimmed race, each resume back to a whole frame (the car, the
+  scene, the HUD), as pr126.
