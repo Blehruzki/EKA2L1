@@ -17568,8 +17568,8 @@ render.
 - **A4_LISTNEXT (new, a4_eng.c a4_engv_52D0C: an entry veneer at +52D0C; Rule 2: the iterator was never lifted --
   funcs.txt / funcs7.txt hold neither it nor +52F98 / +52FB6):** pfd126's game code ranks +52F98's loop 0.59% and
   +52FB6's 0.15% of the frame. Both are called only by the list iterator's next (+52D0C) and first (+52D3C) -- and
-  +52E10's count -- and those only by the sound code (21 calls, +491B0..+4A10A, the mixer's channel scan among
-  them). next increments the iterator's index (+8), counts the list from its head (+4; a node's +0xC the next, +4 its
+  +52E10's count -- and those from 21 sites, all in +491B0..+4A10A (the mixer's channel scan at +494BE / +494EA
+  among them; that the rest is the sound manager is the neighbourhood's guess, not read). next increments the iterator's index (+8), counts the list from its head (+4; a node's +0xC the next, +4 its
   item), and walks from the head again to the node at the index: two walks a call, a loop over n items n^2 nodes.
   Ours walks once, counting and keeping the node at the index and the head, and makes the game's choice (the count
   equal to the index: wrap to 0 and return the head's item, or without the wrap flag put the index back and return
