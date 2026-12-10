@@ -17666,3 +17666,13 @@ render.
   rotation entry past +-16384 and went to gitem_box. The mutant (gm128) next.
 - **gm128 (A4_GBOXCHK_MUTANT: the last corner one unit right; LA): 27,256 boxes, 701 flagged (701 fields)** -- the
   boxes whose right edge is that corner and moves by a pixel. The check catches a one-unit change in one corner.
+- **pgb128 (c128 + A4_GBOXAB and the gate: gitem_box on even renders, gitem_box_new on odd; LA, New York, Monaco alone,
+  100 s; the boot fault only):**
+  | | old | new | new / old |
+  |---|---|---|---|
+  | LA | 1.404% | 1.258% | 0.90 |
+  | New York | 0.883% | 0.798% | 0.90 |
+  | Monaco | 1.367% | 1.228% | 0.90 |
+  (Each side on half the renders; new includes gitem_box_sel's dispatch.) **A4_GBOXFAST: exact, ~10% cheaper -- ~0.2-0.3%
+  of the frame.** The 64-bit sums were a smaller part of the box than its spills suggested: 39% of the new one sits in
+  one block, the eight corners' projections. Kept (exact, checked, cheaper); no further work on the box.
