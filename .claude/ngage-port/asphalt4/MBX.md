@@ -17676,3 +17676,9 @@ render.
   (Each side on half the renders; new includes gitem_box_sel's dispatch.) **A4_GBOXFAST: exact, ~10% cheaper -- ~0.2-0.3%
   of the frame.** The 64-bit sums were a smaller part of the box than its spills suggested: 39% of the new one sits in
   one block, the eight corners' projections. Kept (exact, checked, cheaper); no further work on the box.
+- **bbz128 (c128 + A4_BBROWCEN with the new words, the six destinations; the boot fault only): bb_row2 drew 208,592
+  rows, 11,816,729 pixels; 2,267,657 texels transparent (19.2%: the loop's `if (t)` skips their store), and 106,569
+  rows (51.1%) start on an odd pixel** (2.1% of the pixels inside the GPU backdrop's band, as bbc127). Read: a
+  two-pixels-a-word rewrite would pay the full add on the fifth of pixels the game now skips, and a lone first pixel on
+  half the rows; its own estimate is ~17 instructions a pixel against the loop's ~19 averaged over the skips -- ~10% of
+  a 4% piece. Not built now; the census stays as the measure if it is taken up.
