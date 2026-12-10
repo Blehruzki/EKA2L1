@@ -17691,3 +17691,12 @@ render.
 - **mm128 (A4_MIXCHK_MUTANT: each 64-sample block's first sum off by two; LA): 284 of 284 calls flagged, 2,226 samples
   differing** (of the 2,272 block-first samples: the rest where +2 vanishes in the halving or the gain is 0); the
   channels' fields equal, as the mutant leaves them. The check catches a two-unit error in one sample a block.
+- **pmx128 (c128 + A4_MIXAB and the gate: the game's loop on even renders' calls, ours on odd; LA, New York, Monaco
+  alone, 100 s; the boot fault only):**
+  | | the game's loop | ours | ours / game's |
+  |---|---|---|---|
+  | LA | 0.928% | 0.350% | 0.38 |
+  | New York | 1.131% | 0.369% | 0.33 |
+  | Monaco | 1.130% | 0.396% | 0.35 |
+  (Each side on about half the calls; ours is a4_mix, mix_chan, mix_ref and the tramp.) **A4_MIXFAST: exact, ~65%
+  cheaper -- ~1.3-1.5% of the frame.** Kept.
