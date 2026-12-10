@@ -17601,3 +17601,6 @@ render.
   rows (4.9%) hold a crack bit, and the new loop took 76,634 words of the 8,519,660 the old one walked** (179,022
   one-row pixels filled). The rest of the rows now end after the first-word scan. A4_CRKFAST is exact on these drives;
   the mutant (ck128m) next.
+- **ck128m (A4_CRKCHK_MUTANT: the row's last word, x 288-319, never taken; LA and New York): 287,708 rows, 4,479 with
+  a crack bit, 19 rows flagged by both the hash and the pixel count** -- the rows whose cracks lay in that word. The
+  check catches a skipped word.
