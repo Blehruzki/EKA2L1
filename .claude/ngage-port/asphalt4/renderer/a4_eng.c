@@ -1388,8 +1388,8 @@ void a4_mix_chk_post(uint32_t gsp)
 /* Round 89 step 9 (A4_LISTNEXT): the game's list iterator's next, +52D0C (the iterator: +4 the first node, +8 the
  * index; a node: +4 its item, +0xC the next node). The game's increments the index, counts the list from its head
  * (+52F98), and then walks from the head again to the node at the index (+52FB6): two walks a call, so a loop over n
- * items walks n^2 nodes (pfd126: the two walks' loops 0.75% of the frame, all of it the sound code's -- its 21 calls
- * of first / next, +491B0..+4A10A, the mixer's channel scan among them). Here one walk counts the list and keeps the
+ * items walks n^2 nodes (pfd126: the two walks' loops 0.75% of the frame; first / next are called from 21 sites, all
+ * in +491B0..+4A10A, the mixer's channel scan among them). Here one walk counts the list and keeps the
  * node at the index and the head; the result, the index's writes and the nodes read are the game's (a list another
  * thread changes during a walk is the same race either way). An entry veneer at +52D0C (a4_engv_). */
 #define LW(a) (*(volatile uint32_t *)(uintptr_t)(a))
