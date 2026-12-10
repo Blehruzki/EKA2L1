@@ -17682,3 +17682,9 @@ render.
   two-pixels-a-word rewrite would pay the full add on the fifth of pixels the game now skips, and a lone first pixel on
   half the rows; its own estimate is ~17 instructions a pixel against the loop's ~19 averaged over the skips -- ~10% of
   a 4% piece. Not built now; the census stays as the measure if it is taken up.
+- **mk128 (c128 + A4_MIXCHK, the six destinations, alltracks 60 s, the N95 profile + ASYNC; the boot fault only on all
+  six, framestat 6,310): 2,346 mixer calls, 1,201,152 samples (512 a call), each call's output and every channel's
+  four fields (position, fade-in, fade-out, state) compared with the game's own loop run after ours on the same
+  state: 0 calls differing in output, 0 in the channels; 0 calls took the reference order (no channel record listed
+  twice), 0 too long.** A4_MIXFAST is exact on these drives (menus, six races, the pause menus and their music). The
+  mutant (mm128) next.
