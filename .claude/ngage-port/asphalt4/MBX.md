@@ -17660,3 +17660,7 @@ render.
   lifted engine's frames keep theirs (round 68's reason). lu128 = c128 + A4_LUTNOINIT 2d637056 (1,043,388 bytes):
   a4_engv_29736's four memclr calls and pf_pal8_fwd2's inlined one gone (47 -> 42 in the blob). luk128 (+ A4_PAINTCHECK,
   the painters against the game's own on every call; its mutant was proven in pwm127) f2924fa9, queued (q128g.sh).
+- **gk128 (c128 + A4_GBOXCHK, the six destinations, alltracks 60 s, the N95 profile + ASYNC; the boot fault only on all
+  six, framestat 6,321): 142,563 item boxes, every output (the four box words, both depth buckets, the return)
+  compared with gitem_box's on the same item: 0 calls differing. 142,559 (99.997%) took the 32-bit path;** 4 had a
+  rotation entry past +-16384 and went to gitem_box. The mutant (gm128) next.
