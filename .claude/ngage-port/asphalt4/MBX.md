@@ -17700,3 +17700,11 @@ render.
   | Monaco | 1.130% | 0.396% | 0.35 |
   (Each side on about half the calls; ours is a4_mix, mix_chan, mix_ref and the tramp.) **A4_MIXFAST: exact, ~65%
   cheaper -- ~1.3-1.5% of the frame.** Kept.
+- **lk128 (c128 + A4_LISTCHK, the six destinations; the boot fault only on all six, framestat 6,363): 742,824 calls of
+  the iterator's next, 25.3 M nodes counted (34.0 a call, the longest list 34) -- 21 results and 62 indices
+  differing.** A4_LISTNEXT is NOT shown exact. The three routines read again (+52D0C, +52F98, +52FB6): the same steps
+  as list_next. Candidate, not tested: another thread changes the list or the same iterator between our walk and the
+  game's (the check runs ours, puts the index back, then the game's -- a window a race can fall in; the mixer's scan
+  runs on the audio worker, and the other 19 call sites may run on the main thread with the same iterator). Next: a
+  check that records the list's signature (head, count, nodes) before ours and after the game's, the index as each
+  pass found it, and the caller of each differing call -- to tell a race from a step that differs.
