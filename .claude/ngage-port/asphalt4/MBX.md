@@ -17408,3 +17408,32 @@ render.
   backdrop does not cover (the billboard hook already returns 1 for a billboard inside sky_rows; with the bottom fill
   that is the whole screen): a per-row skip would trim only billboards straddling the band's edge. The remaining
   cuts are each ~0.5-2% of the frame.
+- **The owner (offered: grind the next pieces, send r91u to rank on the phone, fix the race-end fault): "Grind the
+  next pieces".** Order: the painters (5.3%), the shadow's walk (5.6%), the billboard copy's band edge, our submission
+  pieces -- each exact with its own check, measured on the N95 profile.
+- **A4_PAINTFWD2 (new, a4_eng.c; Rule 2: not a repeat of round 88's A4_PAINTFWD, which it rewrites, nor of
+  A4_BLURFAST2):** the two forward loops again with less live. pf_apl_fwd's compiled row loop kept the whole walk's
+  state live and reloaded the colour mask from the stack and rebuilt its constants every blended pixel (read from
+  pfd126.elf); pf_apl_row is a row's own function (one stack access, the prologue's) reading the alpha plane a byte
+  -- two pixels, high nibble first -- at a time, an odd first index and an even last one alone. pf_pal8_fwd2 keeps
+  the colours in one 32-bit table whose bit 16 says made (the bitset's word and the halfword were two loads a pixel)
+  and chooses the loop by AT[15] once; a sprite under 512 pixels (the snow's flakes) keeps pf_pal8_fwd, whose
+  eight-word clear is cheaper than the table's. pw127 = C126 + it (f4a81661, 1,047,696 bytes; C126 still 27664524).
+  Checks running: pwk127 (+ A4_PAINTCHECK, its 20 KB buffers -- _BIG's 0x460000 is the nitro blur's table now) on
+  the six destinations, pwm127 (+ _MUTANT) on LA.
+- (A bench aside: the first pwk127 run found no X server -- the session's worker restart had taken Xvfb and left
+  /tmp/.X99-lock behind, so xup.sh's start failed and every destination's emulator exited at once, fs=0. The lock's
+  pid was not running; lock removed, Xvfb started, the run made again.)
+- **pwk127 (C126 + A4_PAINTFWD2 + A4_PAINTCHECK, the six destinations, alltracks 60 s, the N95 profile + ASYNC; the
+  boot fault only on all six): 454,761 painter calls compared against the game's own on the same input, 0 differing
+  (0 pixels, 0 clip words), 982 not compared (past the 20 KB buffers); by loop: pf_pal8_fwd(2) 198,776, pf_apl_fwd2
+  127,181, others 127,831. pwm127 (+ _MUTANT, LA): 46,765 of 46,765 calls flagged.** A4_PAINTFWD2 is exact.
+- **A4_SHADROWS2 (new, a4_gl.c):** shr_walk's rows in shr_rows, a function of their own holding the two bounds in
+  locals and every x from the band's left edge (an edge's test does not depend on where x is counted from); the steps
+  and their order as shw_left / shw_right (a bound is the least / greatest x of the row's range whose test holds,
+  whatever x it starts from). sr127 = C126 + it (21df161c). Its compiled row loop still spills (55 stack words in 166
+  instructions): clang keeps r11 as the frame pointer in every function of the blob. -fomit-frame-pointer (through a
+  build's A4_EXTRA_CFLAGS, so no earlier build's bytes move) frees it: the blob 4.7 KB smaller, shr_rows 38 stack
+  words. r11 stays callee-saved either way, and every game call that can reach the span trampolines (which clobber
+  r8-r11) already goes through a4_gcall1, which saves r4-r11. Queued: srk127 / srm127 (A4_SHADROWSCHK and its mutant),
+  then pfg127 / pfg127f (the two cuts by cycles, with and without the frame pointer; LA and Monaco, as pfd126).

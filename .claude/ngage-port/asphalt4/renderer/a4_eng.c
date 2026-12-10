@@ -612,7 +612,7 @@ static inline uint32_t pf_blend(uint32_t c, uint32_t dv, uint32_t al, uint32_t m
     return ((t & m3) >> 4) | ((t & 0x7E000000u) >> 20);
 }
 /* colours with an alpha plane (PAL 0, APL 1, the colour as the source has it) */
-static void pf_apl_fwd(const struct pfw *p)
+static void __attribute__((unused)) pf_apl_fwd(const struct pfw *p)
 {
     const uint32_t csrc = p->csrc, asrc = p->asrc, m1 = p->m1, m3 = p->m3;
     const int32_t *const AT = p->AT;
@@ -669,6 +669,106 @@ static void pf_pal8_fwd(const struct pfw *p)
         sy += p->ydir;
     } while (sy != p->sy1);
 }
+#ifdef A4_PAINTFWD2
+/* Round 89 step 9 (pfd126: the two forward loops 4.9% of the frame on the six destinations): the same arithmetic with
+ * less live. pf_apl_fwd's row loop kept the whole walk's state live and the compiler reloaded the colour mask from the
+ * stack and rebuilt its constants every blended pixel; here a row is its own function holding only the row's state,
+ * and the alpha plane is read a byte -- two pixels, high nibble first -- at a time (a pixel at an odd index first
+ * or last done alone). pf_pal8_fwd's colours sit in one 32-bit table whose bit 16 says made (the bitset's word and the
+ * halfword were two loads a pixel), and the alpha a sprite has (AT[15], one for every pixel) chooses the loop once.
+ * Checked call for call against the game's own painter by A4_PAINTCHECK. */
+static void __attribute__((noinline)) pf_apl_row(const uint16_t *cp, uint16_t *dp, uint32_t n, const uint8_t *ap,
+    uint32_t odd, const int32_t *AT, uint32_t m1, uint32_t m3)
+{
+    if (odd) {                                      /* an odd first index: its low nibble alone */
+        const int32_t al = AT[*ap++ & 15u];
+        if (al == 15) *dp = *cp;
+        else if (al != 0) *dp = (uint16_t)pf_blend(*cp, *dp, (uint32_t)al, m1, m3);
+        cp++; dp++; n--;
+    }
+    for (; n >= 2u; n -= 2u) {
+        const uint32_t b = *ap++;
+        const int32_t a0 = AT[b >> 4], a1 = AT[b & 15u];
+        if (a0 == 15) dp[0] = cp[0];
+        else if (a0 != 0) dp[0] = (uint16_t)pf_blend(cp[0], dp[0], (uint32_t)a0, m1, m3);
+        if (a1 == 15) dp[1] = cp[1];
+        else if (a1 != 0) dp[1] = (uint16_t)pf_blend(cp[1], dp[1], (uint32_t)a1, m1, m3);
+        cp += 2; dp += 2;
+    }
+    if (n) {                                        /* an even last index: its high nibble alone */
+        const int32_t al = AT[*ap >> 4];
+        if (al == 15) *dp = *cp;
+        else if (al != 0) *dp = (uint16_t)pf_blend(*cp, *dp, (uint32_t)al, m1, m3);
+    }
+}
+static void pf_apl_fwd2(const struct pfw *p)
+{
+    const uint32_t csrc = p->csrc, asrc = p->asrc, m1 = p->m1, m3 = p->m3;
+    const int32_t *const AT = p->AT;
+    const uint32_t n = p->sx1 - p->sx0, step = p->sw * p->ydir, skip = p->rowskipb;
+    uint32_t sy = p->sy0, i0 = p->rowoff + p->sx0, dst = p->dst;
+    do {
+        pf_apl_row((const uint16_t *)(uintptr_t)(csrc + 2u * i0), (uint16_t *)(uintptr_t)dst, n,
+                   (const uint8_t *)(uintptr_t)(asrc + (uint32_t)((int32_t)i0 >> 1)), i0 & 1u, AT, m1, m3);
+        dst += 2u * n + skip;
+        i0 += step;
+        sy += p->ydir;
+    } while (sy != p->sy1);
+}
+static void pf_pal8_fwd2(const struct pfw *p)
+{
+    const int32_t a15 = p->AT[15];
+    if (a15 == 0) return;                           /* every pixel's al 0 */
+    {   /* a small sprite (the snow's flakes) costs less in the bitset's loop than the table's clearing */
+        const uint32_t rows = (uint32_t)((int32_t)(p->sy1 - p->sy0) * (int32_t)p->ydir);
+        if (rows * (p->sx1 - p->sx0) < 512u) { pf_pal8_fwd(p); return; }
+    }
+    uint32_t lut[256];                              /* bit 16: made (1 KB of the thread's 20 KB stack) */
+    for (uint32_t k = 0; k < 256u; k++) lut[k] = 0;
+    const uint32_t isrc = p->isrc, key = p->key, ct = p->ct, mode = p->mode, lit4 = p->lit4, m1 = p->m1, m3 = p->m3;
+    const uint32_t n = p->sx1 - p->sx0, step = p->sw * p->ydir, skip = p->rowskipb;
+    uint32_t sy = p->sy0, i0 = p->rowoff + p->sx0, dst = p->dst;
+    do {
+        const uint8_t *ip = (const uint8_t *)(uintptr_t)(isrc + i0);
+        uint16_t *dp = (uint16_t *)(uintptr_t)dst;
+        uint16_t *const de = dp + n;
+        if (a15 == 15) {
+            do {
+                const uint32_t idx = *ip++;
+                if (idx != key) {
+                    uint32_t c = lut[idx];
+                    if (!(c & 0x10000u)) {
+                        c = 0x10000u | (pf_mode((uint32_t)(int32_t)(int16_t)(((L8(ct + 3u * idx + 2u) >> 3) << 11)
+                            | ((L8(ct + 3u * idx + 1u) >> 2) << 5) | (L8(ct + 3u * idx) >> 3)), mode, lit4) & 0xFFFFu);
+                        lut[idx] = c;
+                    }
+                    *dp = (uint16_t)c;
+                }
+                dp++;
+            } while (dp != de);
+        } else {
+            do {
+                const uint32_t idx = *ip++;
+                if (idx != key) {
+                    uint32_t c = lut[idx];
+                    if (!(c & 0x10000u)) {
+                        c = 0x10000u | (pf_mode((uint32_t)(int32_t)(int16_t)(((L8(ct + 3u * idx + 2u) >> 3) << 11)
+                            | ((L8(ct + 3u * idx + 1u) >> 2) << 5) | (L8(ct + 3u * idx) >> 3)), mode, lit4) & 0xFFFFu);
+                        lut[idx] = c;
+                    }
+                    *dp = (uint16_t)pf_blend(c & 0xFFFFu, *dp, (uint32_t)a15, m1, m3);
+                }
+                dp++;
+            } while (dp != de);
+        }
+        dst += 2u * n + skip;
+        i0 += step;
+        sy += p->ydir;
+    } while (sy != p->sy1);
+}
+#define pf_apl_fwd pf_apl_fwd2
+#define pf_pal8_fwd pf_pal8_fwd2
+#endif
 #endif
 static uint64_t a4_paint_fast(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, uint32_t s0, uint32_t s1, uint32_t s2,
     uint32_t s3, uint32_t s4, uint32_t s5, uint32_t s6, uint32_t s7)

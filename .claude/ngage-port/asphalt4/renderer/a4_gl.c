@@ -11507,6 +11507,29 @@ static uint32_t shr_piece(const uint32_t *m, uint32_t nw, uint32_t *pa, uint32_t
     for (k++; k < nw; k++) if (m[k]) return 2;
     *pa = a; *pb = e - 1u; return 1;
 }
+#ifdef A4_SHADROWS2
+/* Round 89 step 9 (pfd126: shr_walk 5.6% of the frame, its hot blocks the rows' bookkeeping, a dozen stack words a
+ * row): the rows of one part of a face in a function of their own, the two bounds' state in locals and every x taken
+ * from the band's left edge bx0 (an edge's test is the same at x whatever x is counted from), so a row's steps, its
+ * mask and its depth stay in registers. The same steps in the same order as shw_left / shw_right: the bound found is
+ * the least (greatest) x in the row's range whose test holds, whatever x it starts from. Checked by A4_SHADROWSCHK. */
+static void __attribute__((noinline)) shr_rows(uint32_t *mrow, uint32_t *rrow, uint32_t n, uint32_t w, int32_t px0,
+    int32_t px1, struct shw *lb, struct shw *ub)
+{
+    int32_t lx = lb->x, lf = lb->f, ux = ub->x, uf = ub->f;
+    const int32_t lsx = lb->sx, lsr = lb->sr, usx = ub->sx, usr = ub->sr;
+    do {
+        while (lx <= px1 && lf < 0) { lx++; lf += lsx; }
+        while (lx > px0 && lf - lsx >= 0) { lx--; lf -= lsx; }
+        while (ux >= px0 && uf < 0) { ux--; uf -= usx; }
+        while (ux < px1 && uf + usx >= 0) { ux++; uf += usx; }
+        if (ux >= lx) { shr_set(mrow, (uint32_t)lx, (uint32_t)ux); if (w < *rrow) *rrow = w; }
+        lf += lsr; uf += usr;
+        mrow += SHR_W; rrow++;
+    } while (--n);
+    lb->x = lx; lb->f = lf; ub->x = ux; ub->f = uf;
+}
+#endif
 /* shs_raster_walk's rows of one face into the masks and the rows' depths (by0..by1: the box); 1: a face past the walk's
  * range (shs_raster's), which the masks cannot take */
 PROF_NI static int shr_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int32_t by0, int32_t by1)
@@ -11541,6 +11564,21 @@ PROF_NI static int shr_walk(const struct shbf *f, int32_t bx0, int32_t bx1, int3
     shw_set(&lg, x0, y0, x2, y2, py0, lleft ? px0 : px1, lleft ? 1 : -1);
     int32_t y = py0;
     uint32_t *mrow = SHR_MASK + (uint32_t)(py0 - by0) * SHR_W, *rrow = SHR_ROW + (uint32_t)(py0 - by0);
+#ifdef A4_SHADROWS2
+    lg.x -= bx0;
+    for (int part = 0; part < 2; part++) {
+        const int32_t yend = part == 0 ? (ymid - 1 < py1 ? ymid - 1 : py1) : py1;
+        if (y > yend) continue;
+        if (part == 0) shw_set(&sh, x0, y0, x1, y1, y, lleft ? px1 : px0, lleft ? -1 : 1);
+        else shw_set(&sh, x1, y1, x2, y2, y, lleft ? px1 : px0, lleft ? -1 : 1);
+        sh.x -= bx0;
+        const uint32_t n = (uint32_t)(yend - y + 1);
+        if (lleft) shr_rows(mrow, rrow, n, w, px0 - bx0, px1 - bx0, &lg, &sh);
+        else shr_rows(mrow, rrow, n, w, px0 - bx0, px1 - bx0, &sh, &lg);
+        y += (int32_t)n; mrow += n * SHR_W; rrow += n;
+    }
+    return 0;
+#endif
     for (int part = 0; part < 2; part++) {
         const int32_t yend = part == 0 ? (ymid - 1 < py1 ? ymid - 1 : py1) : py1;
         if (y > yend) continue;
