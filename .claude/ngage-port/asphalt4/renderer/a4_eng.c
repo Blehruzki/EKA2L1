@@ -1380,3 +1380,61 @@ void a4_mix_chk_post(uint32_t gsp)
 }
 #endif
 #endif
+#if defined(A4_LISTNEXT) || defined(A4_LISTAB) || defined(A4_LISTCHK)
+#include <stdint.h>
+#if (defined(A4_LISTCHK) && defined(A4_LISTAB)) || (defined(A4_LISTCHK) && defined(A4_GCDCHK))
+#error "A4_LISTCHK: not with A4_LISTAB (it compares every call) nor A4_GCDCHK (GCK1's words at 0x4216E0)"
+#endif
+/* Round 89 step 9 (A4_LISTNEXT): the game's list iterator's next, +52D0C (the iterator: +4 the first node, +8 the
+ * index; a node: +4 its item, +0xC the next node). The game's increments the index, counts the list from its head
+ * (+52F98), and then walks from the head again to the node at the index (+52FB6): two walks a call, so a loop over n
+ * items walks n^2 nodes (pfd126: the two walks' loops 0.75% of the frame, all of it the sound code's -- its 21 calls
+ * of first / next, +491B0..+4A10A, the mixer's channel scan among them). Here one walk counts the list and keeps the
+ * node at the index and the head; the result, the index's writes and the nodes read are the game's (a list another
+ * thread changes during a walk is the same race either way). An entry veneer at +52D0C (a4_engv_). */
+#define LW(a) (*(volatile uint32_t *)(uintptr_t)(a))
+static uint32_t list_next(uint32_t it, uint32_t wrap)
+{
+    const uint32_t idx = LW(it + 8u) + 1u;
+    LW(it + 8u) = idx;
+    const uint32_t head = LW(it + 4u);
+    uint32_t n = 0, at = 0;
+    for (uint32_t p = head; p; p = LW(p + 0xCu)) { if (n == idx) at = p; n++; }
+    if (n == idx) {                                 /* past the last: wrap to the head, or step back and end */
+        if (!wrap) { LW(it + 8u) = idx - 1u; return 0; }
+        LW(it + 8u) = 0;
+        return head ? LW(head + 4u) : 0u;
+    }
+    return at ? LW(at + 4u) : 0u;                   /* +52FB6: 0 when the index is past the list */
+}
+#if defined(A4_LISTCHK) || defined(A4_LISTAB)
+uint32_t a4_list_orig(uint32_t it, uint32_t wrap);   /* a4_tramp.s: the game's own +52D0C */
+#endif
+uint32_t a4_engv_52D0C(uint32_t it, uint32_t wrap)
+{
+#if defined(A4_LISTCHK)
+    /* bench: ours, then the game's on the same index -- 'LSC1' at 0x4216E0 (GCK1's place): [1] calls, [2] results
+     * differing, [3] indices differing, [4] nodes counted, [5] the longest list */
+    volatile uint32_t *K = (volatile uint32_t *)0x004216E0u;
+    if (K[0] != 0x3143534Cu) { for (uint32_t k = 1; k < 6u; k++) K[k] = 0; K[0] = 0x3143534Cu; }   /* 'LSC1' */
+    const uint32_t i0 = LW(it + 8u);
+    uint32_t rn = list_next(it, wrap);
+#ifdef A4_LISTCHK_MUTANT
+    rn ^= 4u;                                       /* the check's own test */
+#endif
+    const uint32_t in = LW(it + 8u);
+    LW(it + 8u) = i0;
+    const uint32_t ro = a4_list_orig(it, wrap), io = LW(it + 8u);
+    uint32_t n = 0;
+    for (uint32_t p = LW(it + 4u); p; p = LW(p + 0xCu)) n++;
+    K[1]++; K[4] += n; if (n > K[5]) K[5] = n;
+    if (rn != ro) K[2]++;
+    if (in != io) K[3]++;
+    return ro;
+#elif defined(A4_LISTAB)
+    return ((*(volatile uint32_t *)0x00412C04u) & 1u) ? list_next(it, wrap) : a4_list_orig(it, wrap);
+#else
+    return list_next(it, wrap);
+#endif
+}
+#endif

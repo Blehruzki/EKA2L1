@@ -630,3 +630,21 @@ a4_mix_post:                        @ bench: the BLX at +49660, in place of `add
         pop     {r4, r5, r6, r7, pc}
 #endif
 #endif
+#if defined(A4_LISTCHK) || defined(A4_LISTAB)
+@ bench (a4_eng.c a4_engv_52D0C): the game's own list next, +52D0C, whose first eight bytes the entry veneer took --
+@ `push {r4, r5, lr}; movs r4, r0; movs r5, r1; ldr r0, [r4, #8]` here, then its body from +52D14 (Thumb), which
+@ ends with `pop {r4, r5, pc}`: our lr, an ARM address, so the pop returns to ARM (ARMv5 interworking).
+        .global a4_list_orig
+        .align  2
+a4_list_orig:
+        push    {r4, r5, lr}
+        mov     r4, r0
+        mov     r5, r1
+        ldr     r0, [r4, #8]
+        ldr     r12, a4_hc_52d14
+        add     r12, pc, r12        @ pc reads as a4_hc_52d14
+        bx      r12
+        .global a4_hc_52d14
+a4_hc_52d14:
+        .word   0xDEADBEEF          @ patched: (code+0x52D15) - (this word), Thumb
+#endif

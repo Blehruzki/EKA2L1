@@ -17565,3 +17565,19 @@ render.
 - **bat127 done: c127f (C126 + A4_PAINTFWD2 + -fomit-frame-pointer, 44129956) passes its four checks and the
   battery (night Paris, pause / resume, the garage at C126's pace, reversing), the boot fault only throughout.** Held
   as a step of the line, not sent: the owner's "keep grinding".
+- **A4_LISTNEXT (new, a4_eng.c a4_engv_52D0C: an entry veneer at +52D0C; Rule 2: the iterator was never lifted --
+  funcs.txt / funcs7.txt hold neither it nor +52F98 / +52FB6):** pfd126's game code ranks +52F98's loop 0.59% and
+  +52FB6's 0.15% of the frame. Both are called only by the list iterator's next (+52D0C) and first (+52D3C) -- and
+  +52E10's count -- and those only by the sound code (21 calls, +491B0..+4A10A, the mixer's channel scan among
+  them). next increments the iterator's index (+8), counts the list from its head (+4; a node's +0xC the next, +4 its
+  item), and walks from the head again to the node at the index: two walks a call, a loop over n items n^2 nodes.
+  Ours walks once, counting and keeping the node at the index and the head, and makes the game's choice (the count
+  equal to the index: wrap to 0 and return the head's item, or without the wrap flag put the index back and return
+  0; otherwise the item at the index, 0 past the list). The nodes read and the index's writes are the game's. Compiled:
+  one loop of six ARM instructions a node. No branch lands inside the veneer (+52D0E..+52D13). Bench switches:
+  A4_LISTCHK -- ours, the index put back, then the game's own next through a4_list_orig (a4_tramp.s: the veneer's
+  four displaced instructions, then a jump back into +52D14, Thumb, whose `pop {r4, r5, pc}` returns to ARM), both
+  results and indices compared; 'LSC1' at 0x4216E0 (GCK1's place) -- A4_LISTCHK_MUTANT (our result changed);
+  A4_LISTAB (the game's on even renders' calls). ln128 = c128 + A4_LISTNEXT 978d33da (1,043,512 bytes), lk128 (+ CHK)
+  ea349bc4, lm128 (+ _MUTANT) 95da8a82, lab128 (+ LISTAB + the gate, a4_pg_on 0x700BA870 / off 0x700BA884) faca989b.
+  C126, c128 and mx128 keep their bytes. Queued after the mixer's runs (q128e.sh).

@@ -559,6 +559,13 @@ def main(src_exe, out_exe, measure_only=False, gl=False, clean=False, capture=Fa
             assert have == (0xB07B, 0xBDF0), 'mix hook +049660: displaced %04x %04x, expected b07b bdf0' % have
             blx_insert(code, 0x49660, syms['a4_mix_post'])
             print('mix    +049660 -> a4_mix_post +%06X (4-byte BLX detour)' % (syms['a4_mix_post'] - LINK_BASE))
+    # round 89 step 9 (A4_LISTNEXT, a4_engv_52D0C: its entry veneer is made with the engine's above); A4_LISTCHK /
+    # A4_LISTAB (bench) run the game's own next too, through a4_list_orig, which jumps back to +52D14 (Thumb)
+    if 'a4_hc_52d14' in syms:
+        assert 'a4_engv_52D0C' in syms and struct.unpack_from('<HH', code, 0x52D14) == (0x1C40, 0x60A0), \
+            'a4_list_orig resumes +52D14 (adds r0, r0, #1; str r0, [r4, #8]) behind the veneer at +52D0C'
+        struct.pack_into('<I', code, syms['a4_hc_52d14'] - LINK_BASE, ((LINK_BASE + 0x52D15) - syms['a4_hc_52d14']) & 0xFFFFFFFF)
+        print('list   a4_list_orig resumes +052D14 (Thumb)')
     # round 89 (A4_BLDEFER): the alpha and additive rasterizers' span calls through a4_span_a / a4_span_d (a4_gl.c),
     # which pass straight through except while a deferred copy is drawn again after the composite
     if gl and '-DA4_BLDEFER' in _xf2:
