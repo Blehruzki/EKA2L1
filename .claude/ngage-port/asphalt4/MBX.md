@@ -17522,5 +17522,6 @@ render.
   frames): the painters 451,378 calls compared, 0 differing (0 pixels, 0 clip words; 1,069 past the buffers); the
   shadow's rows 2,113 frames, 117,358 runs each way, 0 frames differing; CARDEFORM's hash 20,096 takes, 0 disagreeing
   (74 bakes); the additive span 58,891 calls, 224,958 pixels, 0 differing.** (A4_SPANACHK's SPK1 shares SRC1's words
-  and was not in this build; it was checked in its own run, round 89 step 6.) c127f is exact on what the four check.
+  and was not in this build; it was checked in its own runs at c121, round 89 step 5 -- sk121m, night Paris, 65,837
+  calls, 0 differing; the career's day tracks never reach the alpha span.) c127f is exact on what the four check.
   The battery (night Paris, pause / resume, the garage, reversing) running.
