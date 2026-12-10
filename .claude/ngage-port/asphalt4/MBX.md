@@ -17532,3 +17532,6 @@ render.
 - **pr127f (c127f, night Paris 160 s, the pause menu with F1 at 40 / 80 / 120 s, RESUME RACE 3 s later): framestat
   1,562, the boot fault only;** each pause menu over the dimmed race, each resume back to a whole frame (the car, the
   scene, the HUD), as pr126.
+- **gs127f (c127f, the garage, 12 cars scrolled): framestat 1,057, the boot fault only; the last 400 posts 124.0 host
+  ms a post median (136.0 mean) against gz_c126's 124.0 (135.3), 5.54 M instructions a post against 5.64 M (-1.8%);**
+  the garage whole at the end (the BMW M6, its figures, the frame).
