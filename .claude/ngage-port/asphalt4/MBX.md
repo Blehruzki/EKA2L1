@@ -17688,3 +17688,6 @@ render.
   state: 0 calls differing in output, 0 in the channels; 0 calls took the reference order (no channel record listed
   twice), 0 too long.** A4_MIXFAST is exact on these drives (menus, six races, the pause menus and their music). The
   mutant (mm128) next.
+- **mm128 (A4_MIXCHK_MUTANT: each 64-sample block's first sum off by two; LA): 284 of 284 calls flagged, 2,226 samples
+  differing** (of the 2,272 block-first samples: the rest where +2 vanishes in the halving or the gain is 0); the
+  channels' fields equal, as the mutant leaves them. The check catches a two-unit error in one sample a block.
