@@ -1419,14 +1419,36 @@ static uint32_t list_next(uint32_t it, uint32_t wrap)
 #if defined(A4_LISTCHK) || defined(A4_LISTAB)
 uint32_t a4_list_orig(uint32_t it, uint32_t wrap);   /* a4_tramp.s: the game's own +52D0C */
 #endif
+#ifdef A4_LISTDIAG
+/* bench (lk128's differences): the list as it stands -- its head, length and node addresses summed -- and a call that
+ * does nothing, whose registers EKA2L1_PCTRACE_REGS records at its entry: a differing call's caller and both passes */
+#ifndef A4_LISTCHK
+#error "A4_LISTDIAG notes A4_LISTCHK's differences"
+#endif
+static uint32_t list_sig(uint32_t it, uint32_t *n)
+{
+    uint32_t s = LW(it + 4u) * 0x9E3779B1u, k = 0;
+    for (uint32_t p = LW(it + 4u); p; p = LW(p + 0xCu)) { s += p ^ (k << 20); k++; }
+    *n = k;
+    return s;
+}
+__attribute__((noinline)) void a4_list_note(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+{
+    __asm__ volatile("" :: "r"(a), "r"(b), "r"(c), "r"(d) : "memory");
+}
+#endif
 uint32_t a4_engv_52D0C(uint32_t it, uint32_t wrap)
 {
 #if defined(A4_LISTCHK)
     /* bench: ours, then the game's on the same index -- 'LSC1' at 0x4216E0 (GCK1's place): [1] calls, [2] results
      * differing, [3] indices differing, [4] nodes counted, [5] the longest list */
     volatile uint32_t *K = (volatile uint32_t *)0x004216E0u;
-    if (K[0] != 0x3143534Cu) { for (uint32_t k = 1; k < 6u; k++) K[k] = 0; K[0] = 0x3143534Cu; }   /* 'LSC1' */
+    if (K[0] != 0x3143534Cu) { for (uint32_t k = 1; k < 8u; k++) K[k] = 0; K[0] = 0x3143534Cu; }   /* 'LSC1' */
     const uint32_t i0 = LW(it + 8u);
+#ifdef A4_LISTDIAG
+    uint32_t n0, n1;
+    const uint32_t s0 = list_sig(it, &n0);
+#endif
     uint32_t rn = list_next(it, wrap);
 #ifdef A4_LISTCHK_MUTANT
     rn ^= 4u;                                       /* the check's own test */
@@ -1439,6 +1461,15 @@ uint32_t a4_engv_52D0C(uint32_t it, uint32_t wrap)
     K[1]++; K[4] += n; if (n > K[5]) K[5] = n;
     if (rn != ro) K[2]++;
     if (in != io) K[3]++;
+#ifdef A4_LISTDIAG
+    if (rn != ro || in != io) {                     /* [6] with the list changed between the passes, [7] unchanged */
+        const uint32_t s1 = list_sig(it, &n1);
+        const uint32_t same = s0 == s1 && n0 == n1;
+        K[same ? 7 : 6]++;
+        a4_list_note((uint32_t)(uintptr_t)__builtin_return_address(0), i0, rn, ro);
+        a4_list_note(in, io, n0 | n1 << 8 | (wrap ? 1u : 0u) << 16 | same << 17, it);
+    }
+#endif
     return ro;
 #elif defined(A4_LISTAB)
     return ((*(volatile uint32_t *)0x00412C04u) & 1u) ? list_next(it, wrap) : a4_list_orig(it, wrap);

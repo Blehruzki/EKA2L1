@@ -17708,3 +17708,10 @@ render.
   runs on the audio worker, and the other 19 call sites may run on the main thread with the same iterator). Next: a
   check that records the list's signature (head, count, nodes) before ours and after the game's, the index as each
   pass found it, and the caller of each differing call -- to tell a race from a step that differs.
+- **A4_LISTDIAG (bench, with A4_LISTCHK):** a differing call is classed by the list's signature (head, length, node
+  addresses) before our pass against after the game's -- LSC1 [6] changed between the passes, [7] unchanged -- and
+  a4_list_note (a function that does nothing) is called twice with its caller, the index before, both results, both
+  indices, the lengths, the wrap flag and the iterator, for EKA2L1_PCTRACE_REGS at its entry. (LSC1 is cleared over 8
+  words now: lk128's bytes move.) lkd128 = c128 + A4_LISTCHK + A4_LISTDIAG b5e4c406, a4_list_note at 0x700FB320;
+  queued (q128h.sh) on the six destinations after the painter tables' check. ln128 still 978d33da; A4_LISTNEXT stays
+  off the line until the differences are named.
