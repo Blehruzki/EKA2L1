@@ -553,9 +553,18 @@ struct pfw {
  * so each format is one loop with nothing in it the format does not need. The colours of a paletted
  * sprite in a table filled as the walk meets each index (the colour table read only where the game's
  * loop reads it); 16-bit entries and a bit an index, ~560 bytes of the thread's 20 KB stack (0x5000). */
+/* Step 9 (A4_LUTNOINIT): a4_eng.c is built with every local zeroed (-ftrivial-auto-var-init=zero, phone round 68's
+ * icy cars), and that cleared this 512-byte table on every painter call -- pf_walk's and pf_pal8_fwd's (mc128: 62% of
+ * the bytes __aeabi_memclr8 clears, itself 0.8% of pfd126's frame). Neither reads an entry its bitset (lutv, cleared
+ * explicitly) has not marked made, so the table is left as the stack holds it. */
+#ifdef A4_LUTNOINIT
+#define PF_NOINIT __attribute__((uninitialized))
+#else
+#define PF_NOINIT
+#endif
 static inline __attribute__((always_inline)) void pf_walk(const struct pfw *p, const int PAL, const int NIB, const int APL, const int MODE)
 {
-    uint16_t lut[256];
+    uint16_t lut[256] PF_NOINIT;
     uint32_t lutv[8];
     if (PAL) for (uint32_t k = 0; k < (NIB ? 1u : 8u); k++) lutv[k] = 0;
     const uint32_t sx1 = p->sx1, xdir = p->xdir, dstepb = p->dstepb, key = p->key, ct = p->ct;
@@ -640,7 +649,7 @@ static void pf_pal8_fwd(const struct pfw *p)
 {
     const int32_t a15 = p->AT[15];
     if (a15 == 0) return;                           /* every pixel's al 0 */
-    uint16_t lut[256];
+    uint16_t lut[256] PF_NOINIT;
     uint32_t lutv[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
     const uint32_t isrc = p->isrc, key = p->key, ct = p->ct, mode = p->mode, lit4 = p->lit4, m1 = p->m1, m3 = p->m3;
     const uint32_t n = p->sx1 - p->sx0, step = p->sw * p->ydir, skip = p->rowskipb;
