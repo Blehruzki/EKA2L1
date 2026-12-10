@@ -17646,3 +17646,6 @@ render.
   in-session A/Bs put both sides under the same load. Rule from here: no build while a timing run (at_*, hc*) is in
   flight, and a timing run's CPUCAP windows are read before its abfit. c128 against c127f to be timed again on a quiet
   host after the queues.
+  (Amending the entry above: fp127's two runs, at_c127 and at_c127f, were on a quiet host -- 13 and 6 windows behind --
+  so its -0.29 ms (se 0.16) for -fomit-frame-pointer stands as measured; the "not established" was this afternoon's
+  load read as a session effect.)
