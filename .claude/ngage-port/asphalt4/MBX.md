@@ -17604,3 +17604,12 @@ render.
 - **ck128m (A4_CRKCHK_MUTANT: the row's last word, x 288-319, never taken; LA and New York): 287,708 rows, 4,479 with
   a crack bit, 19 rows flagged by both the hash and the pixel count** -- the rows whose cracks lay in that word. The
   check catches a skipped word.
+- **pab128 (c128's crack fill with A4_CRKAB and the gate: round 81-83's loop as crk_row_old on even renders, the new
+  crk_row_new on odd; LA, New York, Monaco alone, 100 s, 2e8 skipped, 1.5e9 credited; the boot fault only):**
+  | | old | new | new / old |
+  |---|---|---|---|
+  | LA | 1.10% | 0.19% | 0.17 |
+  | New York | 1.09% | 0.18% | 0.17 |
+  | Monaco | 1.06% | 0.20% | 0.18 |
+  (Each side on half the renders.) **A4_CRKFAST: exact, and ~83% cheaper -- ~1.8% of the frame** (the old as its
+  own function; inline in composite_rows it cost more, pfd126's ~2%). crk_run 0.02% beside them. Kept.
