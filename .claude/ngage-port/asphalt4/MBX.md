@@ -17437,3 +17437,7 @@ render.
   words. r11 stays callee-saved either way, and every game call that can reach the span trampolines (which clobber
   r8-r11) already goes through a4_gcall1, which saves r4-r11. Queued: srk127 / srm127 (A4_SHADROWSCHK and its mutant),
   then pfg127 / pfg127f (the two cuts by cycles, with and without the frame pointer; LA and Monaco, as pfd126).
+- **srk127 (C126 + A4_SHADROWS2 + A4_SHADROWSCHK, the six destinations, alltracks 60 s, the N95 profile + ASYNC; the
+  boot fault only on all six): 2,414 frames, 133,545 runs from the rows and 133,545 from the map, 0 frames
+  differing** (993 rows by the map, 131,081 one-run rows). srm127 (+ A4_SHADROWSMUT, LA): 284 of 294 frames flagged.
+  A4_SHADROWS2 is exact. pfg127 / pfg127f (the cost) running.
