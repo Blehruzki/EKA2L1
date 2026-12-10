@@ -17664,3 +17664,5 @@ render.
   six, framestat 6,321): 142,563 item boxes, every output (the four box words, both depth buckets, the return)
   compared with gitem_box's on the same item: 0 calls differing. 142,559 (99.997%) took the 32-bit path;** 4 had a
   rotation entry past +-16384 and went to gitem_box. The mutant (gm128) next.
+- **gm128 (A4_GBOXCHK_MUTANT: the last corner one unit right; LA): 27,256 boxes, 701 flagged (701 fields)** -- the
+  boxes whose right edge is that corner and moves by a pixel. The check catches a one-unit change in one corner.
