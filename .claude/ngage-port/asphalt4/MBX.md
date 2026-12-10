@@ -17718,3 +17718,7 @@ render.
 - **lm128 (A4_LISTCHK_MUTANT: our result changed; LA): 137,791 calls, all flagged in their results** (the mutant's
   own effect) **and 9 indices differing** -- the mutant leaves indices alone, so those 9 are the same phenomenon as
   lk128's 62, at about its rate (LA alone). The diagnostic (lkd128) will say what they are.
+- (The container restarted again during plb128's Monaco: the queues after it -- the fade's check, mutant and A/B, the
+  painters' tables' check, the iterator diagnostic -- were stopped before they ran. Every file stood; the stale
+  /tmp/.X99-lock removed, Xvfb started, all of it requeued in order as q128r.sh. plb128's LA and New York profiles
+  stand.)
