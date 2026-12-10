@@ -17517,3 +17517,10 @@ render.
   odd). C126 and c128 keep their bytes. gb128 = c128 + A4_GBOXFAST 2354a3df (1,045,144 bytes), gk128 (+ CHK)
   aebf0752, gm128 (+ _MUTANT) 4f8b6dde, gab128 (+ GBOXAB + the gate) 39f84559. Queued after q128 (q128b.sh): gk128 on
   the six destinations, gm128 on LA, pgb128 (LA / New York / Monaco).
+- **ck127f (c127f = C126 + A4_PAINTFWD2 + -fomit-frame-pointer, with A4_PAINTCHECK + A4_SHADROWSCHK + A4_GCDCHK +
+  A4_SPANDCHK; the six destinations, alltracks 60 s, the N95 profile + ASYNC; the boot fault only on all six, 5,713
+  frames): the painters 451,378 calls compared, 0 differing (0 pixels, 0 clip words; 1,069 past the buffers); the
+  shadow's rows 2,113 frames, 117,358 runs each way, 0 frames differing; CARDEFORM's hash 20,096 takes, 0 disagreeing
+  (74 bakes); the additive span 58,891 calls, 224,958 pixels, 0 differing.** (A4_SPANACHK's SPK1 shares SRC1's words
+  and was not in this build; it was checked in its own run, round 89 step 6.) c127f is exact on what the four check.
+  The battery (night Paris, pause / resume, the garage, reversing) running.
