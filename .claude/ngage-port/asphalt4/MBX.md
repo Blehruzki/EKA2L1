@@ -17917,3 +17917,15 @@ render.
   there now --, and the A/B's own extra layer on the lifted side, ins_lifted 0.06%, not counted against it.) **The hand
   insert about half the lifted one's cycles: ~0.36-0.43% of the frame. Exact (ik130). Kept.** With A4_STKMARGIN
   (~0.5%), c130 (C128 + both) is ~0.9% of the frame under C128 on the model.
+- **swt129 (pfs129.exe, LA 60 s; EKA2L1_PCTRACE over shr_walk's range from its first call, 4 M block entries: 48,932
+  calls; py/blkcnt.py): 81.7 blocks a call.** By the row block's count: 29,456 calls (60%) leave before a row (the face
+  outside the band or of no area), 4.2% of the blocks; faces of 1-3 rows 16.7% (49 blocks a row, 10.9 edge steps a
+  row); 4-11 rows 39.6% (35 a row, 7.6 steps); 12-39 rows 36.1% (23, 4.2 steps); 40 and more 3.5%. **Three quarters of
+  the walk is in faces of four rows or more whose bounds move several pixels a row, one step at a time** (the shadow's
+  faces flat on the road: shallow edges). Not a repeat of pab127 (A4_SHADROWS2: the same steps with the state in
+  registers, no gain): the number of steps is what goes.
+- **A4_SHADROWS3 (new, a4_gl.c, in A4_SHADROWS2's shr_rows):** each row's walk starts where the last row's moves would
+  put it -- x and its test moved by the same steps, kept in the walk's range (the test moved by its sx a clamped pixel)
+  -- and the walk's own loops then end at the least (greatest) x whose test holds, as from any start in the range.
+  Checked by A4_SHADROWSCHK (the rows' runs against the band map's, whose walk is the untouched shw_left / shw_right).
+  Builds (mk131) on c130: c131 (+ SHADROWS2 + SHADROWS3), sr131 (+ CHK), srm131 (+ MUT), psr131 (+ AB, the gate).

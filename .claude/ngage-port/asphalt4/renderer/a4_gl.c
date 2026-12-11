@@ -11608,6 +11608,9 @@ static uint32_t shr_piece(const uint32_t *m, uint32_t nw, uint32_t *pa, uint32_t
     for (k++; k < nw; k++) if (m[k]) return 2;
     *pa = a; *pb = e - 1u; return 1;
 }
+#if defined(A4_SHADROWS3) && !defined(A4_SHADROWS2)
+#error "A4_SHADROWS3 starts A4_SHADROWS2's row walk (shr_rows) from the last row's moves"
+#endif
 #ifdef A4_SHADROWS2
 /* Round 89 step 9 (pfd126: shr_walk 5.6% of the frame, its hot blocks the rows' bookkeeping, a dozen stack words a
  * row): the rows of one part of a face in a function of their own, the two bounds' state in locals and every x taken
@@ -11619,11 +11622,31 @@ static void __attribute__((noinline)) shr_rows(uint32_t *mrow, uint32_t *rrow, u
 {
     int32_t lx = lb->x, lf = lb->f, ux = ub->x, uf = ub->f;
     const int32_t lsx = lb->sx, lsr = lb->sr, usx = ub->sx, usr = ub->sr;
+#ifdef A4_SHADROWS3
+    /* Round 89 step 9 (swt129, shr_walk's blocks over an LA race: 76% of them in faces of 4 rows or more, 4-8 edge steps
+     * a row there -- shallow edges, a bound moving several pixels a row, a step at a time). Each row's walk starts where
+     * the last row's moves would put it (a straight edge's bound moves by the same whole number of pixels, or one more,
+     * each row), its test moved with it by the same steps (each step is the test's sx), and kept in the walk's range --
+     * [px0, px1 + 1] for the left bound, [px0 - 1, px1] for the right, the test moved by its sx for each pixel clamped.
+     * The walk then ends where it ends from any start in its range: the least (greatest) x whose test holds. */
+    int32_t ldx = 0, ldf = 0, udx = 0, udf = 0;
+#endif
     do {
+#ifdef A4_SHADROWS3
+        const int32_t lx0 = lx, lf0 = lf, ux0 = ux, uf0 = uf;
+        lx += ldx; lf += ldf; ux += udx; uf += udf;
+        if (lx > px1 + 1) { lf -= (lx - (px1 + 1)) * lsx; lx = px1 + 1; }
+        else if (lx < px0) { lf += (px0 - lx) * lsx; lx = px0; }
+        if (ux > px1) { uf -= (ux - px1) * usx; ux = px1; }
+        else if (ux < px0 - 1) { uf += (px0 - 1 - ux) * usx; ux = px0 - 1; }
+#endif
         while (lx <= px1 && lf < 0) { lx++; lf += lsx; }
         while (lx > px0 && lf - lsx >= 0) { lx--; lf -= lsx; }
         while (ux >= px0 && uf < 0) { ux--; uf -= usx; }
         while (ux < px1 && uf + usx >= 0) { ux++; uf += usx; }
+#ifdef A4_SHADROWS3
+        ldx = lx - lx0; ldf = lf - lf0; udx = ux - ux0; udf = uf - uf0;
+#endif
         if (ux >= lx) { shr_set(mrow, (uint32_t)lx, (uint32_t)ux); if (w < *rrow) *rrow = w; }
         lf += lsr; uf += usr;
         mrow += SHR_W; rrow++;
