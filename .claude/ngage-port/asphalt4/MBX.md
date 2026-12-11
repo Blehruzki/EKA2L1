@@ -17785,3 +17785,8 @@ render.
   the fade ~0.4%, the tables ~0.5% -- ~6% of the frame, ~2.4 ms a render on the bench, if they add.
 - **mfm128c (A4_MMFCHK_MUTANT: the block's first pixel off by one; LA): 384 of 384 calls flagged, 384 pixels** -- one
   a call, the mutant's. The fade's check catches a one-pixel error. A4_MMFADE is exact on these drives (mfk128c).
+- **ckA128 (C128 + CRKCHK + GBOXCHK + LISTCHK + MMFCHK + PAINTCHECK, the six destinations; the boot fault only on all
+  six, framestat 5,922), on C128's own code:** the crack fill 732,966 rows, 0 differing (4.2% with a crack bit); the
+  item box 124,881 calls, 0 differing; the fade 2,353 calls, 4,150,692 pixels, 0 differing; the painters 460,411
+  calls, 0 differing (931 past the buffers); the iterator 714,403 calls, 16 results and 53 indices differing -- the
+  shared iterator's race, at lk128 / lkd128's rate (named there). All five pieces hold together.
