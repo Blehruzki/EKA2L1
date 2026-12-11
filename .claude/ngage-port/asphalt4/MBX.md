@@ -17750,3 +17750,5 @@ render.
   (Ours counts the detour's re-entries at every row of the game's renders too: an upper bound.) **A4_MMFADE ~58%
   cheaper, ~0.35-0.4% of the frame; kept once its check (mfk128c) passes.** (mfm128, the first mutant run, faulted as
   mfk128 did, before the fix.)
+- (A third container restart, during luk128's first race: luk128, lkd128, mfk128c and mfm128c requeued in order as
+  q128t.sh. pmf128 stands.)
