@@ -17798,3 +17798,6 @@ render.
   takes, 0 disagreeing; the additive span 42,123 calls, 0 differing. C128's mixer and the C126 line's checked pieces
   hold together. The slip's third time (at_c127f2, bbc127, this): the scripts after bat128 go with alltracks2.sh /
   k2.sh's shorter hold (bat128, running, keeps its own).
+- **hc128 (C128, night Paris 240 s, C at 60 / 120 / 180 s): framestat 2,172, the boot fault only, 3 marks, 8
+  captures;** the marks whole at full size (the Eiffel Tower's street with the nitro flame, the chevron rail at THE
+  BANKS, the tunnel with the opponents; the HUD and the minimap -- A4_MMFADE's block -- in each).
