@@ -17774,3 +17774,12 @@ render.
   framestat 6,334): 2,649 calls, 4,672,836 pixels compared with the game's own loop on the same block, 0 differing;
   0 calls with an odd first pixel** (the block always starts word-aligned on these drives: the odd-start path is
   untested here, the same algebra one pixel at a time). A4_MMFADE is exact; the mutant (mfm128c) next.
+- **C128 (flags/C128.flags = C126 + A4_PAINTFWD2 + -fomit-frame-pointer + A4_CRKFAST + A4_GBOXFAST + A4_MIXFAST +
+  A4_LISTNEXT + A4_MMFADE + A4_LUTNOINIT): b74fef21, 1,047,112 bytes, built twice to the same bytes.** Each piece's
+  check and A/B was on c128 with that piece alone; the combination is checked on C128's own code: ckA128 (+ CRKCHK,
+  GBOXCHK, LISTCHK, MMFCHK, PAINTCHECK; 67f64f02) and ckB128 (+ MIXCHK and the C126 line's SHADROWSCHK, GCDCHK,
+  SPANDCHK; 52254f8a) -- no two of a build's checks share words. Then the battery on C128 (night Paris, pause /
+  resume, the garage, reversing) and c127f against C128 back to back on a quiet host (no builds alongside, the
+  CPUCAP windows read first): bat128.sh, queued after the fade's mutant. The sum of the A/Bs, against C126: the
+  painters ~0.9%, the frame pointer ~0.7%, the crack fill ~1.8%, the box ~0.25%, the mixer ~1.4%, the iterator ~0.4%,
+  the fade ~0.4%, the tables ~0.5% -- ~6% of the frame, ~2.4 ms a render on the bench, if they add.
