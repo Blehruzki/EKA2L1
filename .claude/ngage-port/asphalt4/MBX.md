@@ -17808,3 +17808,8 @@ render.
   ms a post median (135.5 mean) -- C126's and c127f's pace -- and 5.32 M instructions a post (c127f 5.54, C126
   5.64: -5.7% on C126);** the garage whole at the end (the BMW M6). (The garage runs show the host behind in half their
   CPUCAP windows, gs127f's as gs128's -- 17 and 16 of ~33 -- so their host ms is read as equal pace, not timed.)
+- **rv128 (C128, the Mini reversing from 60 s, LA, 120 s): framestat 2,157, the boot fault only;** the marks whole at
+  full size (the guardrail, the hills, the car, the HUD, the minimap).
+- **C128's battery passed: its checks on its own code (ckA128 all six, ckB128 the four before the script's slip),
+  night Paris, pause / resume, the garage at C126's pace, reversing -- the boot fault only throughout (bar the script's
+  EXIT GAME slip in ckB128).** The quiet timing (c127f against C128 back to back) running.
