@@ -17757,3 +17757,16 @@ render.
   987 past the buffers); by loop pf_pal8_fwd(2) 203,799, pf_apl_fwd2 130,987, others 129,920.** The tables left
   uninitialised change no pixel: A4_LUTNOINIT is exact on these drives. Kept (its saving is the clears' share of
   memclr8, ~0.5% of the frame, by construction).
+- **lkd128 (A4_LISTCHK + A4_LISTDIAG, the six destinations; the boot fault only on all six): 738,907 calls, 40 results
+  and 70 indices differing -- every one with the list unchanged between the passes (LSC1 [6] 0, [7] 70); 74 noted
+  through a4_list_note: all on one iterator (0x02132F10), from two call sites, +49E49 (50) and +4A10F (24).** In
+  each of the 74, exactly one pass steps from the index it began with (i0 + 1, or the end's n - 1 with 0) and the other
+  saw an index it did not write -- 33 or 32 in 71 of them, what a finished pass over the 34-node list leaves (n == idx:
+  put back to n - 1) -- in 45 the game's pass was the one hit, in 26 ours. In the first note our pass read index 33 a
+  few instructions after the check had read 9: nothing in this thread writes there between, so another thread did.
+  **Named: the game iterates one list with one shared iterator from two threads; the differences are that race,
+  widened by the check's two passes, not a step of ours.** A4_LISTNEXT's steps are the game's (read, and every
+  difference accounted for); kept for the line (plb128: ~35% of the iterator, ~0.4% of the frame) -- one walk a call
+  holds the shared index for less time than the game's two. **A lead for task 67** (the race-end fault in the mixer's
+  thread, "context +4 corrupted"): the game's sound code races on shared state across threads; +49E49 / +4A10F and the
+  threads they run on to be named when that task is taken up.
