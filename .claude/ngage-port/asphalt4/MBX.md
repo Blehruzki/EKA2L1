@@ -17752,3 +17752,8 @@ render.
   mfk128 did, before the fix.)
 - (A third container restart, during luk128's first race: luk128, lkd128, mfk128c and mfm128c requeued in order as
   q128t.sh. pmf128 stands.)
+- **luk128 (c128 + A4_LUTNOINIT + A4_PAINTCHECK, the six destinations; the boot fault only on all six, framestat
+  5,736): 466,145 painter calls compared with the game's own on the same input, 0 differing (0 pixels, 0 clip words;
+  987 past the buffers); by loop pf_pal8_fwd(2) 203,799, pf_apl_fwd2 130,987, others 129,920.** The tables left
+  uninitialised change no pixel: A4_LUTNOINIT is exact on these drives. Kept (its saving is the clears' share of
+  memclr8, ~0.5% of the frame, by construction).
