@@ -17838,3 +17838,13 @@ render.
   switch stays (exact, luk128; it removes the menus' clears), with no race gain counted; C128's A/B sum is ~4.2%, not
   ~4.7%, against which at_C128's -1.06 ms is read. The race's memclr8 is the lifted engine's frames: what the -ftrivial-
   auto-var-init=zero of round 68 costs (0.85%), to be weighed per function if taken up.
+- **pfd128 (C128 + the gate, a4_pg_on 0x700BA8B8 / off 0x700BA8CC; each destination alone, 100 s, 2e8 skipped, 1.5e9
+  credited; the boot fault only in all six; pfd128.exe e81f2874). Mean share of the six (pfd126's in brackets):**
+  the present's convert 15.8% (14.3), a4_comp_row 10.5% (9.6), shr_walk 5.9% (5.6), bb_row2 3.1% (4.3), shb_take 3.0%
+  (2.7), a4_gl_flush 2.5% (2.4), gcd_hash_fast 2.5% (2.3), the painters pf_apl_row 2.2 + pf_pal8_fwd2 2.0 (5.3 with
+  their old loops), engi_349F8 2.1% (1.9), a4_gobj_copy 2.0% (1.9), batch_draw 1.9% (1.8), gitem_box_new 1.7% (1.8),
+  +522A4 1.4%, the blur 1.3% (where it runs), tex_index 1.2%, composite_rows 0.9% (3.2), memclr8 0.85%, the iterator
+  (a4_engv_52D0C) 0.7% (the game's 0.75), mix_chan 0.6% (the mixer's loop 2.2). Every share is of a smaller frame,
+  so the untouched pieces rise. Left outside the two copies (26%, at their floor on the model; the phone's present
+  is smaller, round 89): the shadow (shr_walk, shb_take, shs_draw, shb_draw: 10.6%), the painters 4.2%, the billboard
+  copy 3.1%, the lifted mesh 2.1% -- and the memory-bound gcd_hash, gobj_copy, the reflection capture.
