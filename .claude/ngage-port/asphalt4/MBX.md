@@ -17901,3 +17901,8 @@ render.
   frames' stores); exact (ck129). Kept.** The ranking otherwise as pfd128's (the convert 15.5, a4_comp_row 10.3,
   shr_walk 5.9, bb_row2 4.1 -- Dubai's 8.2 --, shb_take 3.0, a4_gl_flush 2.6, gcd_hash_fast 2.5, the painters 4.2,
   engi_349F8 2.0). ik130 / im130 / pin130 (A4_INSFAST's check, mutant and A/B) running.
+- **ik130 (C128 + STKMARGIN + A4_INSFAST + A4_INSCHK, the six destinations, alltracks2 60 s, the N95 profile + ASYNC;
+  the boot fault only everywhere, framestat 6,265): 756,998 inserts with +3121E's key, the prediction against the
+  lifted insert: r0:r1 differing 0, the list or the byte not as predicted 0.** im130 (the mutant, LA): 95,229 taken,
+  93 flagged in the list (every 1,024th: 95,229 / 1,024 = 93) and 1 in r0:r1 (the one whose bucket + 1 crossed a
+  64-bucket byte) -- the check sees a bucket off. **A4_INSFAST exact.** pin130 (the A/B by cycles) running.
