@@ -17804,3 +17804,7 @@ render.
 - **pr128 (C128, night Paris 160 s, the pause menu with F1 at 40 / 80 / 120 s, RESUME RACE 3 s later): framestat
   1,586, the boot fault only;** each pause menu over the dimmed race, each resume back to a whole frame (the car, the
   scene, the HUD), as pr127f.
+- **gs128 (C128, the garage, 12 cars scrolled): framestat 1,070, the boot fault only; the last 400 posts 124.0 host
+  ms a post median (135.5 mean) -- C126's and c127f's pace -- and 5.32 M instructions a post (c127f 5.54, C126
+  5.64: -5.7% on C126);** the garage whole at the end (the BMW M6). (The garage runs show the host behind in half their
+  CPUCAP windows, gs127f's as gs128's -- 17 and 16 of ~33 -- so their host ms is read as equal pace, not timed.)
