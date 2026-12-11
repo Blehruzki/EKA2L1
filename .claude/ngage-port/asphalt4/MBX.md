@@ -17891,3 +17891,13 @@ render.
   word above it. A4_STKMARGIN exact as far as the lifted accessors go (a game function given an sp-derived pointer
   writes natively, outside the check: below its pointer's frame only by a negative index, not seen in the lift).
   pfs129 (the cost) running.
+- **pfs129 (c129 = C128 + A4_STKMARGIN + the gate; pfd128's script and windows: each destination alone, 100 s, 2e8
+  skipped, 1.5e9 credited; the boot fault only in all six; pfs129.exe 999466c0). Against pfd128:** __aeabi_memclr8
+  **0.85% -> 0.07%** of the frame (mean of the six; every destination 0.71-1.00 -> 0.06-0.08). The lifted functions'
+  shares (now carrying their frames' zero stores inline) 36.05 -> 37.00 summed over the six, within the windows'
+  spread: per present (each share over the present's convert, once a present), the lifted functions with memclr8
+  0.440 -> 0.407 of a convert (-7.5%; by destination -30% to +15%: the engine runs per game step, so its share per
+  present moves with the scene's render rate). **Net about -0.5% of the frame (the memclr's -0.78 points, less the
+  frames' stores); exact (ck129). Kept.** The ranking otherwise as pfd128's (the convert 15.5, a4_comp_row 10.3,
+  shr_walk 5.9, bb_row2 4.1 -- Dubai's 8.2 --, shb_take 3.0, a4_gl_flush 2.6, gcd_hash_fast 2.5, the painters 4.2,
+  engi_349F8 2.0). ik130 / im130 / pin130 (A4_INSFAST's check, mutant and A/B) running.
