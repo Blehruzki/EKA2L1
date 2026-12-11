@@ -668,7 +668,7 @@ static uint64_t engi_1F1F8(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[70]; uint8_t *spp = (uint8_t *)&stk[70 - 8];
+    uint32_t stk[70] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[70 - 8]; ENG_STKZ(16, 70 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 62u);
 #endif
@@ -2193,7 +2193,7 @@ static uint64_t engi_1DE78(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[130]; uint8_t *spp = (uint8_t *)&stk[130 - 8];
+    uint32_t stk[130] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[130 - 8]; ENG_STKZ(16, 130 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 122u);
 #endif
@@ -3737,7 +3737,7 @@ static uint64_t engi_1971E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[34]; uint8_t *spp = (uint8_t *)&stk[34 - 8];
+    uint32_t stk[34] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[34 - 8]; ENG_STKZ(16, 34 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 26u);
 #endif
@@ -3843,7 +3843,7 @@ static uint64_t engi_1B560(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[46]; uint8_t *spp = (uint8_t *)&stk[46 - 8];
+    uint32_t stk[46] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[46 - 8]; ENG_STKZ(16, 46 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 38u);
 #endif
@@ -4425,7 +4425,7 @@ static uint64_t engi_1B9E0(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(17, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -4636,7 +4636,7 @@ static uint64_t engi_1BB98(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(16, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -4780,7 +4780,7 @@ static uint64_t engi_1BD1C(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(16, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -4896,7 +4896,7 @@ static uint64_t engi_1BDEC(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(17, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -4997,7 +4997,7 @@ static uint64_t engi_1BE70(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(16, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -5127,7 +5127,7 @@ static uint64_t engi_1BF26(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(16, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -5365,7 +5365,7 @@ static uint64_t engi_1C0B0(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[32]; uint8_t *spp = (uint8_t *)&stk[32 - 8];
+    uint32_t stk[32] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[32 - 8]; ENG_STKZ(16, 32 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 24u);
 #endif
@@ -5550,7 +5550,7 @@ static uint64_t engi_1C276(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(17, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -5711,7 +5711,7 @@ static uint64_t engi_1C350(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(16, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -5873,7 +5873,7 @@ static uint64_t engi_1CEC2(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[60]; uint8_t *spp = (uint8_t *)&stk[60 - 8];
+    uint32_t stk[60] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[60 - 8]; ENG_STKZ(16, 60 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 52u);
 #endif
@@ -6294,7 +6294,7 @@ static uint64_t engi_1CDDA(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[36]; uint8_t *spp = (uint8_t *)&stk[36 - 8];
+    uint32_t stk[36] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[36 - 8]; ENG_STKZ(16, 36 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 28u);
 #endif
@@ -6452,7 +6452,7 @@ static uint64_t engi_1EA64(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[60]; uint8_t *spp = (uint8_t *)&stk[60 - 8];
+    uint32_t stk[60] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[60 - 8]; ENG_STKZ(16, 60 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 52u);
 #endif
@@ -7572,7 +7572,7 @@ static uint64_t engi_226E8(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[60]; uint8_t *spp = (uint8_t *)&stk[60 - 8];
+    uint32_t stk[60] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[60 - 8]; ENG_STKZ(16, 60 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 52u);
 #endif
@@ -7770,7 +7770,7 @@ static uint64_t engi_22832(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[42]; uint8_t *spp = (uint8_t *)&stk[42 - 8];
+    uint32_t stk[42] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[42 - 8]; ENG_STKZ(16, 42 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 34u);
 #endif
@@ -7927,7 +7927,7 @@ static uint64_t engi_1FD5C(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(16, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -7967,7 +7967,7 @@ static uint64_t engi_1FD0E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(16, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -8039,7 +8039,7 @@ static uint64_t engi_2292A(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[54]; uint8_t *spp = (uint8_t *)&stk[54 - 8];
+    uint32_t stk[54] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[54 - 8]; ENG_STKZ(16, 54 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 46u);
 #endif
@@ -8488,7 +8488,7 @@ static uint64_t engi_1FDEC(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[36]; uint8_t *spp = (uint8_t *)&stk[36 - 8];
+    uint32_t stk[36] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[36 - 8]; ENG_STKZ(16, 36 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 28u);
 #endif
@@ -8712,7 +8712,7 @@ static uint64_t engi_1FF56(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[78]; uint8_t *spp = (uint8_t *)&stk[78 - 8];
+    uint32_t stk[78] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[78 - 8]; ENG_STKZ(16, 78 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 70u);
 #endif
@@ -9383,7 +9383,7 @@ static uint64_t engi_239B6(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[80]; uint8_t *spp = (uint8_t *)&stk[80 - 8];
+    uint32_t stk[80] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[80 - 8]; ENG_STKZ(16, 80 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 72u);
 #endif
@@ -10061,7 +10061,7 @@ static uint64_t engi_22C60(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[46]; uint8_t *spp = (uint8_t *)&stk[46 - 8];
+    uint32_t stk[46] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[46 - 8]; ENG_STKZ(16, 46 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 38u);
 #endif
@@ -10166,7 +10166,7 @@ static uint64_t engi_141B0(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[106]; uint8_t *spp = (uint8_t *)&stk[106 - 8];
+    uint32_t stk[106] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[106 - 8]; ENG_STKZ(16, 106 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 98u);
 #endif
@@ -13491,7 +13491,7 @@ static uint64_t engi_0FB12(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[60]; uint8_t *spp = (uint8_t *)&stk[60 - 8];
+    uint32_t stk[60] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[60 - 8]; ENG_STKZ(16, 60 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 52u);
 #endif
@@ -14150,7 +14150,7 @@ static uint64_t engi_0F1B0(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[46]; uint8_t *spp = (uint8_t *)&stk[46 - 8];
+    uint32_t stk[46] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[46 - 8]; ENG_STKZ(16, 46 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 38u);
 #endif
@@ -14576,7 +14576,7 @@ static uint64_t engi_0F60A(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[32]; uint8_t *spp = (uint8_t *)&stk[32 - 8];
+    uint32_t stk[32] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[32 - 8]; ENG_STKZ(16, 32 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 24u);
 #endif
@@ -14645,7 +14645,7 @@ static uint64_t engi_2202C(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[32]; uint8_t *spp = (uint8_t *)&stk[32 - 8];
+    uint32_t stk[32] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[32 - 8]; ENG_STKZ(16, 32 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 24u);
 #endif
@@ -14736,7 +14736,7 @@ static uint64_t engi_12DEC(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[38]; uint8_t *spp = (uint8_t *)&stk[38 - 8];
+    uint32_t stk[38] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[38 - 8]; ENG_STKZ(16, 38 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 30u);
 #endif
@@ -15065,7 +15065,7 @@ static uint64_t engi_05968(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[68]; uint8_t *spp = (uint8_t *)&stk[68 - 8];
+    uint32_t stk[68] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[68 - 8]; ENG_STKZ(16, 68 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 60u);
 #endif
@@ -15811,7 +15811,7 @@ static uint64_t engi_04B40(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[94]; uint8_t *spp = (uint8_t *)&stk[94 - 8];
+    uint32_t stk[94] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[94 - 8]; ENG_STKZ(16, 94 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 86u);
 #endif
@@ -16370,7 +16370,7 @@ static uint64_t engi_049C4(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[32]; uint8_t *spp = (uint8_t *)&stk[32 - 8];
+    uint32_t stk[32] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[32 - 8]; ENG_STKZ(16, 32 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 24u);
 #endif
@@ -16585,7 +16585,7 @@ static uint64_t engi_1BB1E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[28]; uint8_t *spp = (uint8_t *)&stk[28 - 8];
+    uint32_t stk[28] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[28 - 8]; ENG_STKZ(17, 28 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 20u);
 #endif
@@ -16687,7 +16687,7 @@ static uint64_t engi_1BC5E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(16, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -16813,7 +16813,7 @@ static uint64_t engi_1B954(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -16905,7 +16905,7 @@ static uint64_t engi_2217C(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[30]; uint8_t *spp = (uint8_t *)&stk[30 - 8];
+    uint32_t stk[30] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[30 - 8]; ENG_STKZ(16, 30 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 22u);
 #endif
@@ -16970,7 +16970,7 @@ static uint64_t engi_29736(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[52]; uint8_t *spp = (uint8_t *)&stk[52 - 8];
+    uint32_t stk[52] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[52 - 8]; ENG_STKZ(16, 52 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 44u);
 #endif
@@ -17484,7 +17484,7 @@ static uint64_t engi_349F8(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[38]; uint8_t *spp = (uint8_t *)&stk[38 - 8];
+    uint32_t stk[38] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[38 - 8]; ENG_STKZ(16, 38 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 30u);
 #endif
@@ -17654,7 +17654,7 @@ static uint64_t engi_349B0(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[28]; uint8_t *spp = (uint8_t *)&stk[28 - 8];
+    uint32_t stk[28] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[28 - 8]; ENG_STKZ(16, 28 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 20u);
 #endif
@@ -17724,7 +17724,7 @@ static uint64_t engi_345E4(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[36]; uint8_t *spp = (uint8_t *)&stk[36 - 8];
+    uint32_t stk[36] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[36 - 8]; ENG_STKZ(16, 36 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 28u);
 #endif
@@ -17862,7 +17862,7 @@ static uint64_t engi_523A2(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -17905,7 +17905,7 @@ static uint64_t engi_523C4(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -17948,7 +17948,7 @@ static uint64_t engi_523E6(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -17991,7 +17991,7 @@ static uint64_t engi_3118E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[36]; uint8_t *spp = (uint8_t *)&stk[36 - 8];
+    uint32_t stk[36] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[36 - 8]; ENG_STKZ(17, 36 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 28u);
 #endif
@@ -18089,7 +18089,7 @@ static uint64_t engi_3121E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -18138,7 +18138,7 @@ static uint64_t engi_3015E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[60]; uint8_t *spp = (uint8_t *)&stk[60 - 8];
+    uint32_t stk[60] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[60 - 8]; ENG_STKZ(16, 60 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 52u);
 #endif
@@ -18741,7 +18741,7 @@ static uint64_t engi_0CE8C(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[38]; uint8_t *spp = (uint8_t *)&stk[38 - 8];
+    uint32_t stk[38] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[38 - 8]; ENG_STKZ(16, 38 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 30u);
 #endif
@@ -18897,7 +18897,7 @@ static uint64_t engi_0D3BA(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[222]; uint8_t *spp = (uint8_t *)&stk[222 - 8];
+    uint32_t stk[222] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[222 - 8]; ENG_STKZ(16, 222 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 214u);
 #endif
@@ -22376,7 +22376,7 @@ static uint64_t engi_01D76(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22407,7 +22407,7 @@ static uint64_t engi_0203A(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22446,7 +22446,7 @@ static uint64_t engi_0206E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22480,7 +22480,7 @@ static uint64_t engi_0397E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[34]; uint8_t *spp = (uint8_t *)&stk[34 - 8];
+    uint32_t stk[34] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[34 - 8]; ENG_STKZ(17, 34 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 26u);
 #endif
@@ -22571,7 +22571,7 @@ static uint64_t engi_039FE(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22602,7 +22602,7 @@ static uint64_t engi_03FE6(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22651,7 +22651,7 @@ static uint64_t engi_064C2(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22687,7 +22687,7 @@ static uint64_t engi_064D4(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22731,7 +22731,7 @@ static uint64_t engi_0663E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22763,7 +22763,7 @@ static uint64_t engi_0691E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22799,7 +22799,7 @@ static uint64_t engi_06E1E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22835,7 +22835,7 @@ static uint64_t engi_0CE5C(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22878,7 +22878,7 @@ static uint64_t engi_13148(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -22918,7 +22918,7 @@ static uint64_t engi_13242(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[28]; uint8_t *spp = (uint8_t *)&stk[28 - 8];
+    uint32_t stk[28] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[28 - 8]; ENG_STKZ(17, 28 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 20u);
 #endif
@@ -22978,7 +22978,7 @@ static uint64_t engi_133E4(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23009,7 +23009,7 @@ static uint64_t engi_18C9A(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23063,7 +23063,7 @@ static uint64_t engi_19184(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23091,7 +23091,7 @@ static uint64_t engi_1918E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23118,7 +23118,7 @@ static uint64_t engi_193CE(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23151,7 +23151,7 @@ static uint64_t engi_1B304(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -23236,7 +23236,7 @@ static uint64_t engi_1C44C(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23298,7 +23298,7 @@ static uint64_t engi_212C6(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -23386,7 +23386,7 @@ static uint64_t engi_21F98(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23417,7 +23417,7 @@ static uint64_t engi_21FA2(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23448,7 +23448,7 @@ static uint64_t engi_21FAC(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23479,7 +23479,7 @@ static uint64_t engi_313AA(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23539,7 +23539,7 @@ static uint64_t engi_3145C(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23594,7 +23594,7 @@ static uint64_t engi_31D02(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -23640,7 +23640,7 @@ static uint64_t engi_31D28(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -23691,7 +23691,7 @@ static uint64_t engi_32156(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23733,7 +23733,7 @@ static uint64_t engi_321BC(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[28]; uint8_t *spp = (uint8_t *)&stk[28 - 8];
+    uint32_t stk[28] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[28 - 8]; ENG_STKZ(16, 28 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 20u);
 #endif
@@ -23799,7 +23799,7 @@ static uint64_t engi_3220C(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23838,7 +23838,7 @@ static uint64_t engi_3227E(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -23897,7 +23897,7 @@ static uint64_t engi_32558(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -23927,7 +23927,7 @@ static uint64_t engi_370AE(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[28]; uint8_t *spp = (uint8_t *)&stk[28 - 8];
+    uint32_t stk[28] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[28 - 8]; ENG_STKZ(17, 28 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 20u);
 #endif
@@ -23988,7 +23988,7 @@ static uint64_t engi_37450(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[28]; uint8_t *spp = (uint8_t *)&stk[28 - 8];
+    uint32_t stk[28] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[28 - 8]; ENG_STKZ(17, 28 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 20u);
 #endif
@@ -24049,7 +24049,7 @@ static uint64_t engi_52182(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(17, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -24089,7 +24089,7 @@ static uint64_t engi_521A0(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -24128,7 +24128,7 @@ static uint64_t engi_52206(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -24164,7 +24164,7 @@ static uint64_t engi_522F0(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[28]; uint8_t *spp = (uint8_t *)&stk[28 - 8];
+    uint32_t stk[28] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[28 - 8]; ENG_STKZ(17, 28 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 20u);
 #endif
@@ -24226,7 +24226,7 @@ static uint64_t engi_52540(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(16, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -24267,7 +24267,7 @@ static uint64_t engi_52562(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[26]; uint8_t *spp = (uint8_t *)&stk[26 - 8];
+    uint32_t stk[26] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[26 - 8]; ENG_STKZ(16, 26 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 18u);
 #endif
@@ -24308,7 +24308,7 @@ static uint64_t engi_52C88(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif
@@ -24347,7 +24347,7 @@ static uint64_t engi_52F80(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, u
 {
     uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;
     uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];
-    uint32_t stk[24]; uint8_t *spp = (uint8_t *)&stk[24 - 8];
+    uint32_t stk[24] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[24 - 8]; ENG_STKZ(16, 24 - 8);
 #ifdef A4_STKPOISON
     a4_stkpoison(stk, 16u);
 #endif

@@ -17861,3 +17861,16 @@ render.
   (the frame lift.py counts; checked: N matches its formula from the text's own decrements in every one), so sp never
   goes below the frame and no S32 offset (>= 0 from sp) reaches the margin. Of each clear, 64 bytes are that margin:
   engi_349B0's whole clear (its frame is its push, written before any read), about half of the race's bytes.
+- **A4_STKMARGIN (new, a4_eng.c; lift.py and the two lifted files' stack lines):** each lifted function's array
+  declared `stk[N] ENG_STKNI` and followed by `ENG_STKZ(lo, N - 8)`, lo the margin's top (lift.py: 0 when sp goes
+  lower after the first eight instructions -- none so far). With the switch the array is out of the zero-init and
+  the frame zeroed explicitly (every addressable word as before); without it both macros are empty. **A4_STKMARGINCHK**
+  (bench): every access through the lifted accessors (L32 ... S32, MEM32 ...) tested against the function's margin,
+  'STK1' at 0x4216A0 ([1] lifted calls, [2] accesses in a margin, [3] the last one's byte offset, [4] its function's
+  return address); **A4_STKMARGINMUT** its mutant (the margin's top a word higher: the frame's lowest word, a push's).
+  Builds (mk129): C128 again with the new stack lines **b74fef21, 1,047,112 bytes: C128's bytes**; c129 (C128 +
+  STKMARGIN) c85627e5, 1,048,472 (+1,360: the frames' zeros as inline stores); sk129 (+ CHK) dc075bf7; sm129 (+ MUT)
+  4e88eed3; pfs129 (c129 + the gate, a4_pg_on / off at pfd128's addresses) 999466c0. **The blob's __aeabi_memclr
+  call sites 43 -> 7 (pfd128.elf, pfs129.elf); engi_349B0's gone (five zero stores left).** ck129 (sk129 on the six
+  destinations with alltracks2 / k2.sh's 0.3 s hold -- the script's first run --, then sm129 on LA) running; pfs129
+  (the six destinations alone, pfd128's script) after it.

@@ -345,12 +345,17 @@ def lift(start):
         if i.mnemonic == 'push': frame += 4 * len(i.operands)
         elif i.mnemonic == 'sub' and i.op_str.startswith('sp'): frame += i.operands[-1].imm
     stkw = (frame + 64 + 32 + 7) // 8 * 2      # words: the frame, a margin, the eight argument words
+    # round 89 step 9 (A4_STKMARGIN, renderer/a4_eng.c): the words below the frame, the margin, are never addressed when
+    # every sp decrement is one of the first eight instructions' (sp then never goes below the frame, and no Thumb
+    # stack offset is negative); ENG_STKZ zeroes from mlo up, so a function whose sp goes lower later zeroes it all
+    late = any(i.mnemonic == 'push' or (i.mnemonic == 'sub' and i.op_str.startswith('sp')) for i in ins[8:])
+    mlo = 0 if late else stkw - 8 - frame // 4
     hdr = ('/* +%05X, %d instructions (tools/lift.py) */\n' % (start, len(ins)) +
            'static uint64_t engi_%05X(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, uint32_t s0, uint32_t s1, uint32_t s2, uint32_t s3,\n'
            '                  uint32_t s4, uint32_t s5, uint32_t s6, uint32_t s7, uint32_t *o23, uint32_t lr0)\n{\n' % start +
            '    uint32_t r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, lr = lr0, t = 0;\n'
            '    uint32_t fN = 0, fZ = 0, fC = 0, fV = 0, r23[2];\n'
-           '    uint32_t stk[%d]; uint8_t *spp = (uint8_t *)&stk[%d - 8];\n' % (stkw, stkw) +
+           '    uint32_t stk[%d] ENG_STKNI; uint8_t *spp = (uint8_t *)&stk[%d - 8]; ENG_STKZ(%d, %d - 8);\n' % (stkw, stkw, mlo, stkw) +
            '#ifdef A4_STKPOISON\n    a4_stkpoison(stk, %du);\n#endif\n' % (stkw - 8) +
            '    stk[%d] = s0; stk[%d] = s1; stk[%d] = s2; stk[%d] = s3;\n' % (stkw - 8, stkw - 7, stkw - 6, stkw - 5) +
            '    stk[%d] = s4; stk[%d] = s5; stk[%d] = s6; stk[%d] = s7;\n' % (stkw - 4, stkw - 3, stkw - 2, stkw - 1) +

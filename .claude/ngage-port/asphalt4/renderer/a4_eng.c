@@ -333,6 +333,89 @@ static uint64_t eng_h_345e4(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, 
     return ((uint64_t)o1 << 32) | any;
 }
 #endif
+/* Round 89 step 9 (A4_STKMARGIN; mcr128: the race's __aeabi_memclr8, 0.85% of the frame, is the lifted functions' stack
+ * arrays, which round 68's -ftrivial-auto-var-init=zero clears at every call). A lifted function's stk[N] is the eight
+ * argument words at its top, the frame below them (the first eight instructions' push and sub sp), and a margin below
+ * the frame (lift.py's 64 bytes). ENG_STKZ(lo, N - 8) names the margin's top: lo is 0 when sp goes lower after the
+ * first eight instructions; in every function lifted so far it does not, so sp never goes below the frame and no stack
+ * offset (Thumb's are >= 0) reaches the margin. With A4_STKMARGIN the array is left out of the zero-init and the frame
+ * zeroed explicitly: every word the function can address holds what it held, the margin's clear is gone (engi_349B0's
+ * whole one: its frame is its push, written before it is read). Without it the macros are empty: the build as before.
+ * A4_STKMARGINCHK (bench): every access the lifted code makes through its accessors is tested against the function's
+ * margin -- 'STK1' at 0x4216A0: [1] lifted calls, [2] accesses in a margin, [3] the last one's byte offset in stk, [4]
+ * its function's return address; A4_STKMARGINMUT moves the margin's top up a word (the frame's lowest, which a push
+ * writes), the check's own test. */
+#if defined(A4_STKMARGINCHK) && (!defined(A4_STKMARGIN) || defined(A4_CRKCHK) || defined(A4_MIXCHK) || defined(A4_BBROWCEN))
+#error "A4_STKMARGINCHK checks A4_STKMARGIN, in 'STK1' at 0x4216A0 (A4_CRKCHK's, A4_MIXCHK's and A4_BBROWCEN's words)"
+#endif
+#if defined(A4_STKMARGIN) && defined(A4_STKPOISON)
+#error "A4_STKMARGIN zeroes the frame itself; A4_STKPOISON's junk is the other bench"
+#endif
+#if defined(A4_STKMARGINMUT) && !defined(A4_STKMARGINCHK)
+#error "A4_STKMARGINMUT is A4_STKMARGINCHK's mutant"
+#endif
+#ifdef A4_STKMARGIN
+#define ENG_STKNI __attribute__((uninitialized))
+#ifdef A4_STKMARGINCHK
+#ifdef A4_STKMARGINMUT
+#define STKM_MUT 1u
+#else
+#define STKM_MUT 0u
+#endif
+static void a4_stkm_entry(void)
+{
+    volatile uint32_t *K = (volatile uint32_t *)0x004216A0u;
+    if (K[0] != 0x314B5453u) { for (uint32_t k = 1; k < 8u; k++) K[k] = 0; K[0] = 0x314B5453u; }   /* 'STK1' */
+    K[1]++;
+}
+static inline uintptr_t a4_stkm_chk(uintptr_t a, const uint32_t *stk, uintptr_t hi, uint32_t lr)
+{
+    if (a - (uintptr_t)stk < hi - (uintptr_t)stk) {
+        volatile uint32_t *K = (volatile uint32_t *)0x004216A0u;
+        K[2]++; K[3] = (uint32_t)(a - (uintptr_t)stk); K[4] = lr;
+    }
+    return a;
+}
+#define ENG_STKZ(lo, hi) const uintptr_t stkm_hi_ = (uintptr_t)&stk[(lo) + STKM_MUT]; a4_stkm_entry(); \
+    for (uint32_t k_ = (lo); k_ < (hi); k_++) stk[k_] = 0
+#define STKM_A(a) a4_stkm_chk((uintptr_t)(a), stk, stkm_hi_, lr0)
+#undef MEM32
+#undef MEM16
+#undef MEM8
+#undef MEMS16
+#undef MEMS8
+#undef L32
+#undef L16
+#undef L8
+#undef LS16
+#undef LS8
+#undef S32
+#undef S16
+#undef S8
+#undef SS16
+#undef SS8
+#define MEM32(a)  (*(volatile uint32_t *)STKM_A(a))
+#define MEM16(a)  (*(volatile uint16_t *)STKM_A(a))
+#define MEM8(a)   (*(volatile uint8_t *)STKM_A(a))
+#define MEMS16(a) (*(volatile int16_t *)STKM_A(a))
+#define MEMS8(a)  (*(volatile int8_t *)STKM_A(a))
+#define L32(a)  (*(a4_u32a *)STKM_A(a))
+#define L16(a)  (*(a4_u16a *)STKM_A(a))
+#define L8(a)   (*(a4_u8a *)STKM_A(a))
+#define LS16(a) (*(a4_s16a *)STKM_A(a))
+#define LS8(a)  (*(a4_s8a *)STKM_A(a))
+#define S32(o)  (*(a4_u32a *)STKM_A(spp + (o)))
+#define S16(o)  (*(a4_u16a *)STKM_A(spp + (o)))
+#define S8(o)   (*(a4_u8a *)STKM_A(spp + (o)))
+#define SS16(o) (*(a4_s16a *)STKM_A(spp + (o)))
+#define SS8(o)  (*(a4_s8a *)STKM_A(spp + (o)))
+#else
+#define ENG_STKZ(lo, hi) do { for (uint32_t k_ = (lo); k_ < (hi); k_++) stk[k_] = 0; } while (0)
+#endif
+#else
+#define ENG_STKNI
+#define ENG_STKZ(lo, hi) do { } while (0)
+#endif
 #define sp ((uint32_t)(uintptr_t)spp)     /* the lifted code's stack pointer as a value (lift.py: spp the pointer) */
 #include "eng/lifted.c"
 #ifdef A4_ENG7
@@ -345,6 +428,39 @@ static uint64_t eng_h_345e4(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, 
 #include "eng/lifted7.c"
 #endif
 #undef sp
+#ifdef A4_STKMARGINCHK
+/* the checked accessors were the lifted code's (they name its stk): the plain ones again, as a4_eng.h has them */
+#undef MEM32
+#undef MEM16
+#undef MEM8
+#undef MEMS16
+#undef MEMS8
+#undef L32
+#undef L16
+#undef L8
+#undef LS16
+#undef LS8
+#undef S32
+#undef S16
+#undef S8
+#undef SS16
+#undef SS8
+#define MEM32(a)  (*(volatile uint32_t *)(uintptr_t)(a))
+#define MEM16(a)  (*(volatile uint16_t *)(uintptr_t)(a))
+#define MEM8(a)   (*(volatile uint8_t *)(uintptr_t)(a))
+#define MEMS16(a) (*(volatile int16_t *)(uintptr_t)(a))
+#define MEMS8(a)  (*(volatile int8_t *)(uintptr_t)(a))
+#define L32(a)  (*(a4_u32a *)(uintptr_t)(a))
+#define L16(a)  (*(a4_u16a *)(uintptr_t)(a))
+#define L8(a)   (*(a4_u8a *)(uintptr_t)(a))
+#define LS16(a) (*(a4_s16a *)(uintptr_t)(a))
+#define LS8(a)  (*(a4_s8a *)(uintptr_t)(a))
+#define S32(o)  (*(a4_u32a *)(spp + (o)))
+#define S16(o)  (*(a4_u16a *)(spp + (o)))
+#define S8(o)   (*(a4_u8a *)(spp + (o)))
+#define SS16(o) (*(a4_s16a *)(spp + (o)))
+#define SS8(o)  (*(a4_s8a *)(spp + (o)))
+#endif
 #pragma clang diagnostic pop
 #ifdef A4_ABCYCLE13
 #undef a4_engv_349F8
