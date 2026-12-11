@@ -17848,3 +17848,16 @@ render.
   so the untouched pieces rise. Left outside the two copies (26%, at their floor on the model; the phone's present
   is smaller, round 89): the shadow (shr_walk, shb_take, shs_draw, shb_draw: 10.6%), the painters 4.2%, the billboard
   copy 3.1%, the lifted mesh 2.1% -- and the memory-bound gcd_hash, gobj_copy, the reflection capture.
+- **mcr128 (pfd128.exe, LA 60 s, the N95 profile + ASYNC; __aeabi_memclr8's entries with their registers, armed at
+  shb_take's first entry and counted between the first and the last shb_take -- the race frames only; the boot fault
+  only; py/mcrank2.py). Not a repeat of mc128 (whole session, menus included).** 235,835 clears, 28.4 MB, in ~1,300
+  renders (~180 and ~21 KB a render): engi_349B0 113,904 calls (25.7% of the bytes, 64 each), engi_22C60 32,090
+  (15.4%, 136), engi_239B6 16,046 (15.1%, 268), pf_pal8_fwd2 1,984 (7.2%, 1,024: its colour table, whose zero is
+  its "not made" -- needed), engi_1DE78 (5.0%, 448), engi_1F1F8 (3.9%), engi_1FDEC (3.1%, 80) ... -- the lifted
+  engine's zeroed stack arrays (round 68's -ftrivial-auto-var-init=zero), every lifted function's.
+- Read from the lifted C (eng/lifted.c, lifted7.c; 98 functions): each one's stack array is stk[N], the frame at its
+  top (the eight argument words, then the prologue's push / sub sp), and **below the frame a 16- or 17-word margin**
+  (lift.py: N = (frame + 64 + 32 + 7) / 8 * 2 words). In all 98 every sp decrement is in the first eight instructions
+  (the frame lift.py counts; checked: N matches its formula from the text's own decrements in every one), so sp never
+  goes below the frame and no S32 offset (>= 0 from sp) reaches the margin. Of each clear, 64 bytes are that margin:
+  engi_349B0's whole clear (its frame is its push, written before any read), about half of the race's bytes.
