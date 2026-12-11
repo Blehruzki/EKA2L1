@@ -17934,3 +17934,11 @@ render.
   rows and 151,260 from the band map, 0 frames differing;** 148,845 one-run rows, 960 rows by the map, no frame all
   by the map. srm131 (the mutant: the first one-run row's depth off by one in the hash, LA): 373 of 385 frames
   flagged. **A4_SHADROWS3 exact.** psr131 (the A/B by cycles) running.
+- **psr131 (c130 + SHADROWS2 + SHADROWS3 + A4_SHADROWSAB + the gate: shr_walk on even frames, shr_walk2 + shr_rows on
+  odd; LA, New York, Monaco alone, 100 s, 2e8 / 1.5e9; the boot fault only): the new walk 1.18, 1.19, 1.17 times the
+  old (3.93% against 3.33% of the frame, LA).** Read from psr131.elf: shr_rows' row loop spills -- its hot block (23%
+  of it) is the row's bookkeeping with a dozen stack loads and stores, the four last-row moves and the row's starting
+  x and test added to state that already filled the registers. And swt129's "steps a row" counted the step loops'
+  block entries, which include each loop's first test, not only its steps: the walk takes about two steps a bound a
+  row, too few for a start guess to pay. **A4_SHADROWS3 exact (sr131) and slower: dropped, kept as a bench switch.**
+  The walk's cost is its per-row and per-face bookkeeping, as pab127 found for SHADROWS2.
