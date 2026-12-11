@@ -17828,3 +17828,13 @@ render.
   -4 since r91t --, fix the race-end fault with the iterator's lead, or keep grinding): "Keep grinding".** r91v held on
   the bench. Next: a profile of C128 on the six destinations (pfd128, as pfd126) to rank what is left, since step 9's
   cuts moved the ranking; then the pieces it names, each exact with its check and A/B as before.
+- **Correction (Rule 4, read from pfd128): A4_LUTNOINIT saves ~nothing in races.** __aeabi_memclr8 (a 56-byte
+  function, its store loop at +0x10) costs the same in pfd128 as in pfd126 -- LA 0.669% against 0.654% at the loop;
+  0.85% of the frame over the six against 0.81% -- although C128's blob has the four painter call sites gone (C128 43
+  memclr calls, c128 47; checked in C128.elf and pfd128.elf). mc128's trace ran over the whole LA session from boot,
+  so its ranking was the menus' as much as the race's: the painter tables' clears are the menu screens' painting, and
+  in the race window the clears are the lifted engine's zeroed frames (engi_349B0's 64 bytes a call, ...). The claim
+  "~0.5% of the frame" above was the trace's whole-session share read as a race share -- not measured in a race. The
+  switch stays (exact, luk128; it removes the menus' clears), with no race gain counted; C128's A/B sum is ~4.2%, not
+  ~4.7%, against which at_C128's -1.06 ms is read. The race's memclr8 is the lifted engine's frames: what the -ftrivial-
+  auto-var-init=zero of round 68 costs (0.85%), to be weighed per function if taken up.
