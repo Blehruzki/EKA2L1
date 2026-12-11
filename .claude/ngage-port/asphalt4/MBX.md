@@ -17770,3 +17770,7 @@ render.
   holds the shared index for less time than the game's two. **A lead for task 67** (the race-end fault in the mixer's
   thread, "context +4 corrupted"): the game's sound code races on shared state across threads; +49E49 / +4A10F and the
   threads they run on to be named when that task is taken up.
+- **mfk128c (the fade's check, armed on the loop's first row; the six destinations; the boot fault only on all six,
+  framestat 6,334): 2,649 calls, 4,672,836 pixels compared with the game's own loop on the same block, 0 differing;
+  0 calls with an odd first pixel** (the block always starts word-aligned on these drives: the odd-start path is
+  untested here, the same algebra one pixel at a time). A4_MMFADE is exact; the mutant (mfm128c) next.
