@@ -17790,3 +17790,11 @@ render.
   item box 124,881 calls, 0 differing; the fade 2,353 calls, 4,150,692 pixels, 0 differing; the painters 460,411
   calls, 0 differing (931 past the buffers); the iterator 714,403 calls, 16 results and 53 indices differing -- the
   shared iterator's race, at lk128 / lkd128's rate (named there). All five pieces hold together.
+- **ckB128 (C128 + MIXCHK + SHADROWSCHK + GCDCHK + SPANDCHK, the six destinations): LA, New York, Paris and Monaco
+  raced; at Monaco's exit the script's EXIT GAME slip again (k_monaco_p2: EXIT GAME highlighted after the eight Downs;
+  p3 ARE YOU SURE; the Up-Return took YES) and the known teardown fault, writing 0x11C at 0x804BFCDA -- Dubai and
+  Shanghai lost. Over the four:** the mixer 1,594 calls (816,128 samples) against the game's own loop, 0 differing in
+  output or channels; the shadow's rows 1,703 frames, 93,431 runs each way, 0 differing; CARDEFORM's hash 15,832
+  takes, 0 disagreeing; the additive span 42,123 calls, 0 differing. C128's mixer and the C126 line's checked pieces
+  hold together. The slip's third time (at_c127f2, bbc127, this): the scripts after bat128 go with alltracks2.sh /
+  k2.sh's shorter hold (bat128, running, keeps its own).
