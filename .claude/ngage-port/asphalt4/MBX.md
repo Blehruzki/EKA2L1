@@ -17929,3 +17929,8 @@ render.
   -- and the walk's own loops then end at the least (greatest) x whose test holds, as from any start in the range.
   Checked by A4_SHADROWSCHK (the rows' runs against the band map's, whose walk is the untouched shw_left / shw_right).
   Builds (mk131) on c130: c131 (+ SHADROWS2 + SHADROWS3), sr131 (+ CHK), srm131 (+ MUT), psr131 (+ AB, the gate).
+- **sr131 (c130 + A4_SHADROWS2 + A4_SHADROWS3 + A4_SHADROWSCHK, the six destinations, alltracks2 60 s, the N95 profile
+  + ASYNC; the boot fault only everywhere, framestat 6,126; sr131.exe 5cf3dc39): 2,691 frames, 151,260 runs from the
+  rows and 151,260 from the band map, 0 frames differing;** 148,845 one-run rows, 960 rows by the map, no frame all
+  by the map. srm131 (the mutant: the first one-run row's depth off by one in the hash, LA): 373 of 385 frames
+  flagged. **A4_SHADROWS3 exact.** psr131 (the A/B by cycles) running.
