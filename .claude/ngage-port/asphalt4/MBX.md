@@ -17722,3 +17722,12 @@ render.
   painters' tables' check, the iterator diagnostic -- were stopped before they ran. Every file stood; the stale
   /tmp/.X99-lock removed, Xvfb started, all of it requeued in order as q128r.sh. plb128's LA and New York profiles
   stand.)
+- **plb128 (c128 + A4_LISTAB and the gate: the game's next on even renders' calls, ours on odd; LA, New York, Monaco
+  alone; the boot fault only):**
+  | | the game's | ours | ours / game's |
+  |---|---|---|---|
+  | LA | 0.522% | 0.334% | 0.64 |
+  | New York | 0.513% | 0.335% | 0.65 |
+  | Monaco | 0.559% | 0.372% | 0.66 |
+  (Each side on about half the calls; the game's is +52D0C..+52D3C, +52F98..+52FD8 and the a4_list_orig stub.) **A4_LISTNEXT
+  would save ~35% of the iterator, ~0.4% of the frame -- held off the line until lkd128 names lk128's differences.**
