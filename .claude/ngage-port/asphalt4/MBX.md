@@ -17906,3 +17906,14 @@ render.
   lifted insert: r0:r1 differing 0, the list or the byte not as predicted 0.** im130 (the mutant, LA): 95,229 taken,
   93 flagged in the list (every 1,024th: 95,229 / 1,024 = 93) and 1 in r0:r1 (the one whose bucket + 1 crossed a
   64-bucket byte) -- the check sees a bucket off. **A4_INSFAST exact.** pin130 (the A/B by cycles) running.
+- **pin130 (C128 + STKMARGIN + A4_INSFAST + A4_INSAB + the gate: the lifted insert on even renders, the hand one on
+  odd; LA, New York, Monaco alone, 100 s, 2e8 skipped, 1.5e9 credited; the boot fault only; py/pabins.py):**
+  | | lifted (engi_349B0) | hand (ins_fast) | hand / lifted |
+  |---|---|---|---|
+  | LA | 0.435% | 0.254% | 0.58 |
+  | New York | 0.362% | 0.184% | 0.51 |
+  | Monaco | 0.447% | 0.231% | 0.52 |
+  (each side on half the renders; the shared entry a4_engv_349B0 0.18-0.22% -- the face's first read, its vtable, is
+  there now --, and the A/B's own extra layer on the lifted side, ins_lifted 0.06%, not counted against it.) **The hand
+  insert about half the lifted one's cycles: ~0.36-0.43% of the frame. Exact (ik130). Kept.** With A4_STKMARGIN
+  (~0.5%), c130 (C128 + both) is ~0.9% of the frame under C128 on the model.
