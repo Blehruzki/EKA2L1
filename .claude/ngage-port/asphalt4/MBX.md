@@ -17731,3 +17731,12 @@ render.
   | Monaco | 0.559% | 0.372% | 0.66 |
   (Each side on about half the calls; the game's is +52D0C..+52D3C, +52F98..+52FD8 and the a4_list_orig stub.) **A4_LISTNEXT
   would save ~35% of the iterator, ~0.4% of the frame -- held off the line until lkd128 names lk128's differences.**
+- **mfk128 (the fade's check): a second fault in LA -- reading 0xFD7148 at pc 0x700FB49C (a4_mmf_chk_pre's copy),
+  lr 0x700BA1B0 (the check's detour) -- and no MMC1.** My error, in the check: +26E44, where the BLX sits, is also the
+  game's loop's own row branch target (`blt +26E44` at +26E74). The line's path (A4_MMFADE) runs the whole loop and
+  resumes past it, so it is entered once; the check's path returns into the game's loop, so it was entered again at
+  every row, each time copying a 42-row window from that row on -- until the window ran past the surface. (The A/B's
+  even renders also re-enter each row, harmlessly: the displaced pair only, its cost counted with ours.) Fixed: the
+  check arms only when r1, the row, is 0; a4_tramp.s now says where +26E44 is reached from. mf128 (a1eb38c4) and
+  mfab128 (f0c8c198) keep their bytes; mfk128c caa64af4 and mfm128c 35c2486c queued (q128s.sh) after q128r. (The
+  first mutant run, mfm128, carries the same fault.)

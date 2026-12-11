@@ -651,7 +651,9 @@ a4_hc_52d14:
 #if defined(A4_MMFADE) || defined(A4_MMFAB) || defined(A4_MMFCHK)
 @ Round 89 step 9 (a4_eng.c a4_mm_fade): +26E28's 42 x 42 fade. The BLX at +26E44 (in place of `movs r2, r0;
 @ movs r3, #0`) arrives with the block's first row in r0, r1 = 0 (the row count), r5 the surface (its row stride at
-@ +4), ip the function's third argument. Past the loop (+26E76) only r5, ip, sp and the frame word [sp, #0x70]
+@ +4), ip the function's third argument. +26E44 is also the loop's own row branch target (+26E74): the line's path
+@ runs the whole loop and resumes past it, so it is entered once; a path that returns into the game's loop (the
+@ check, the A/B's even renders) is entered again at every row, with r1 the row. Past the loop (+26E76) only r5, ip, sp and the frame word [sp, #0x70]
 @ (ip + 4, which the loop stores) are read before being set again; r4, r6 and r7 are set again first.
         .global a4_mmf_tramp
         .align  2
@@ -663,7 +665,9 @@ a4_mmf_tramp:
         beq     2f                  @ bench: even renders keep the game's loop
 #endif
 #ifdef A4_MMFCHK
-        push    {r0, r12, lr}       @ bench: ours on a copy first; the game's loop then runs and +26E76 compares
+        cmp     r1, #0              @ bench: the game's loop branches back here at every row (r1 the row): only the first
+        bne     2f                  @ arms the check; the rest are the displaced pair
+        push    {r0, r12, lr}       @ ours on a copy first; the game's loop then runs and +26E76 compares
         mov     r4, sp
         bic     sp, sp, #7
         ldr     r1, [r5, #4]
