@@ -17783,3 +17783,5 @@ render.
   CPUCAP windows read first): bat128.sh, queued after the fade's mutant. The sum of the A/Bs, against C126: the
   painters ~0.9%, the frame pointer ~0.7%, the crack fill ~1.8%, the box ~0.25%, the mixer ~1.4%, the iterator ~0.4%,
   the fade ~0.4%, the tables ~0.5% -- ~6% of the frame, ~2.4 ms a render on the bench, if they add.
+- **mfm128c (A4_MMFCHK_MUTANT: the block's first pixel off by one; LA): 384 of 384 calls flagged, 384 pixels** -- one
+  a call, the mutant's. The fade's check catches a one-pixel error. A4_MMFADE is exact on these drives (mfk128c).
