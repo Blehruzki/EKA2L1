@@ -280,6 +280,21 @@ void a4_eng_tkrec(uint32_t race, uint32_t frames)
 #ifdef A4_ABCYCLE13
 #define a4_engv_349F8 a4_ab_l349F8      /* the lifter's entry renamed: the per-window switch is below */
 #endif
+#if defined(A4_INSFAST) || defined(A4_INSAB) || defined(A4_INSCHK)
+#if !(defined(A4_ENG_349B0) || defined(A4_ENG_ALL)) || defined(A4_LIFTCHECK) || defined(A4_ABCYCLE13) || defined(A4_SPINREC)
+#error "A4_INSFAST replaces the lifted insert's entry (A4_ENG_349B0 or A4_ENG_ALL; not with A4_LIFTCHECK's or A4_ABCYCLE13's renames, nor A4_SPINREC's entry probe)"
+#endif
+#if (defined(A4_INSAB) || defined(A4_INSCHK)) && !defined(A4_INSFAST)
+#error "A4_INSAB and A4_INSCHK are A4_INSFAST's bench"
+#endif
+#if defined(A4_INSAB) && defined(A4_INSCHK)
+#error "A4_INSCHK compares every call; A4_INSAB alternates them"
+#endif
+#if defined(A4_INSCHK) && (defined(A4_GCDCHK) || defined(A4_LISTCHK))
+#error "A4_INSCHK's words at 0x4216E0 are A4_GCDCHK's and A4_LISTCHK's"
+#endif
+#define a4_engv_349B0 a4_ins_lifted_entry   /* the lifter's entry renamed: the hand insert's entry is below */
+#endif
 #ifdef A4_FASTXF
 /* +345E4 by hand (round 50): the mesh routine's vertex transform and outcodes. For each 40-byte vertex from
  * r1 to r2: z = (m2 x + m5 y + m8 z) >> 14 + m11 (the matrix at cam+0x3C; model x y z at +0x18), outcode
@@ -460,6 +475,94 @@ static inline uintptr_t a4_stkm_chk(uintptr_t a, const uint32_t *stk, uintptr_t 
 #define S8(o)   (*(a4_u8a *)(spp + (o)))
 #define SS16(o) (*(a4_s16a *)(spp + (o)))
 #define SS8(o)  (*(a4_s8a *)(spp + (o)))
+#endif
+#if defined(A4_INSFAST)
+#undef a4_engv_349B0
+/* Round 89 step 9 (A4_INSFAST; pfd128: engi_349B0, the ordering table's insert, 0.95% of the frame and the race's most
+ * frequent clear, ~345 calls a render). +349B0 by hand, for a face whose depth key (its vtable's first word) is the
+ * game's +3121E -- the only one the lift calls directly (DEVIRT); any other goes to the lifted function as before.
+ * +3121E: the three corners' view z (corner words +0xC, +0x18, +0x24, each z at +0x14), r0 = -(the least), signed.
+ * +349B0: k = r0 >> 3 (arithmetic); the face's flags (+4) bit 16 takes 16 off k, else bit 17 adds 16; k < 0 is 0;
+ * k >= 4096 returns there (r0 k, r1 4096); else the face goes on bucket k's list (ctx +0x5C + 4k: the face's +8 the
+ * old head, the head the face) and the byte at ctx + (k >> 6) + the word at +34DD0, +0x1C, is set to 1 (r0 that
+ * address - 0x1C, r1 1). Only r0:r1 reach the game's caller through the veneer (the lifted entry's r2, r3 are the
+ * C code's). The same loads, the same stores in the same order. A4_INSCHK: the prediction (no store) against the
+ * lifted insert on every call -- 'INS1' at 0x4216E0: [1] calls taken, [2] r0:r1 differing, [3] the list or the byte
+ * not as predicted, [4] the last differing k; A4_INSCHKMUT its own test (every 1024th prediction a bucket off).
+ * A4_INSAB: the lifted on even renders, the hand one on odd (A4_PERF[PF_RENDERS]). */
+#define INS_KEYFN(f) (L32(L32(f)) == GAMEFN(0x3121Eu))
+static inline __attribute__((always_inline)) int32_t ins_key(uint32_t face, uint32_t *pr1)
+{
+    const int32_t a = (int32_t)L32(L32(face + 0xCu) + 0x14u), b = (int32_t)L32(L32(face + 0x18u) + 0x14u),
+                  c = (int32_t)L32(L32(face + 0x24u) + 0x14u);
+    int32_t m = a;
+    if (b < m) m = b;
+    if (c < m) m = c;
+    int32_t k = (int32_t)(0u - (uint32_t)m) >> 3;
+    const uint32_t f1 = L32(face + 4u);
+    if (f1 & 0x10000u) k = (int32_t)((uint32_t)k - 16u);
+    else if (f1 & 0x20000u) k = (int32_t)((uint32_t)k + 16u);
+    *pr1 = 4096u;
+    if (k < 0) k = 0;
+    return k;
+}
+#ifndef A4_INSCHK
+__attribute__((noinline)) static uint64_t ins_fast(uint32_t ctx, uint32_t face)
+{
+    uint32_t r1;
+    const int32_t k = ins_key(face, &r1);
+    if (k >= 4096) return ((uint64_t)r1 << 32) | (uint32_t)k;
+    const uint32_t slot = (uint32_t)k * 4u + ctx;
+    L32(face + 8u) = L32(slot + 0x5Cu);
+    L32(slot + 0x5Cu) = face;
+    const uint32_t r0 = (uint32_t)(k >> 6) + ctx + GAMEW(0x34DD0u);
+    L8(r0 + 0x1Cu) = 1u;
+    return ((uint64_t)1u << 32) | r0;
+}
+#endif
+/* the lifted insert, apart: the eight stack words are then copied on its way only (in one function the compiler loaded
+ * them all before the test) */
+__attribute__((noinline)) static uint64_t ins_lifted(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, uint32_t s0,
+    uint32_t s1, uint32_t s2, uint32_t s3, uint32_t s4, uint32_t s5, uint32_t s6, uint32_t s7, uint32_t ra)
+{
+    return engr_349B0(r0, r1, r2, r3, s0, s1, s2, s3, s4, s5, s6, s7, ra);
+}
+uint64_t a4_engv_349B0(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, uint32_t s0, uint32_t s1, uint32_t s2,
+    uint32_t s3, uint32_t s4, uint32_t s5, uint32_t s6, uint32_t s7)
+{
+    const uint32_t ra = (uint32_t)(uintptr_t)__builtin_return_address(0);
+#if defined(A4_INSAB)
+    if (!((*(volatile uint32_t *)0x00412C04u) & 1u)) return ins_lifted(r0, r1, r2, r3, s0, s1, s2, s3, s4, s5, s6, s7, ra);
+#endif
+#ifndef A4_INSCHK
+    if (INS_KEYFN(r1)) return ins_fast(r0, r1);
+    return ins_lifted(r0, r1, r2, r3, s0, s1, s2, s3, s4, s5, s6, s7, ra);
+#else
+    if (!INS_KEYFN(r1)) return ins_lifted(r0, r1, r2, r3, s0, s1, s2, s3, s4, s5, s6, s7, ra);
+    {   volatile uint32_t *K = (volatile uint32_t *)0x004216E0u;
+        if (K[0] != 0x31534E49u) { for (uint32_t k = 1; k < 8u; k++) K[k] = 0; K[0] = 0x31534E49u; }   /* 'INS1' */
+        uint32_t p1;
+        int32_t k = ins_key(r1, &p1);
+#ifdef A4_INSCHKMUT
+        if ((K[1] & 1023u) == 0u) k++;
+#endif
+        uint64_t pr = ((uint64_t)p1 << 32) | (uint32_t)k;
+        uint32_t head = 0, bpos = 0;
+        if (k < 4096) {
+            head = L32((uint32_t)k * 4u + r0 + 0x5Cu);
+            bpos = (uint32_t)(k >> 6) + r0 + GAMEW(0x34DD0u);
+            pr = ((uint64_t)1u << 32) | bpos;
+        }
+        const uint64_t rl = ins_lifted(r0, r1, r2, r3, s0, s1, s2, s3, s4, s5, s6, s7, ra);
+        K[1]++;
+        if (rl != pr) { K[2]++; K[4] = (uint32_t)k; }
+        if (k < 4096 && (L32((uint32_t)k * 4u + r0 + 0x5Cu) != r1 || L32(r1 + 8u) != head || L8(bpos + 0x1Cu) != 1u)) {
+            K[3]++; K[4] = (uint32_t)k;
+        }
+        return rl;
+    }
+#endif
+}
 #endif
 #pragma clang diagnostic pop
 #ifdef A4_ABCYCLE13

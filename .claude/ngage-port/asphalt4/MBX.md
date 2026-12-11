@@ -17874,3 +17874,12 @@ render.
   call sites 43 -> 7 (pfd128.elf, pfs129.elf); engi_349B0's gone (five zero stores left).** ck129 (sk129 on the six
   destinations with alltracks2 / k2.sh's 0.3 s hold -- the script's first run --, then sm129 on LA) running; pfs129
   (the six destinations alone, pfd128's script) after it.
+- **A4_INSFAST (new, a4_eng.c; Rule 2: not a repeat of round 53's lifted insert, which this replaces for one key):** the
+  ordering table's insert +349B0 by hand for a face whose depth key is +3121E (the three corners' least view z), the
+  lifted function for any other key (ins_lifted, a function apart: in one function the compiler loaded the eight stack
+  words before the test). The same loads and stores in the same order; r0:r1 as the lifted returns them (the only
+  registers the veneer gives back). **A4_INSCHK** (the prediction, no store, against the lifted insert on every call;
+  'INS1' at 0x4216E0: [1] calls, [2] r0:r1 differing, [3] the list or the byte not as predicted, [4] the last k),
+  **A4_INSCHKMUT** (every 1024th prediction a bucket off), **A4_INSAB** (lifted on even renders). On C128 +
+  A4_STKMARGIN (mk130): c130 44291677, 1,048,892 bytes; ik130 1bff380c. (A first ik130 stopped on -Werror: ins_fast
+  unused in the check build -- now out of it.)
