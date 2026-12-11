@@ -17883,3 +17883,11 @@ render.
   **A4_INSCHKMUT** (every 1024th prediction a bucket off), **A4_INSAB** (lifted on even renders). On C128 +
   A4_STKMARGIN (mk130): c130 44291677, 1,048,892 bytes; ik130 1bff380c. (A first ik130 stopped on -Werror: ins_fast
   unused in the check build -- now out of it.)
+- **ck129 (sk129: C128 + A4_STKMARGIN + A4_STKMARGINCHK, the six destinations, alltracks2 60 s -- k2.sh's 0.3 s hold:
+  MAIN MENU at every pause, no EXIT GAME slip --, the N95 profile + ASYNC; then sm129, the mutant, LA): sk129
+  3,952,360 lifted calls, 0 accesses in a margin; the boot fault only at every destination (framestat 6,208).
+  sm129: 472,298 calls, 674,781 accesses flagged (the last at byte 64 of stk -- stk[16], a 28-word frame's lowest
+  word, its push --, return address +1298F).** No access the lifted code makes reaches a margin; the check sees one a
+  word above it. A4_STKMARGIN exact as far as the lifted accessors go (a game function given an sp-derived pointer
+  writes natively, outside the check: below its pointer's frame only by a negative index, not seen in the lift).
+  pfs129 (the cost) running.
