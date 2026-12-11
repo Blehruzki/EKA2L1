@@ -17813,3 +17813,14 @@ render.
 - **C128's battery passed: its checks on its own code (ckA128 all six, ckB128 the four before the script's slip),
   night Paris, pause / resume, the garage at C126's pace, reversing -- the boot fault only throughout (bar the script's
   EXIT GAME slip in ckB128).** The quiet timing (c127f against C128 back to back) running.
+- **at_c127f3 / at_C128 (c127f then C128 back to back, no builds alongside, the six destinations, alltracks 60 s, the
+  N95 profile + ASYNC): both raced LA, New York, Paris and Monaco, then the script's EXIT GAME slip at Monaco's exit
+  in both (k_monaco_p2: EXIT GAME highlighted; the known teardown fault). CPUCAP windows behind > 0.5%: 38 and 37 of
+  146 (max 19%) -- not the morning's 6, but alike in both (no build ran; this host's own load).** abfit, renders at the
+  same scene (1,348 / 1,365): **C128 -1.06 ms a render (se 0.15), -1.06 by corner bins**; t3d -0.25, comp -0.27, d2
+  -0.09, rest -0.54 (the mixer's and the iterator's share: the audio worker's time and the yield's), pres +0.08; by
+  race -0.85, -1.93, -0.98, -0.72. The A/Bs' shares against c127f summed to ~4.7% (~1.9 ms): the frame keeps ~55% of
+  them -- the audio worker's savings in part fall in time the main thread spends waiting. **Against C126: c127f's
+  -0.67 (fp127: the painters -0.38, the frame pointer -0.29) and C128's -1.06 -- ~-1.7 ms a render (~4.4%) on the
+  bench, exact and checked.** The EXIT GAME slip now in about half the six-destination runs (Monaco's or Paris's
+  exit): the next runs go with k2.sh's 0.3 s hold.
