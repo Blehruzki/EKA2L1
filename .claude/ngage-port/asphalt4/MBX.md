@@ -17801,3 +17801,6 @@ render.
 - **hc128 (C128, night Paris 240 s, C at 60 / 120 / 180 s): framestat 2,172, the boot fault only, 3 marks, 8
   captures;** the marks whole at full size (the Eiffel Tower's street with the nitro flame, the chevron rail at THE
   BANKS, the tunnel with the opponents; the HUD and the minimap -- A4_MMFADE's block -- in each).
+- **pr128 (C128, night Paris 160 s, the pause menu with F1 at 40 / 80 / 120 s, RESUME RACE 3 s later): framestat
+  1,586, the boot fault only;** each pause menu over the dimmed race, each resume back to a whole frame (the car, the
+  scene, the HUD), as pr127f.
