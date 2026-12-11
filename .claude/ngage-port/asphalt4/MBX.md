@@ -17740,3 +17740,13 @@ render.
   check arms only when r1, the row, is 0; a4_tramp.s now says where +26E44 is reached from. mf128 (a1eb38c4) and
   mfab128 (f0c8c198) keep their bytes; mfk128c caa64af4 and mfm128c 35c2486c queued (q128s.sh) after q128r. (The
   first mutant run, mfm128, carries the same fault.)
+- **pmf128 (c128 + A4_MMFAB and the gate: the game's fade on even renders, ours on odd; LA, New York, Monaco alone; the
+  boot fault only):**
+  | | the game's loop | ours | ours / game's |
+  |---|---|---|---|
+  | LA | 0.362% | 0.154% | 0.43 |
+  | New York | 0.334% | 0.140% | 0.42 |
+  | Monaco | 0.273% | 0.115% | 0.42 |
+  (Ours counts the detour's re-entries at every row of the game's renders too: an upper bound.) **A4_MMFADE ~58%
+  cheaper, ~0.35-0.4% of the frame; kept once its check (mfk128c) passes.** (mfm128, the first mutant run, faulted as
+  mfk128 did, before the fix.)
