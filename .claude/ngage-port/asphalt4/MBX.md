@@ -17824,3 +17824,7 @@ render.
   -0.67 (fp127: the painters -0.38, the frame pointer -0.29) and C128's -1.06 -- ~-1.7 ms a render (~4.4%) on the
   bench, exact and checked.** The EXIT GAME slip now in about half the six-destination runs (Monaco's or Paris's
   exit): the next runs go with k2.sh's 0.3 s hold.
+- **The owner (offered: send r91v -- C128, unbaked b74fef21..., ~-1.7 ms a render against r91u on the bench, ~-3.5 to
+  -4 since r91t --, fix the race-end fault with the iterator's lead, or keep grinding): "Keep grinding".** r91v held on
+  the bench. Next: a profile of C128 on the six destinations (pfd128, as pfd126) to rank what is left, since step 9's
+  cuts moved the ranking; then the pieces it names, each exact with its check and A/B as before.
