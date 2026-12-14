@@ -17952,3 +17952,11 @@ render.
   each compared with the corner's own value. **A4_GCACHK** (the new, then the old on the state as it was: 'GCA1' at
   0x421660), **A4_GCACHKMUT**, **A4_GCAAB** (the old on even renders). Builds (mk132, on c130) and ect129 (the lifted
   code's calls into the game by target, race frames, LA) running.
+- **ect129 (pfs129.exe, LA 60 s; a4_eng_call's and a4_eng_call0's entries with their registers, race frames only:
+  armed at shb_take, counted between the first and the last; py/ecrank.py):** 245,795 calls from lifted code into the
+  game's (~745 a render; a4_eng_call 0.42% of the frame in pfs129): by target +19562 40,619 (a car's state test, 31
+  Thumb instructions), the divide helper +50E8C 33,196 (an import stub: the runtime's), +23728 16,050 (call0), +522A4
+  11,206, +37144 9,668 (a squared length and +313AA), the rest under 9,000 each; by caller engi_0D3BA 55,460 and
+  engi_141B0 50,448. Lifting the top targets would turn their calls direct -- the bridge's eight-word copy and nine
+  registers gone, ARM for Thumb -- at most ~0.3% of the frame over all of them, and lifted.c's call sites are fixed
+  text (a second lift, lifted7.c, cannot redirect them): not taken up now.
