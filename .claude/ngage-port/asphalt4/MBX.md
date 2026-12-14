@@ -17946,3 +17946,9 @@ render.
   --, or send r91w = C128 + A4_STKMARGIN + A4_INSFAST, ~0.9% of the frame over r91v): "Keep grinding".** Next: the
   lifted calls' argument words (every direct call between lifted functions passes eight stack words and the callee
   copies them into its frame), then what pfs129's ranking leaves.
+- **A4_GCAFAST (new, a4_gl.c; pfs129: gca_refresh 0.67% of the frame, 62% of it the moved vertex's record and bounds
+  block, every bound read again after each int16 record store):** gca_refresh_new, the same function with the six
+  bounds in locals stored back wherever the loop leaves (GCBND at 0x466480 is not in the records' arena at 0x49F000),
+  each compared with the corner's own value. **A4_GCACHK** (the new, then the old on the state as it was: 'GCA1' at
+  0x421660), **A4_GCACHKMUT**, **A4_GCAAB** (the old on even renders). Builds (mk132, on c130) and ect129 (the lifted
+  code's calls into the game by target, race frames, LA) running.

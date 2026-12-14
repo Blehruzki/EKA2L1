@@ -8654,7 +8654,14 @@ static int gca_texok(uint32_t d)                    /* the bake's own test of a 
 }
 /* at each take of the animated mesh: the live groups' textures valid, every animated face of a class on its group's
  * texture, and the corners on the moved vertices copied again (the bounds widened to hold them); 0: the game's car */
-static int gca_refresh(struct gcmesh *me, uint32_t mi, uint32_t info)
+#if defined(A4_GCAFAST) && !defined(A4_GCAAB) && !defined(A4_GCACHK)
+#define GCA_OLD __attribute__((unused))
+#elif defined(A4_GCAAB) || defined(A4_GCACHK)
+#define GCA_OLD __attribute__((noinline))       /* its own name in a profile */
+#else
+#define GCA_OLD
+#endif
+GCA_OLD static int gca_refresh(struct gcmesh *me, uint32_t mi, uint32_t info)
 {
     const uint32_t *w = (const uint32_t *)(uintptr_t)info;
     const uint32_t na = w[0] & 0xFFFFu, np = w[0] >> 16;
@@ -8684,6 +8691,101 @@ static int gca_refresh(struct gcmesh *me, uint32_t mi, uint32_t info)
     me->ext = (uint16_t)ext; me->rad = (uint16_t)rad;
     return 1;
 }
+#if defined(A4_GCAFAST) || defined(A4_GCAAB) || defined(A4_GCACHK)
+#if (defined(A4_GCAAB) || defined(A4_GCACHK)) && !defined(A4_GCAFAST)
+#error "A4_GCAAB and A4_GCACHK are A4_GCAFAST's bench"
+#endif
+#if defined(A4_GCAAB) && defined(A4_GCACHK)
+#error "A4_GCACHK compares every call; A4_GCAAB alternates them"
+#endif
+#if defined(A4_GCACHK) && (defined(A4_SPANACHK) || defined(A4_SHADROWSCHK))
+#error "A4_GCACHK's words at 0x421660 are A4_SPANACHK's (and the last of A4_SHADROWSCHK's nine at 0x421640)"
+#endif
+/* Round 89 step 9 (A4_GCAFAST; pfs129: gca_refresh 0.67% of the frame, its hot block the moved vertex's record and
+ * bounds -- every bound read again after each record store, int16 stores that might alias them). The same function
+ * with the bounds in locals, stored back wherever the loop leaves (GCBND, 0x466480 up, is not in the records' arena,
+ * 0x49F000 up), each compared with the corner's own value, the one its record gets: the same stores, the same
+ * results. A4_GCACHK: the new one, then the old on the state as it was, compared -- 'GCA1' at 0x421660: [1] calls,
+ * [2] results differing, [3] the bounds, extent or radius differing, [4] moved vertices; A4_GCACHKMUT its own test
+ * (every 256th call the first moved vertex's x one more in the bounds). A4_GCAAB: the old on even renders. */
+__attribute__((noinline)) static int gca_refresh_new(struct gcmesh *me, uint32_t mi, uint32_t info)
+{
+    const uint32_t *w = (const uint32_t *)(uintptr_t)info;
+    const uint32_t na = w[0] & 0xFFFFu, np = w[0] >> 16;
+    uint32_t rd[2] = { 0u, 0u };
+    for (uint32_t k = 0; k < me->ng; k++)
+        if (me->gm1[k] & 2u) {
+            const uint32_t d = GO32(me->gd[k] + 0x30u);
+            if (!gca_texok(d)) return 0;
+            rd[me->gm1[k] & 1u] = d;
+        }
+    for (uint32_t j = 0; j < na; j++) { const uint32_t f = w[1u + j]; if (GO32((f & ~3u) + 0x30u) != rd[f & 1u]) return 0; }
+    int16_t *const rec = (int16_t *)(GOBJ_ARENA + 12u * me->ofs);
+    int16_t *const bnd = GCBND[mi];
+    uint32_t ext = me->ext, rad = me->rad;
+    int32_t b0 = bnd[0], b1 = bnd[1], b2 = bnd[2], b3 = bnd[3], b4 = bnd[4], b5 = bnd[5];
+    int ok = 1;
+    for (uint32_t j = 0; j < np; j++) {
+        const uint32_t p = w[1u + na + j], vp = me->verts + 40u * (p >> 16);
+        const int32_t x = (int32_t)GO32(vp + 0x18u), y = (int32_t)GO32(vp + 0x1Cu), z = (int32_t)GO32(vp + 0x20u);
+        if (go_iabs(x) > 32767 || go_iabs(y) > 32767 || go_iabs(z) > 32767) { ok = 0; break; }
+        int16_t *const r = rec + 6u * (p & 0xFFFFu);
+        r[0] = (int16_t)x; r[1] = (int16_t)y; r[2] = (int16_t)z;
+#ifdef A4_GCACHKMUT
+        const int32_t xm = x + ((j == 0u && (((volatile uint32_t *)0x00421660u)[1] & 255u) == 0u) ? 1 : 0);
+#else
+        const int32_t xm = x;
+#endif
+        const uint32_t ex = (uint32_t)go_iabs(x), ey = (uint32_t)go_iabs(y), ez = (uint32_t)go_iabs(z);
+        if (ex > ext) ext = ex;
+        if (ey > ext) ext = ey;
+        if (ez > ext) ext = ez;
+        if (xm < b0) b0 = xm;
+        if (xm > b3) b3 = xm;
+        if (y < b1) b1 = y;
+        if (y > b4) b4 = y;
+        if (z < b2) b2 = z;
+        if (z > b5) b5 = z;
+        const uint32_t q2 = (uint32_t)(x * x) + (uint32_t)(y * y) + (uint32_t)(z * z);
+        if (q2 >= rad * rad) { const uint32_t r1 = gc_isqrt(q2) + 1u; rad = r1 > 0xFFFFu ? 0xFFFFu : r1; }
+    }
+    bnd[0] = (int16_t)b0; bnd[1] = (int16_t)b1; bnd[2] = (int16_t)b2;
+    bnd[3] = (int16_t)b3; bnd[4] = (int16_t)b4; bnd[5] = (int16_t)b5;
+    if (!ok) return 0;
+    me->ext = (uint16_t)ext; me->rad = (uint16_t)rad;
+    return 1;
+}
+static int gca_refresh_sel(struct gcmesh *me, uint32_t mi, uint32_t info)
+{
+#if defined(A4_GCACHK)
+    volatile uint32_t *K = (volatile uint32_t *)0x00421660u;
+    if (K[0] != 0x31414347u) { for (uint32_t k = 1; k < 8u; k++) K[k] = 0; K[0] = 0x31414347u; }   /* 'GCA1' */
+    int16_t *const bnd = GCBND[mi];
+    int16_t b0[6];
+    for (uint32_t k = 0; k < 6u; k++) b0[k] = bnd[k];
+    const uint16_t e0 = me->ext, r0 = me->rad;
+    const int rn = gca_refresh_new(me, mi, info);
+    int16_t bn[6];
+    for (uint32_t k = 0; k < 6u; k++) { bn[k] = bnd[k]; bnd[k] = b0[k]; }
+    const uint16_t en = me->ext, rnd = me->rad;
+    me->ext = e0; me->rad = r0;
+    const int ro = gca_refresh(me, mi, info);
+    K[1]++; K[4] += ((const uint32_t *)(uintptr_t)info)[0] >> 16;
+    if (rn != ro) K[2]++;
+    {   uint32_t d = me->ext != en || me->rad != rnd;
+        for (uint32_t k = 0; k < 6u; k++) d |= bnd[k] != bn[k];
+        if (d) K[3]++; }
+    return ro;
+#elif defined(A4_GCAAB)
+    return ((*(volatile uint32_t *)0x00412C04u) & 1u) ? gca_refresh_new(me, mi, info) : gca_refresh(me, mi, info);
+#else
+    return gca_refresh_new(me, mi, info);
+#endif
+}
+#define GCA_REFRESH gca_refresh_sel
+#else
+#define GCA_REFRESH gca_refresh
+#endif
 #endif
 #ifdef A4_M1SKY
 /* the paint's map at texture point (u, v) (1/16 texels, wrapped): the screen point it reflects (x | y << 16), or ~0 */
@@ -9275,7 +9377,7 @@ static struct gcmesh *gcar_mesh(volatile struct gstate *g, volatile struct gcsta
 #ifdef A4_CARANIM
             {   volatile struct gcanim *A = GCANIM;
                 if (A->magic == GCANIM_MAGIC && A->mi == i + 1u && A->verts == verts && A->ofs == e->ofs) {
-                    if (!gca_refresh(e, i, A->info)) { A->refused++; c->refused_range++; return 0; }
+                    if (!GCA_REFRESH(e, i, A->info)) { A->refused++; c->refused_range++; return 0; }
                     A->refreshed++;
                 } else if (gca_car(verts)) { A->rebakes++; c->stale++; g->full = 1; return 0; }   /* baked before +1B084 ran */
             }
