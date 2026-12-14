@@ -8707,7 +8707,8 @@ GCA_OLD static int gca_refresh(struct gcmesh *me, uint32_t mi, uint32_t info)
  * 0x49F000 up), each compared with the corner's own value, the one its record gets: the same stores, the same
  * results. A4_GCACHK: the new one, then the old on the state as it was, compared -- 'GCA1' at 0x421660: [1] calls,
  * [2] results differing, [3] the bounds, extent or radius differing, [4] moved vertices; A4_GCACHKMUT its own test
- * (every 256th call the first moved vertex's x one more in the bounds). A4_GCAAB: the old on even renders. */
+ * (every 64th call the bounds' greatest x one more: gm132's first mutant, the first moved vertex's x one more, moved no
+ * bound -- the tyres lie inside the mesh's bounds -- and could not fail). A4_GCAAB: the old on even renders. */
 __attribute__((noinline)) static int gca_refresh_new(struct gcmesh *me, uint32_t mi, uint32_t info)
 {
     const uint32_t *w = (const uint32_t *)(uintptr_t)info;
@@ -8731,11 +8732,7 @@ __attribute__((noinline)) static int gca_refresh_new(struct gcmesh *me, uint32_t
         if (go_iabs(x) > 32767 || go_iabs(y) > 32767 || go_iabs(z) > 32767) { ok = 0; break; }
         int16_t *const r = rec + 6u * (p & 0xFFFFu);
         r[0] = (int16_t)x; r[1] = (int16_t)y; r[2] = (int16_t)z;
-#ifdef A4_GCACHKMUT
-        const int32_t xm = x + ((j == 0u && (((volatile uint32_t *)0x00421660u)[1] & 255u) == 0u) ? 1 : 0);
-#else
         const int32_t xm = x;
-#endif
         const uint32_t ex = (uint32_t)go_iabs(x), ey = (uint32_t)go_iabs(y), ez = (uint32_t)go_iabs(z);
         if (ex > ext) ext = ex;
         if (ey > ext) ext = ey;
@@ -8749,6 +8746,9 @@ __attribute__((noinline)) static int gca_refresh_new(struct gcmesh *me, uint32_t
         const uint32_t q2 = (uint32_t)(x * x) + (uint32_t)(y * y) + (uint32_t)(z * z);
         if (q2 >= rad * rad) { const uint32_t r1 = gc_isqrt(q2) + 1u; rad = r1 > 0xFFFFu ? 0xFFFFu : r1; }
     }
+#ifdef A4_GCACHKMUT
+    if ((((volatile uint32_t *)0x00421660u)[1] & 63u) == 0u) b3++;   /* the check's own test: a bound one wider */
+#endif
     bnd[0] = (int16_t)b0; bnd[1] = (int16_t)b1; bnd[2] = (int16_t)b2;
     bnd[3] = (int16_t)b3; bnd[4] = (int16_t)b4; bnd[5] = (int16_t)b5;
     if (!ok) return 0;

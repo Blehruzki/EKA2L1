@@ -17960,3 +17960,9 @@ render.
   engi_141B0 50,448. Lifting the top targets would turn their calls direct -- the bridge's eight-word copy and nine
   registers gone, ARM for Thumb -- at most ~0.3% of the frame over all of them, and lifted.c's call sites are fixed
   text (a second lift, lifted7.c, cannot redirect them): not taken up now.
+- **gk132 (c130 + A4_GCAFAST + A4_GCACHK, the six destinations, alltracks2 60 s, the N95 profile + ASYNC; the boot
+  fault only everywhere, framestat 6,255): 4,875 refreshes, 643,500 moved vertices, 0 results and 0 bounds / extent /
+  radius differing.** gm132 (the mutant, LA: 679 refreshes): **0 flagged -- the mutant could not fail** (Rule 4, test
+  the test): it moved the first moved vertex's x by one in the bounds, and those vertices (the tyres) lie inside the
+  mesh's bounds, so no bound moved. The mutant now widens the bounds' greatest x every 64th call (mk132b: gm132b; c132
+  and gk132 rebuilt alongside, their bytes to be the same); its run after pgc132 (the A/B, running).
