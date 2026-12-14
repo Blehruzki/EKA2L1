@@ -17942,3 +17942,7 @@ render.
   block entries, which include each loop's first test, not only its steps: the walk takes about two steps a bound a
   row, too few for a start guess to pay. **A4_SHADROWS3 exact (sr131) and slower: dropped, kept as a bench switch.**
   The walk's cost is its per-row and per-face bookkeeping, as pab127 found for SHADROWS2.
+- **The owner (offered: fix the race-end fault, keep grinding, the reflection captured every other frame -- not exact
+  --, or send r91w = C128 + A4_STKMARGIN + A4_INSFAST, ~0.9% of the frame over r91v): "Keep grinding".** Next: the
+  lifted calls' argument words (every direct call between lifted functions passes eight stack words and the callee
+  copies them into its frame), then what pfs129's ranking leaves.
