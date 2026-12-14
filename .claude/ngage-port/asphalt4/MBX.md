@@ -17972,3 +17972,12 @@ render.
   s, 2e8 / 1.5e9; the boot fault only): the new 0.80, 0.79, 0.77 of the old** (LA 0.300% against 0.375% of the frame,
   each side on half the renders): **~0.15% of the frame. Exact (gk132, gm132b). Kept.** On the model since C128:
   A4_STKMARGIN ~0.5%, A4_INSFAST ~0.4%, A4_GCAFAST ~0.15% -- ~1.05% (c132).
+- **pfs129's ranking surveyed to its end (each by its hot blocks, read from pfs129.elf):** the per-triangle path
+  (lean_tail, lean_conv, tri_conv, draw_prim_take, tri_tex: ~3.6%) is its per-triangle setup and the corners' loads;
+  composite_rows' drawn-mask pass (Dubai 1.8% of the frame, LA ~0.06%) is unrolled at ~3.8 instructions a pixel, an
+  ARMv6 one ~2.75 (Dubai -0.5%, the six ~-0.1%); a4_comp_row (10.3%) is ARMv6 at ~5.5 a pixel already; bb_row2 is a
+  gather and a saturating 565 add a pixel (bbz128 ruled out pairs); the lifted code's calls into the game (the bridge
+  0.42%, ect129) need lifted.c re-lifted for ~0.3%; the game's own Thumb by machine lift was round 89's A4_ENG7, not a
+  clear gain. **No exact cut above ~0.3% of the frame is left in sight; the frame's rest is memory traffic on the
+  model** (the convert, the composite, the shadow's faces and vertices, the reciprocal table, the car hash), which
+  round 89 found the model overstates against the phone (the phone's whole present 2.4 ms against the model's 7.4).
