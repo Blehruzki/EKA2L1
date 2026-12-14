@@ -17966,3 +17966,9 @@ render.
   the test): it moved the first moved vertex's x by one in the bounds, and those vertices (the tyres) lie inside the
   mesh's bounds, so no bound moved. The mutant now widens the bounds' greatest x every 64th call (mk132b: gm132b; c132
   and gk132 rebuilt alongside, their bytes to be the same); its run after pgc132 (the A/B, running).
+- **gm132b (the rewritten mutant: the bounds' greatest x one more every 64th call; LA, 679 refreshes): 11 flagged
+  (679 / 64 = 10.6).** mk132b: c132 176e774e and gk132 5ed59834 again, their bytes (the mutant's change is its own).
+- **pgc132 (c130 + A4_GCAFAST + A4_GCAAB + the gate: the old refresh on even renders; LA, New York, Monaco alone, 100
+  s, 2e8 / 1.5e9; the boot fault only): the new 0.80, 0.79, 0.77 of the old** (LA 0.300% against 0.375% of the frame,
+  each side on half the renders): **~0.15% of the frame. Exact (gk132, gm132b). Kept.** On the model since C128:
+  A4_STKMARGIN ~0.5%, A4_INSFAST ~0.4%, A4_GCAFAST ~0.15% -- ~1.05% (c132).
