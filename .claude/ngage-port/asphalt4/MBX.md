@@ -18000,3 +18000,19 @@ render.
   the 40 submodules fetched), the .ts churn reverted; **the N95 8GB firmware installed as RM-320 (epoc93fp1)** with
   --installdevice. Waiting on the owner for "A4 and Ngage.zip", the save and Open C (round 74's archive.org copy of
   Nokia's plug-in 1.7 not found again: web.archive.org refused from here, archive.org's search empty).
+- **Open C for the bench, found in the owner's N-Gage app (round 74 took it from Nokia's plug-in 1.7, not found again):**
+  the N-Gage 1.40 SmartInstaller (A4 and Ngage.zip, from the owner's Drive) carries "PIPS Installer" (0x20013851)
+  with Nokia's "Symbian OS PIPS" (0x20009A80) and "Symbian OS Pipes" (0x20009A7E), one branch per edition. The
+  emulator's installer skips them: their conditions are `package(uid)` -- EFuncDevProperties, op 12, unimplemented
+  in sis_script_interpreter.cpp (answers -1) -- so no branch's files are written (Open C LIBSSL and Standard C++ are
+  unconditional and went to C:\sys\bin). Taken out by hand (a SIS walker, scratchpad py/sisdump.py: nested packages
+  count their data units from their parent's) from the S60 3.1 branch, `package(0x102032BE)` (the N95's
+  Series60ProductID): libc 0x10207369 (560 exports -- 1.7's had 596), backend 0x102828D5 (128; 1.7's 174), libm,
+  libdl, libpthread, libcipcclient / libcipcserver, rpipe, pipelib.ldd -- on E:\sys\bin as round 74, locales.txt and
+  services on E:\resource. **An older Open C than round 74's bench: C128 and C132 are compared on this one.**
+- **A mistake of mine, caught by the disk:** the .n-gage's parts taken out with Python's email parser came out a few
+  bytes short (it normalised the binary parts' line ends), and the emulator's installer, given the damaged metadata
+  SIS, wrote one file of 57 GB (C:\privaft\20007B38\import\icon2.png: a garbled path, a garbage length) and filled
+  the session's disk. Deleted with the broken install's registry entry; the parts taken out again by the raw bytes
+  between the MIME boundaries (the declared SIS lengths now fit). The installer writing whatever length a corrupt
+  SIS declares is the emulator's own gap (it checks no SISFileDescription against its data: CLAUDE.md's SIS note).
