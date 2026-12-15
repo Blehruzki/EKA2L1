@@ -357,3 +357,6 @@ free in every function of the blob), `-DA4_CRKFAST` (the crack fill's crack-free
 0x208000. sha256 b74fef21790bf8cb..., 1047112 bytes. Bench checks: A4_CRKCHK, A4_GBOXCHK, A4_LISTCHK (+ A4_LISTDIAG),
 A4_MMFCHK, A4_MIXCHK, A4_PAINTCHECK (each with its _MUTANT); A/Bs: A4_CRKAB, A4_GBOXAB, A4_MIXAB, A4_LISTAB, A4_MMFAB.
 Bench: -1.06 ms a render against c127f (at_C128), ~-1.7 against C126; battery bat128 passed. Candidate r91v (held: the owner, keep grinding).
+- **C132** = C128 + A4_STKMARGIN + A4_INSFAST + A4_GCAFAST (round 89 step 9's last three exact cuts: the lifted
+  frames' margin out of the zero-init, the table insert by hand, the car mesh refresh's bounds in locals; ~1.05% of
+  the frame on the bench). 176e774e..., 1,049,032 bytes. Candidate r91w (the owner: prepare it).

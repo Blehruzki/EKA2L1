@@ -17989,3 +17989,10 @@ render.
   alltracks.sh / alltracks2.sh, k.sh / k2.sh, xup.sh, the py/ readers). The sources and the record are all on the
   fork's ngage-port (9ccc7aa). Asked the owner for the handoff and the firmware again; the emulator and the scripts
   can be rebuilt from the repository and the record.
+- **The bench being restored (after the container, as round 74's):** from the owner, the N95 8GB firmware
+  (N95-8GB-ROM+RPKG.zip from their Drive: sym.rom c801831d..., SYM.RPKG 79fd4288...) and the handoff zip (SHA256SUMS
+  all OK; the baseline asphalt4_ngi.exe 4baef63a...). Toolchain here: clang 18.1.3, capstone 5.0.7 (pip). **C128
+  rebuilt to its bytes (b74fef21, 1,047,112). flags/C132.flags = C128.flags + A4_STKMARGIN + A4_INSFAST + A4_GCAFAST:
+  C132 176e774e..., 1,049,032 bytes -- c132's bytes (mk132).** The emulator building (qt6-base-private-dev again, as
+  round 74). Still needed for the bench: the owner's "A4 and Ngage.zip" (the N-Gage app, the game's .n-gage) and their
+  save; the N95's Open C (Nokia's plug-in 1.7, archive.org, as round 74); the run scripts, rewritten from the record.
