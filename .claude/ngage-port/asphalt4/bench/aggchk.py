@@ -3,7 +3,7 @@
 # painter check's TIM2 [50..53]. One reader for the battery's ck builds (round 89's per-check readers were lost).
 import sys, os, glob, struct
 CHECKS = [  # magic, words, label, field names (word 1 on)
-    ('CRC1', 8, 'crack fill', 'rows, differing rows, ..'),
+    ('CRC1', 8, 'crack fill', 'rows, rows with a crack bit, words with one, hashes differing, pixel counts differing, ., one-row pixels'),
     ('GBC1', 5, 'item box', 'calls, 32-bit path, calls differing, fields differing'),
     ('LSC1', 8, 'list iterator', 'calls, results differing, indices differing, nodes, longest list'),
     ('MMC1', 6, 'minimap fade', 'calls, pixels, differing, ..'),

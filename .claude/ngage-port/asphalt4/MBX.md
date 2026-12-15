@@ -18042,3 +18042,9 @@ render.
   cars, rv LA reversing). C132's checks in three builds by the aggregate slots they share: **ckA132** (+ CRKCHK,
   GBOXCHK, LISTCHK, MMFCHK, PAINTCHECK, GCACHK; 52e54738), **ckB132** (+ MIXCHK, SHADROWSCHK, GCDCHK, SPANDCHK;
   dd60c5fa), **ckC132** (+ STKMARGINCHK, INSCHK; e972e9b0), the six destinations each, then bat.sh on C132.
+- **ckA132 (C132 + CRKCHK + GBOXCHK + LISTCHK + MMFCHK + PAINTCHECK + GCACHK, the six destinations, alltracks2 60 s, the
+  N95 profile + ASYNC; framestat 5,312, the boot fault only at every destination):** crack fill 679,930 rows (30,385
+  with a crack bit), 0 differing in hash or pixel count; item box 124,907 calls, 0 differing; the list iterator
+  684,121 calls, 27 results and 52 indices differing -- the game's own cross-thread race on 0x02132F10, as lkd128;
+  the minimap fade 2,345 calls, 4,136,580 pixels, 0 differing; the mesh refresh 4,251, 0 differing; the painters
+  419,061 calls, 0 differing.
