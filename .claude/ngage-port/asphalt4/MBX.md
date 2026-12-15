@@ -18036,3 +18036,9 @@ render.
   destinations ok, the race at 189 km/h at 45 s, the pause -> MAIN MENU -> YES back to the main menu (CAREER
   highlighted); framestat 1,357, the boot fault only.** Next: r91w's battery on C132, its scripts rebuilt the same way
   (night Paris with C marks, pause / resume, the garage, reversing).
+- **r91w's battery started on the restored bench** (its scripts rebuilt in bench/: aggchk.py, one reader for every
+  check's counters -- the aggregate block's magic words and the painters' TIM2 [50..53] --, and bat.sh, the play runs:
+  hc Instant Play 240 s with C at 60 / 120 / 180, pr the pause menu at 40 / 80 / 120 with RESUME, gs the garage's 12
+  cars, rv LA reversing). C132's checks in three builds by the aggregate slots they share: **ckA132** (+ CRKCHK,
+  GBOXCHK, LISTCHK, MMFCHK, PAINTCHECK, GCACHK; 52e54738), **ckB132** (+ MIXCHK, SHADROWSCHK, GCDCHK, SPANDCHK;
+  dd60c5fa), **ckC132** (+ STKMARGINCHK, INSCHK; e972e9b0), the six destinations each, then bat.sh on C132.

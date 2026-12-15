@@ -1,7 +1,7 @@
 #!/bin/bash
 # hclive.sh <exe> <tag>: boot.sh, then Return every ~12 s (the sound prompt's YES, the intro, the title) until the
 # screen is the main menu (like.py against ref/mainmenu.png), then MENUKEYS (default: CAREER, START RACE) to the
-# destination screen (checked against ref/destination.png). Marks: "main menu after N looks", "destinations ok|?".
+# destination screen (checked against ref/destination.png); MAINONLY=1 stops at the main menu. Marks: "main menu after N looks", "destinations ok|?".
 . "$(dirname "$0")/env.sh"
 EXE=$1; T=$2
 "$BENCH/boot.sh" "$EXE" "$T" || exit 1
@@ -17,6 +17,7 @@ for i in $(seq 1 ${MENUWAIT:-60}); do
 done
 echo "main menu after $n looks" >> "$SP/$T.marks"
 sleep 3
+[ -n "$MAINONLY" ] && exit 0        # MAINONLY=1: stop at the main menu (INSTANT PLAY highlighted)
 GAP=3 "$BENCH/k.sh" "$T" m1 Down Return; sleep 3
 GAP=1.5 "$BENCH/k.sh" "$T" m2 Down Down Down Down Down
 GAP=5 "$BENCH/k.sh" "$T" m3 Return; sleep 3
