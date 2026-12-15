@@ -17981,3 +17981,11 @@ render.
   clear gain. **No exact cut above ~0.3% of the frame is left in sight; the frame's rest is memory traffic on the
   model** (the convert, the composite, the shadow's faces and vertices, the reciprocal table, the car hash), which
   round 89 found the model overstates against the phone (the phone's whole present 2.4 ms against the model's 7.4).
+- **The owner (offered: prepare r91w -- C128 + A4_STKMARGIN + A4_INSFAST + A4_GCAFAST, ~1.05% of the frame over r91v
+  on the bench, the phone's timers to say where its frame goes after steps 7-9 --, fix the race-end fault, keep
+  grinding): "Prepare r91w".** Blocked at once: the session moved to a new container, and what lived only on the old
+  one's disk is gone -- the owner's handoff (the baseline asphalt4_ngi.exe, sha256 4baef63a..., the guard DLL and
+  make_loader_hashes.py), the N95 firmware the bench installs, the emulator's build and the bench scripts (hclive.sh,
+  alltracks.sh / alltracks2.sh, k.sh / k2.sh, xup.sh, the py/ readers). The sources and the record are all on the
+  fork's ngage-port (9ccc7aa). Asked the owner for the handoff and the firmware again; the emulator and the scripts
+  can be rebuilt from the repository and the record.
