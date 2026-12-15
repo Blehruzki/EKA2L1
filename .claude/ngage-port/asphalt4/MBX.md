@@ -18048,3 +18048,8 @@ render.
   684,121 calls, 27 results and 52 indices differing -- the game's own cross-thread race on 0x02132F10, as lkd128;
   the minimap fade 2,345 calls, 4,136,580 pixels, 0 differing; the mesh refresh 4,251, 0 differing; the painters
   419,061 calls, 0 differing.
+- **ckB132 (C132 + MIXCHK + SHADROWSCHK + GCDCHK + SPANDCHK, the six destinations; framestat 5,909, the boot fault
+  only everywhere):** the mixer 2,525 calls, 1,292,800 samples, 0 differing (output, samples, channel fields); the
+  shadow rows 2,668 frames, 148,705 runs each way, 0 frames differing; CARDEFORM's hash 24,564 takes, 0 disagreeing;
+  the additive span 73,583 calls, 276,376 pixels, 0 differing. (aggchk.py's labels for the mixer and the span set from
+  the source's layouts; the mixer's ninth word was SPD1's magic, the next block's.)
