@@ -18053,3 +18053,6 @@ render.
   shadow rows 2,668 frames, 148,705 runs each way, 0 frames differing; CARDEFORM's hash 24,564 takes, 0 disagreeing;
   the additive span 73,583 calls, 276,376 pixels, 0 differing. (aggchk.py's labels for the mixer and the span set from
   the source's layouts; the mixer's ninth word was SPD1's magic, the next block's.)
+- **ckC132 (C132 + STKMARGINCHK + INSCHK, the six destinations; framestat 6,030, the boot fault only everywhere):**
+  3,873,531 lifted calls, 0 margin accesses; 754,886 table inserts, 0 differing. **C132's checks on its own code all
+  clean (ckA132, ckB132, ckC132).** bat.sh's play runs on C132 next.
