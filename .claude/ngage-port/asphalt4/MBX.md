@@ -17996,3 +17996,7 @@ render.
   C132 176e774e..., 1,049,032 bytes -- c132's bytes (mk132).** The emulator building (qt6-base-private-dev again, as
   round 74). Still needed for the bench: the owner's "A4 and Ngage.zip" (the N-Gage app, the game's .n-gage) and their
   save; the N95's Open C (Nokia's plug-in 1.7, archive.org, as round 74); the run scripts, rewritten from the record.
+- The emulator rebuilt from the ngage-port tree (RelWithDebInfo, Ninja; Qt 6.4.2 with qt6-base-private-dev, SDL2;
+  the 40 submodules fetched), the .ts churn reverted; **the N95 8GB firmware installed as RM-320 (epoc93fp1)** with
+  --installdevice. Waiting on the owner for "A4 and Ngage.zip", the save and Open C (round 74's archive.org copy of
+  Nokia's plug-in 1.7 not found again: web.archive.org refused from here, archive.org's search empty).
