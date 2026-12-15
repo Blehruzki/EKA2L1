@@ -18016,3 +18016,16 @@ render.
   the session's disk. Deleted with the broken install's registry entry; the parts taken out again by the raw bytes
   between the MIME boundaries (the declared SIS lengths now fit). The installer writing whatever length a corrupt
   SIS declares is the emulator's own gap (it checks no SISFileDescription against its data: CLAUDE.md's SIS note).
+- **The bench boots again (bt6: C128, the N95 profile + ASYNC; the game's sound prompt at ~60 s; 433 posts; the boot
+  fault only -- the ngilightserver's KERN-EXEC 3 at pc 0x8039F834, the game running on).** Three things found on the
+  way, all the bench's own set-up, not the port's: (1) the PIPS libraries placed by hand load statically from the
+  game's own directory, but **the game's dynamic loads (RLibrary: backend, libpthread, the factory DLL) failed --
+  E: held two directories, `Sys\Bin` (the N-Gage app's installer) and `sys\bin` (the game's SIS, the hand-placed
+  Open C), which a phone's case-blind file system would have been one; the emulator's case-blind lookup of
+  `\Sys\Bin\` found the app's and missed the rest, and the game then exited (-1000007).** Merged into one directory
+  (Sys\Bin, with sys and bin as links; Resource / resource the same). (2) The emulator's log filter defaulted to
+  *:trace -- set to *:info as round 74's (the termination trace line had made the fault count 2). (3) The launch
+  path is case-sensitive (--run 'E:\Sys\Bin\...' did not start the game): bench/boot.sh keeps 'E:\sys\bin\...'.
+- **The bench's run scripts are now in the repository (asphalt4/bench/: env.sh, xup.sh, boot.sh, shots.sh, k.sh,
+  k2.sh), rebuilt from the record (crashrun.sh's launch and bake, the N95 profile, k2's hold); the race-driving ones
+  (hclive / alltracks) next.** They were in the scratchpad only, and went with the container.
