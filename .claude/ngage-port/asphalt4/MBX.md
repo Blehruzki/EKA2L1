@@ -18078,3 +18078,18 @@ render.
   pause / resume, the garage, LA driven -- the boot fault only throughout; the reverse view not reached.** The unbaked
   candidate staged as a4_r91w_cand.exe (= C132.exe). Phone: the frame rate against r91t (the phone has run none of
   steps 7-9), FRC4's timers, YWT1.
+- **The owner (offered: send r91w without the reversing check): "no, test the reversion".**
+- **How the game reverses, found again: a fresh press of the brake once the car has stopped** -- round 89's
+  A4_BENCH_REVERSE note (a press is K[1] & ~K[0]): held, '6' only stops the car (b132b_rv), taps never stop it
+  (b132c_rv). bench/bat.sh's rv now holds '6' 20 s (stopped), lets go 1 s, holds it again 60 s. **b132d_rv (C132, LA):
+  framestat 1,941, the boot fault only, reversing from ~100 s** (the camera at the car's front, as round 89's runs).
+- The marks do not reach the reverse view (b132e_rv: 3 presses, 1 mark, a forward frame at 96 km/h): a mark is taken
+  at the next present that carried a 3D render, and the ring's captures stopped with them (3 in the run, all before
+  the reverse) -- the reverse view's car is the game's per-face path (round 89's rvt). So the posts themselves:
+  **b132f_rv (C132, LA, + EKA2L1_POSTDUMP from post 1,200: 770 posts; framestat 1,970, the boot fault only), read at
+  full size (scratchpad py/postpng.py): posts ~1,500-1,969 the reverse view, whole -- the Veyron's front, the road,
+  the guardrail, the hills, the HUD, the minimap; the front windshield reflecting: on the grey road (post 1,550) the
+  sky-and-road gradient, by the verge (posts 1,780-1,940) the trees' green and dark in its lower half; over the
+  windshield's lower box the mean blue 204 -> 173 as the verge comes in, and no two consecutive posts the same
+  (median change 3.4, max 21.8)** -- not round 89's bug (task #43: "a flat white-to-blue gradient, the same frame after
+  frame"). **The reversing check passed: r91w's battery is whole.**

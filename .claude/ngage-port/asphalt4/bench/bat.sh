@@ -2,8 +2,10 @@
 # bat.sh <exe> <tag>: the battery's play runs, round 89's set rebuilt -- hc: Instant Play (night Paris, the owner's
 # save) 240 s, C pressed at 60 / 120 / 180 s (the marks); pr: Instant Play 160 s, the pause menu (F1) at 40 / 80 / 120 s,
 # RESUME RACE 3 s later; gs: CAREER -> CHOOSE YOUR RIDE, the garage scrolled (Right every 4 s, 12 cars); rv: LA,
-# '5' 70 s then '6' tapped every 2 s for 50 s (reversing: '6' is the brake on the owner's save -- the game's CONTROLS
-# page -- and the game reverses, srv, round 89; held, '6' only stops the car; '2', '0', '8', Down and '*' do not). ONLY=hc|pr|gs|rv runs one. Each from a fresh boot; screenshots in <tag>_<run>/, marks in <tag>_<run>.marks.
+# '5' 70 s, then '6' held 20 s (the car stopped), let go 1 s and held again 60 s: the game reverses on a fresh press
+# of the brake once the car has stopped ('6', the game's CONTROLS page; round 89's A4_BENCH_REVERSE: a press is K[1] &
+# ~K[0], so a held brake only stops the car -- b132b_rv -- and taps never stop it -- b132c_rv); C at 110 / 130 / 150 s,
+# in the reverse view: marks of the front windshield, judged at full size. ONLY=hc|pr|gs|rv runs one. Each from a fresh boot; screenshots in <tag>_<run>/, marks in <tag>_<run>.marks.
 . "$(dirname "$0")/env.sh"
 EXE=$1; B=$2
 key() { xdotool keydown --window "$WID" $1; timeout ${2:-0.5} tail -f /dev/null; xdotool keyup --window "$WID" $1; }
@@ -37,7 +39,9 @@ T=${B}_rv; rm -rf "${SP:?}/$T"; "$BENCH/hclive.sh" "$EXE" $T >/dev/null; WID=$(x
 GAP=5 "$BENCH/k2.sh" $T d Return; GAP=8 "$BENCH/k2.sh" $T e Return
 timeout 6 tail -f /dev/null; key Return; timeout 12 tail -f /dev/null; xdotool keydown --window "$WID" 5
 for t in $(seq 10 10 70); do timeout 10 tail -f /dev/null; shot g$t; done
-xdotool keyup --window "$WID" 5
-for t in $(seq 80 10 120); do for j in 1 2 3 4 5; do key 6 0.3; timeout 1.7 tail -f /dev/null; done; shot g$t; done
-end; }
+xdotool keyup --window "$WID" 5; xdotool keydown --window "$WID" 6
+for t in 80 90; do timeout 10 tail -f /dev/null; shot g$t; done
+xdotool keyup --window "$WID" 6; timeout 1 tail -f /dev/null; xdotool keydown --window "$WID" 6
+for t in $(seq 100 10 160); do timeout 10 tail -f /dev/null; shot g$t; case " 110 130 150 " in *" $t "*) key BackSpace 0.25;; esac; done
+xdotool keyup --window "$WID" 6; end; }
 echo bat-done
