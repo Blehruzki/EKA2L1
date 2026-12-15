@@ -18029,3 +18029,10 @@ render.
 - **The bench's run scripts are now in the repository (asphalt4/bench/: env.sh, xup.sh, boot.sh, shots.sh, k.sh,
   k2.sh), rebuilt from the record (crashrun.sh's launch and bake, the N95 profile, k2's hold); the race-driving ones
   (hclive / alltracks) next.** They were in the scratchpad only, and went with the container.
+- **bench/hclive.sh and bench/alltracks.sh / alltracks2.sh rebuilt** (the menu path walked again by screenshots: the
+  sound prompt -> the intro -> the title -> the main menu, found by like.py against ref/mainmenu.png -- a mean pixel
+  difference, 0 on the menu, 52 on the title, the nearest other screen -- then CAREER -> START RACE to the destination
+  screen, checked against ref/destination.png). **at1 (C128, LA alone, 45 s, alltracks2): main menu after 15 looks,
+  destinations ok, the race at 189 km/h at 45 s, the pause -> MAIN MENU -> YES back to the main menu (CAREER
+  highlighted); framestat 1,357, the boot fault only.** Next: r91w's battery on C132, its scripts rebuilt the same way
+  (night Paris with C marks, pause / resume, the garage, reversing).
