@@ -18060,3 +18060,21 @@ render.
   ASYNC): framestat 2,284, the boot fault only, 3 marks;** the marks whole at full size (a4tel_decode: the Veyron in
   the plaza under the street lamps, the chevron rail at THE BANKS with an opponent alongside, the Eiffel Tower's
   street with opponents ahead; the car's shadow, the HUD and the minimap in each).
+- **b132_pr (C132, Instant Play 160 s, the pause menu at 40 / 80 / 120 s, RESUME RACE 3 s later): framestat 1,818, the
+  boot fault only;** each pause menu over the race, each resume back to a whole frame (the car, the scene, the HUD).
+  (A pause during the countdown has no CAMERA item: nine items, CONTROLS the sixth -- the menu's own, not ours.)
+- **b132_gs (C132, CAREER -> CHOOSE YOUR RIDE, Right every 4 s, 12 cars): framestat 961, the boot fault only;** the
+  garage whole through the twelve (the Ducati Monster 696, the Kawasaki Z1000 ...). Pace not compared: the bench is
+  new (another Open C, the emulator rebuilt), so round 89's host ms are not its reference.
+- **b132_rv / b132b_rv / b132c_rv (C132, LA, '5' 60-70 s then reverse): framestat 1,676 / 1,675 / 1,655, the boot
+  fault only each, the race whole -- but the reverse view not reached.** '2' and, by a test run (rvt), '0', '8', Down
+  and '*' do not reverse; '6' is the brakes (the game's CONTROLS page, LANDSCAPE 270, read this time), and held it
+  stops the car at 0 km/h, tapped every 2 s it leaves it rolling (69 km/h at 110 s). Round 89's alltracks_rev ('5' 70
+  s then '6' tapped) reversed on the old bench; how exactly is lost with the script. **The reversing check is the one
+  battery item not on record for C132** -- its subject, the reflection in reverse, is code C132 does not touch (step
+  9's cuts are the lifted engine's stack, the table insert, the car mesh refresh's bounds).
+- **r91w's battery on C132 (176e774e..., 1,049,032 bytes): its checks on its own code all clean (ckA132, ckB132,
+  ckC132: every piece of step 9 and the C126 line, the six destinations each), night Paris with three marks whole,
+  pause / resume, the garage, LA driven -- the boot fault only throughout; the reverse view not reached.** The unbaked
+  candidate staged as a4_r91w_cand.exe (= C132.exe). Phone: the frame rate against r91t (the phone has run none of
+  steps 7-9), FRC4's timers, YWT1.

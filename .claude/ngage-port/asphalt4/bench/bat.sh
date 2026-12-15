@@ -2,7 +2,8 @@
 # bat.sh <exe> <tag>: the battery's play runs, round 89's set rebuilt -- hc: Instant Play (night Paris, the owner's
 # save) 240 s, C pressed at 60 / 120 / 180 s (the marks); pr: Instant Play 160 s, the pause menu (F1) at 40 / 80 / 120 s,
 # RESUME RACE 3 s later; gs: CAREER -> CHOOSE YOUR RIDE, the garage scrolled (Right every 4 s, 12 cars); rv: LA,
-# '5' 60 s then '2' held 60 s (reversing). Each from a fresh boot; screenshots in <tag>_<run>/, marks in <tag>_<run>.marks.
+# '5' 70 s then '6' tapped every 2 s for 50 s (reversing: '6' is the brake on the owner's save -- the game's CONTROLS
+# page -- and the game reverses, srv, round 89; held, '6' only stops the car; '2', '0', '8', Down and '*' do not). ONLY=hc|pr|gs|rv runs one. Each from a fresh boot; screenshots in <tag>_<run>/, marks in <tag>_<run>.marks.
 . "$(dirname "$0")/env.sh"
 EXE=$1; B=$2
 key() { xdotool keydown --window "$WID" $1; timeout ${2:-0.5} tail -f /dev/null; xdotool keyup --window "$WID" $1; }
@@ -15,24 +16,28 @@ end() {
   pkill -9 -x eka2l1_qt; timeout 2 tail -f /dev/null
   mkdir -p $SP/$T/tel; cp $DRV/c/a4tel*.dat $SP/$T/tel/ 2>/dev/null; cp $DRV/c/a4mark*.dat $SP/$T/ 2>/dev/null
 }
+[ -z "$ONLY" -o "$ONLY" = hc ] && {
 T=${B}_hc; rm -rf "${SP:?}/$T"; MAINONLY=1 "$BENCH/hclive.sh" "$EXE" $T >/dev/null; WID=$(xdotool search --name EKA2L1 | tail -1)
 instant; xdotool keydown --window "$WID" 5
 for t in $(seq 10 10 240); do timeout 10 tail -f /dev/null; shot g$t; case " 60 120 180 " in *" $t "*) key BackSpace 0.25;; esac; done
-xdotool keyup --window "$WID" 5; end
+xdotool keyup --window "$WID" 5; end; }
+[ -z "$ONLY" -o "$ONLY" = pr ] && {
 T=${B}_pr; rm -rf "${SP:?}/$T"; MAINONLY=1 "$BENCH/hclive.sh" "$EXE" $T >/dev/null; WID=$(xdotool search --name EKA2L1 | tail -1)
 instant; xdotool keydown --window "$WID" 5
 for t in $(seq 10 10 160); do timeout 10 tail -f /dev/null; shot g$t
   case " 40 80 120 " in *" $t "*) xdotool keyup --window "$WID" 5; key F1 0.3; timeout 3 tail -f /dev/null; shot p$t; key Return 0.3; timeout 3 tail -f /dev/null; shot r$t; xdotool keydown --window "$WID" 5;; esac; done
-xdotool keyup --window "$WID" 5; end
+xdotool keyup --window "$WID" 5; end; }
+[ -z "$ONLY" -o "$ONLY" = gs ] && {
 T=${B}_gs; rm -rf "${SP:?}/$T"; MAINONLY=1 "$BENCH/hclive.sh" "$EXE" $T >/dev/null; WID=$(xdotool search --name EKA2L1 | tail -1)
 key Down; timeout 3 tail -f /dev/null; key Return; timeout 6 tail -f /dev/null; key Return; timeout 8 tail -f /dev/null; shot c0
 for i in $(seq 1 12); do key Right 0.3; timeout 4 tail -f /dev/null; shot c$i; done
-end
+end; }
+[ -z "$ONLY" -o "$ONLY" = rv ] && {
 T=${B}_rv; rm -rf "${SP:?}/$T"; "$BENCH/hclive.sh" "$EXE" $T >/dev/null; WID=$(xdotool search --name EKA2L1 | tail -1)
 GAP=5 "$BENCH/k2.sh" $T d Return; GAP=8 "$BENCH/k2.sh" $T e Return
 timeout 6 tail -f /dev/null; key Return; timeout 12 tail -f /dev/null; xdotool keydown --window "$WID" 5
-for t in $(seq 10 10 60); do timeout 10 tail -f /dev/null; shot g$t; done
-xdotool keyup --window "$WID" 5; xdotool keydown --window "$WID" 2
-for t in $(seq 70 10 120); do timeout 10 tail -f /dev/null; shot g$t; done
-xdotool keyup --window "$WID" 2; end
+for t in $(seq 10 10 70); do timeout 10 tail -f /dev/null; shot g$t; done
+xdotool keyup --window "$WID" 5
+for t in $(seq 80 10 120); do for j in 1 2 3 4 5; do key 6 0.3; timeout 1.7 tail -f /dev/null; done; shot g$t; done
+end; }
 echo bat-done
