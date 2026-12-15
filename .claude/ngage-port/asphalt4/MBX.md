@@ -18056,3 +18056,7 @@ render.
 - **ckC132 (C132 + STKMARGINCHK + INSCHK, the six destinations; framestat 6,030, the boot fault only everywhere):**
   3,873,531 lifted calls, 0 margin accesses; 754,886 table inserts, 0 differing. **C132's checks on its own code all
   clean (ckA132, ckB132, ckC132).** bat.sh's play runs on C132 next.
+- **b132_hc (C132, Instant Play -- night Paris, the owner's save -- 240 s, C at 60 / 120 / 180 s; the N95 profile +
+  ASYNC): framestat 2,284, the boot fault only, 3 marks;** the marks whole at full size (a4tel_decode: the Veyron in
+  the plaza under the street lamps, the chevron rail at THE BANKS with an opponent alongside, the Eiffel Tower's
+  street with opponents ahead; the car's shadow, the HUD and the minimap in each).
